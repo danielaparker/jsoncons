@@ -136,3 +136,85 @@ TEST_CASE("jsonpath json_query jsoncons::wjson test")
     }
 }
 
+
+TEST_CASE("jsonpath arithmetic with integer operands that overflow")
+{
+    SECTION("division by a zero divisor")
+    {
+        json doc = json::parse(R"({"a":[{"n":1,"d":0}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(@.n / @.d > 1e308)].n");
+        CHECK(json::parse("[1]") == result);
+    }
+
+    SECTION("negative dividend over a zero divisor")
+    {
+        json doc = json::parse(R"({"a":[{"n":-1,"d":0}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(@.n / @.d < -1e308)].n");
+        CHECK(json::parse("[-1]") == result);
+    }
+
+    SECTION("uint64 division by a zero divisor")
+    {
+        json doc = json::parse(R"({"a":[{"n":18446744073709551615,"d":0}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(@.n / @.d > 1e308)].n");
+        CHECK(json::parse("[18446744073709551615]") == result);
+    }
+
+    SECTION("remainder with a zero divisor")
+    {
+        json doc = json::parse(R"({"a":[{"n":1,"d":0}]})");
+        CHECK(json::array() == jsonpath::json_query(doc, "$.a[?(@.n % @.d == 1)].n"));
+        CHECK(json::array() == jsonpath::json_query(doc, "$.a[?(@.n % @.d == 0)].n"));
+    }
+
+    SECTION("uint64 remainder with a zero divisor")
+    {
+        json doc = json::parse(R"({"a":[{"n":18446744073709551615,"d":0}]})");
+        CHECK(json::array() == jsonpath::json_query(doc, "$.a[?(@.n % @.d == 0)].n"));
+    }
+
+    SECTION("quotient that is not representable")
+    {
+        json doc = json::parse(R"({"a":[{"n":-9223372036854775808,"d":-1}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(@.n / @.d > 9e18)].n");
+        CHECK(json::parse("[-9223372036854775808]") == result);
+    }
+
+    SECTION("remainder that is not representable")
+    {
+        json doc = json::parse(R"({"a":[{"n":-9223372036854775808,"d":-1}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(@.n % @.d == 0)].n");
+        CHECK(json::parse("[-9223372036854775808]") == result);
+    }
+
+    SECTION("sum that is not representable")
+    {
+        json doc = json::parse(R"({"a":[{"n":9223372036854775807,"d":9223372036854775807}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(@.n + @.d > 9.3e18)].n");
+        CHECK(json::parse("[9223372036854775807]") == result);
+    }
+
+    SECTION("difference that is not representable")
+    {
+        json doc = json::parse(R"({"a":[{"n":-9223372036854775808,"d":1}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(@.n - @.d < -9.2e18)].n");
+        CHECK(json::parse("[-9223372036854775808]") == result);
+    }
+
+    SECTION("product that is not representable")
+    {
+        json doc = json::parse(R"({"a":[{"n":9223372036854775807,"d":2}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(@.n * @.d > 9.3e18)].n");
+        CHECK(json::parse("[9223372036854775807]") == result);
+    }
+
+    SECTION("results that fit stay integers")
+    {
+        json doc = json::parse(R"({"a":[{"n":7,"d":2}]})");
+        CHECK(json::parse("[7]") == jsonpath::json_query(doc, "$.a[?(@.n + @.d == 9)].n"));
+        CHECK(json::parse("[7]") == jsonpath::json_query(doc, "$.a[?(@.n - @.d == 5)].n"));
+        CHECK(json::parse("[7]") == jsonpath::json_query(doc, "$.a[?(@.n * @.d == 14)].n"));
+        CHECK(json::parse("[7]") == jsonpath::json_query(doc, "$.a[?(@.n / @.d == 3)].n"));
+        CHECK(json::parse("[7]") == jsonpath::json_query(doc, "$.a[?(@.n % @.d == 1)].n"));
+    }
+}
