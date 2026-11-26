@@ -1211,7 +1211,7 @@ namespace jsoncons {
                         output.erase(rslash);
                     }
                 }
-                else if (length >= 3 && data[0] == '/' && data[1] == '.' && data[2] == '.')
+                else if (length == 3 && data[0] == '/' && data[1] == '.' && data[2] == '.')
                 { 
                     rel += 2;
                     data[2] = '/';
