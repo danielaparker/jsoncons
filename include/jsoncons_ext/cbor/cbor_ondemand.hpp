@@ -22,6 +22,7 @@
 #include <jsoncons/utility/unicode_traits.hpp>
 #include <jsoncons_ext/cbor/cbor_common.hpp>
 #include <jsoncons_ext/cbor/cbor_error.hpp>
+#include <jsoncons/utility/binary.hpp>
 
 // Zero-copy access to CBOR data in its encoded form. Scanning checks
 // structural well-formedness once; the resulting items cannot fail.
@@ -75,7 +76,7 @@ bool cbor_int_to_uint64(const uint8_t* p, const uint8_t* end, uint64_t& value, c
     }
     p += length;
     return true;
-}
+} 
 
 enum class access_errc
 {
@@ -278,10 +279,81 @@ bool read_uint(const uint8_t*& p, const uint8_t* end, uint8_t info, uint64_t& va
     return true;
 }
 
+inline
+uint64_t read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t* end, cbor_errc& ec)
+{
+    if (info < 24)
+    {
+        return info;
+    }
+
+    const uint8_t* p = pos;
+    switch (info)
+    {
+        case 0x18: // Unsigned integer (one-byte uint8_t follows)
+        {
+            if (static_cast<std::size_t>(end - p) < 1)
+            {
+                ec = cbor_errc::length_too_large;
+                pos = nullptr;
+                return 0;
+            }
+            uint8_t u = *p;
+            pos = ++p;
+            return u;
+        }
+        case 0x19: // Unsigned integer (two-byte uint16_t follows)
+        {
+            const std::size_t length = 2;
+            if (static_cast<std::size_t>(end - p) < length)
+            {
+                ec = cbor_errc::length_too_large;
+                pos = nullptr;
+                return 0;
+            }
+            auto u = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
+            p += length;
+            pos = p;
+            return u;
+        }
+        case 0x1a: // Unsigned integer (four-byte uint32_t follows)
+        {
+            const std::size_t length = 4;
+            if (static_cast<std::size_t>(end - p) < length)
+            {
+                ec = cbor_errc::length_too_large;
+                pos = nullptr;
+                return 0;
+            }
+            auto u = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
+            p += length;
+            pos = p;
+            return u;
+        }
+        case 0x1b: // Unsigned integer (eight-byte uint64_t follows)
+        {
+            const std::size_t length = 8;
+            if (static_cast<std::size_t>(end - p) < length)
+            {
+                ec = cbor_errc::length_too_large;
+                pos = nullptr;
+                return 0;
+            }
+            auto u = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
+            p += length;
+            pos = p;
+            return u;
+        }
+        default:
+            ec = info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
+            pos = nullptr;
+            return uint64_t{};
+    }
+}
+
 // Iterates an item's leading tag numbers.
 class tag_iterator
 {
-
     const uint8_t* pos_{nullptr};    // nullptr when exhausted
     const uint8_t* stop_{nullptr};   // first byte of the untagged head
     uint64_t value_{0};
@@ -341,17 +413,8 @@ private:
         }
 
         cbor_errc ec{};
-        const bool ok = cbor_int_to_uint64(pos_, stop_, value_, ec);
-        assert(ok);
-        (void)ok;
-        pos_ += tag_size(*pos_);
-
-        //ondemand_detail::item_head head;
-        //const bool ok = ondemand_detail::read_head(p, stop_, head, ec);
-        //assert(ok && head.major_type == cbor::cbor_major_type::semantic_tag);
-        //(void)ok;
-        //value_ = head.value;
-        //pos_ = p;
+        const uint8_t info = get_additional_info(*pos_++);
+        value_ = read_unsigned_integer(info, pos_, stop_, ec);
     }
 };
 
