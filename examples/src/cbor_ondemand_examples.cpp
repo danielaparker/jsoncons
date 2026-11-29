@@ -247,10 +247,10 @@ int access_bignum()
     }
 
     bool is_negative = (*result).first;
-    jsoncons::span<const uint8_t> bytes = (*result).second;
+    jsoncons::span<const uint8_t> magnitude = (*result).second;
 
     // Convert into your preferred big integer type
-    jsoncons::bigint big(false, bytes);
+    jsoncons::bigint big(false, magnitude);
     if (is_negative)
     {
         big = -1 - big;  // This is just how CBOR does it

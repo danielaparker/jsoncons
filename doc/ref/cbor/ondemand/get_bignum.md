@@ -4,7 +4,13 @@
 access_result<std::pair<bool,jsoncons::span<const uint8_t>>> get_bignum() const noexcept;
 ```
 
-Returns a bignum if found.
+#### Return value
+
+On success, the return value holds a value of type `std::pair<bool,jsoncons::span<const uint8_t>>`
+such that `first` is **true** if the sign of the bignum is negative and `second` is a byte string 
+that represents an unsigned bignum in big-endian order. 
+ 
+On failure, the return value holds a value of type [access_error](access_error.md). 
 
 ### Examples
 
@@ -34,10 +40,10 @@ int main()
     }
 
     bool is_negative = (*result).first;
-    jsoncons::span<const uint8_t> bytes = (*result).second;
+    jsoncons::span<const uint8_t> magnitude = (*result).second;
 
     // Convert into your preferred big integer type
-    jsoncons::bigint big(false, bytes);
+    jsoncons::bigint big(false, magnitude);
     if (is_negative)
     {
         big = -1 - big;  // This is just how CBOR does it
