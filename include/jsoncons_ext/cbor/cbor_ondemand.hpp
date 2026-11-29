@@ -206,108 +206,67 @@ public:
 };
 
 inline
-bool read_uint(const uint8_t*& p, const uint8_t* end, uint8_t info, uint64_t& value, cbor_errc& ec)
-{
-    if (info < 24)
-    {
-        value = info;
-        return true;
-    }
-
-    std::size_t length = 0;
-    switch (info)
-    {
-        case 24: length = 1; break;
-        case 25: length = 2; break;
-        case 26: length = 4; break;
-        case 27: length = 8; break;
-        default:
-            ec = cbor_errc::reserved_additional_info;
-            return false;
-    }
-
-    if (static_cast<std::size_t>(end - p) < length)
-    {
-        ec = cbor_errc::unexpected_eof;
-        return false;
-    }
-
-    value = 0;
-    for (std::size_t i = 0; i < length; ++i)
-    {
-        value = (value << 8) | static_cast<uint64_t>(p[i]);
-    }
-    p += length;
-    return true;
-}
-
-inline
 cbor_errc read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t* end, uint64_t& value)
 {
-    if (info < 24)
-    {
-        value = info;
-        return cbor_errc{};
-    }
+        if (info < 24)
+        {
+            value = info;
+            return cbor_errc{};
+        }
 
-    const uint8_t* p = pos;
-    switch (info)
-    {
-        case 0x18: // Unsigned integer (one-byte uint8_t follows)
+        const uint8_t* p = pos;
+        switch (info)
         {
-            if (static_cast<std::size_t>(end - p) < 1)
+            case 0x18: // Unsigned integer (one-byte uint8_t follows)
             {
-                pos = nullptr;
-                return cbor_errc::length_too_large;
+                if (static_cast<std::size_t>(end - p) < 1)
+                {
+                    return  cbor_errc::unexpected_eof;
+                }
+                value = *p;
+                pos = ++p;
+                return cbor_errc{};
             }
-            value = *p;
-            pos = ++p;
-            return cbor_errc{};
-        }
-        case 0x19: // Unsigned integer (two-byte uint16_t follows)
-        {
-            const std::size_t length = 2;
-            if (static_cast<std::size_t>(end - p) < length)
+            case 0x19: // Unsigned integer (two-byte uint16_t follows)
             {
-                pos = nullptr;
-                return cbor_errc::length_too_large;
+                const std::size_t length = 2;
+                if (static_cast<std::size_t>(end - p) < length)
+                {
+                    return  cbor_errc::unexpected_eof;
+                }
+                value = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
+                p += length;
+                pos = p;
+                return cbor_errc{};
             }
-            value = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
-            p += length;
-            pos = p;
-            return cbor_errc{};
-        }
-        case 0x1a: // Unsigned integer (four-byte uint32_t follows)
-        {
-            const std::size_t length = 4;
-            if (static_cast<std::size_t>(end - p) < length)
+            case 0x1a: // Unsigned integer (four-byte uint32_t follows)
             {
-                pos = nullptr;
-                return cbor_errc::length_too_large;
+                const std::size_t length = 4;
+                if (static_cast<std::size_t>(end - p) < length)
+                {
+                    return  cbor_errc::unexpected_eof;
+                }
+                value = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
+                p += length;
+                pos = p;
+                return cbor_errc{};
             }
-            value = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
-            p += length;
-            pos = p;
-            return cbor_errc{};
-        }
-        case 0x1b: // Unsigned integer (eight-byte uint64_t follows)
-        {
-            const std::size_t length = 8;
-            if (static_cast<std::size_t>(end - p) < length)
+            case 0x1b: // Unsigned integer (eight-byte uint64_t follows)
             {
-                pos = nullptr;
-                return cbor_errc::length_too_large;
+                const std::size_t length = 8;
+                if (static_cast<std::size_t>(end - p) < length)
+                {
+                    return  cbor_errc::unexpected_eof;
+                }
+                value = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
+                p += length;
+                pos = p;
+                return cbor_errc{};
             }
-            value = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
-            p += length;
-            pos = p;
-            return cbor_errc{};
+            default:
+                return info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
         }
-        default:
-            pos = nullptr;
-            return info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
     }
-}
 
 // Iterates an item's leading tag numbers.
 class tag_iterator
@@ -732,8 +691,12 @@ namespace ondemand_detail {
         }
         else 
         {
-            if (!read_uint(p, end, head.additional_info, head.value, ec))
+            ec = read_unsigned_integer(head.additional_info, p, end, head.value);
+            if (ec != cbor_errc{})
+            {
                 return false;
+            }
+
             // RFC 8949 3.3: a two-byte encoding of a simple value below 32
             // is not well-formed.
             if (head.major_type == cbor::cbor_major_type::simple &&
