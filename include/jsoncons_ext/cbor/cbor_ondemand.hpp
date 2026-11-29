@@ -40,44 +40,6 @@ std::size_t tag_size(uint8_t initial) noexcept
     return ai < 24 ? 1 : 1 + (1u << (ai - 24));
 }
 
-inline
-bool cbor_int_to_uint64(const uint8_t* p, const uint8_t* end, uint64_t& value, cbor_errc& ec)
-{
-    assert(p < end);
-    uint8_t info = get_additional_info(*p); 
-    if (info < 24)
-    {
-        value = info;
-        return true;
-    }
-
-    uint64_t length = 0;
-    switch (info)
-    {
-        case 24: length = 1; break;
-        case 25: length = 2; break;
-        case 26: length = 4; break;
-        case 27: length = 8; break;
-        default:
-            ec = cbor_errc::reserved_additional_info;
-            return false;
-    }
-    ++p;
-    if (static_cast<std::size_t>(end - p) < length)
-    {
-        ec = cbor_errc::unexpected_eof;
-        return false;
-    }
-
-    value = 0;
-    for (std::size_t i = 0; i < length; ++i)
-    {
-        value = (value << 8) | static_cast<uint64_t>(p[i]);
-    }
-    p += length;
-    return true;
-} 
-
 enum class access_errc
 {
     success = 0,
@@ -280,11 +242,12 @@ bool read_uint(const uint8_t*& p, const uint8_t* end, uint8_t info, uint64_t& va
 }
 
 inline
-uint64_t read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t* end, cbor_errc& ec)
+cbor_errc read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t* end, uint64_t& value)
 {
     if (info < 24)
     {
-        return info;
+        value = info;
+        return cbor_errc{};
     }
 
     const uint8_t* p = pos;
@@ -294,60 +257,55 @@ uint64_t read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t*
         {
             if (static_cast<std::size_t>(end - p) < 1)
             {
-                ec = cbor_errc::length_too_large;
                 pos = nullptr;
-                return 0;
+                return cbor_errc::length_too_large;
             }
-            uint8_t u = *p;
+            value = *p;
             pos = ++p;
-            return u;
+            return cbor_errc{};
         }
         case 0x19: // Unsigned integer (two-byte uint16_t follows)
         {
             const std::size_t length = 2;
             if (static_cast<std::size_t>(end - p) < length)
             {
-                ec = cbor_errc::length_too_large;
                 pos = nullptr;
-                return 0;
+                return cbor_errc::length_too_large;
             }
-            auto u = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
+            value = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
             p += length;
             pos = p;
-            return u;
+            return cbor_errc{};
         }
         case 0x1a: // Unsigned integer (four-byte uint32_t follows)
         {
             const std::size_t length = 4;
             if (static_cast<std::size_t>(end - p) < length)
             {
-                ec = cbor_errc::length_too_large;
                 pos = nullptr;
-                return 0;
+                return cbor_errc::length_too_large;
             }
-            auto u = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
+            value = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
             p += length;
             pos = p;
-            return u;
+            return cbor_errc{};
         }
         case 0x1b: // Unsigned integer (eight-byte uint64_t follows)
         {
             const std::size_t length = 8;
             if (static_cast<std::size_t>(end - p) < length)
             {
-                ec = cbor_errc::length_too_large;
                 pos = nullptr;
-                return 0;
+                return cbor_errc::length_too_large;
             }
-            auto u = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
+            value = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
             p += length;
             pos = p;
-            return u;
+            return cbor_errc{};
         }
         default:
-            ec = info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
             pos = nullptr;
-            return uint64_t{};
+            return info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
     }
 }
 
@@ -412,9 +370,12 @@ private:
             return;
         }
 
-        cbor_errc ec{};
         const uint8_t info = get_additional_info(*pos_++);
-        value_ = read_unsigned_integer(info, pos_, stop_, ec);
+        cbor_errc ec = read_unsigned_integer(info, pos_, stop_, value_);
+        if (ec != cbor_errc{})
+        {
+            pos_ = nullptr;
+        }
     }
 };
 
@@ -466,11 +427,10 @@ class reverse_tag_iterator
             return 0;
         }
 
-        cbor_errc ec{};
-        uint64_t value{};
-        const bool ok = cbor_int_to_uint64(p, end, value, ec);
-        assert(ok);
-        (void)ok;
+        uint8_t info = get_additional_info(*p);
+        ++p;
+        uint64_t value{0};
+        read_unsigned_integer(info, p, end, value);
         return value;
     }
 
