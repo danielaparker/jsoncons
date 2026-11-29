@@ -2601,11 +2601,11 @@ private:
                     }
                     if (info == 2)
                     {
-                        unscaled = bigint::from_bytes_be(1, bytes_buffer_.data(), bytes_buffer_.size());
+                        unscaled = bigint::from_bytes_be(false, bytes_buffer_.data(), bytes_buffer_.size());
                     }
                     else if (info == 3)
                     {
-                        unscaled = bigint::from_bytes_be(1, bytes_buffer_.data(), bytes_buffer_.size());
+                        unscaled = bigint::from_bytes_be(false, bytes_buffer_.data(), bytes_buffer_.size());
                         unscaled = -1 - unscaled;
                     }
                 }
@@ -2790,7 +2790,7 @@ private:
                         more_ = false;
                         return;
                     }
-                    unscaled = bigint::from_bytes_be(1, bytes_buffer_.data(), bytes_buffer_.size());
+                    unscaled = bigint::from_bytes_be(false, bytes_buffer_.data(), bytes_buffer_.size());
                     if (tag == 3)
                     {
                         unscaled = -1 - unscaled;
@@ -2923,7 +2923,7 @@ private:
                         more_ = false;
                         return;
                     }
-                    bigint b = bigint::from_bytes_be(1, bytes.data(), bytes.size());
+                    bigint b = bigint::from_bytes_be(false, bytes.data(), bytes.size());
                     text_buffer_.clear();
                     b.append_to_string(text_buffer_);
                     visitor.string_value(text_buffer_, semantic_tag::bigint, *this, ec);
@@ -2938,7 +2938,7 @@ private:
                         more_ = false;
                         return;
                     }
-                    bigint b = bigint::from_bytes_be(1, bytes.data(), bytes.size());
+                    bigint b = bigint::from_bytes_be(false, bytes.data(), bytes.size());
                     b = -1 - b;
                     text_buffer_.clear();
                     b.append_to_string(text_buffer_);

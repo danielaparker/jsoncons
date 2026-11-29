@@ -646,6 +646,13 @@ public:
     }
 
     template <typename CharT>
+    basic_bigint(bool is_negative, jsoncons::span<const uint8_t> bytes, const Allocator& alloc = Allocator())
+        : storage_(alloc)
+    {
+        *this = from_bytes_be(is_negative, bytes.data(), bytes.size());
+    }
+
+    template <typename CharT>
     basic_bigint(const CharT* s, size_type length, const Allocator& alloc = Allocator())
         : storage_(alloc)
     {
@@ -830,7 +837,7 @@ public:
         return v;
     }
 
-    static basic_bigint from_bytes_be(int signum, const uint8_t* bytes, size_type n)
+    static basic_bigint from_bytes_be(bool is_negative, const uint8_t* bytes, size_type n)
     {
         static const double radix_log2 = std::log2(next_power_of_two(256));
         // Estimate how big the result will be, so we can pre-allocate it.
@@ -848,7 +855,7 @@ public:
         }
         //std::cout << "ACTUAL: " << v.size() << "\n";
 
-        if (signum < 0)
+        if (is_negative)
         {
             v.set_negative(true);
         }
