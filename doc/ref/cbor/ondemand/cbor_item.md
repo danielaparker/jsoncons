@@ -6,6 +6,12 @@
 
 An `cbor_item` is one complete, structurally valid encoding. 
 
+#### Member alias templates
+
+Type                          |Definition
+------------------------------|------------------------------
+jsoncons::access_result<T>    |jsoncons::expected<T,jsoncons::cbor::access_error>
+
 #### Accessors
 
 <table border="0">

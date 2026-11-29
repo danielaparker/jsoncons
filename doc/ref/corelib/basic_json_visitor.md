@@ -17,12 +17,6 @@ Type                |Definition
 json_visitor    |`basic_json_visitor<char>`
 wjson_visitor   |`basic_json_visitor<wchar_t>`
 
-#### Member alias templates
-
-Member type                         |Definition
-------------------------------------|------------------------------
-`access_result<T>`                  |jsoncons::expected<T,access_error>
-
 #### Public event producer interface
 
     void flush(); (1)
