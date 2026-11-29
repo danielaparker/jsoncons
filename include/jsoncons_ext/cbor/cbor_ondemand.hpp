@@ -61,7 +61,7 @@ bool cbor_int_to_uint64(const uint8_t* p, const uint8_t* end, uint64_t& value, c
             ec = cbor_errc::reserved_additional_info;
             return false;
     }
-
+    ++p;
     if (static_cast<std::size_t>(end - p) < length)
     {
         ec = cbor_errc::unexpected_eof;
@@ -277,6 +277,100 @@ bool read_uint(const uint8_t*& p, const uint8_t* end, uint8_t info, uint64_t& va
     p += length;
     return true;
 }
+
+// Iterates an item's leading tag numbers.
+class tag_iterator
+{
+
+    const uint8_t* pos_{nullptr};    // nullptr when exhausted
+    const uint8_t* stop_{nullptr};   // first byte of the untagged head
+    uint64_t value_{0};
+public:
+    using value_type = uint64_t;
+    using reference = uint64_t;
+    using pointer = void;
+    using difference_type = std::ptrdiff_t;
+    using iterator_category = std::input_iterator_tag;
+
+    tag_iterator() noexcept = default;
+
+    uint64_t operator*() const noexcept
+    {
+        assert(pos_ != nullptr);
+        return value_;
+    }
+
+    tag_iterator& operator++() noexcept
+    {
+        advance();
+        return *this;
+    }
+
+    tag_iterator operator++(int) noexcept
+    {
+        tag_iterator temp = *this;
+        advance();
+        return temp;
+    }
+
+    friend bool operator==(const tag_iterator& a, const tag_iterator& b) noexcept
+    {
+        return a.pos_ == b.pos_;
+    }
+
+    friend bool operator!=(const tag_iterator& a, const tag_iterator& b) noexcept
+    {
+        return a.pos_ != b.pos_;
+    }
+
+private:
+    friend class tag_view;
+
+    tag_iterator(const uint8_t* pos, const uint8_t* stop) noexcept
+        : pos_(pos), stop_(stop), value_(0)
+    {
+        advance();
+    }
+
+    void advance() noexcept
+    {
+        if (pos_ == nullptr || pos_ >= stop_ || get_major_type(*pos_) != cbor_major_type::semantic_tag)
+        {
+            pos_ = nullptr;
+            return;
+        }
+
+        cbor_errc ec{};
+        const bool ok = cbor_int_to_uint64(pos_, stop_, value_, ec);
+        assert(ok);
+        (void)ok;
+        pos_ += tag_size(*pos_);
+
+        //ondemand_detail::item_head head;
+        //const bool ok = ondemand_detail::read_head(p, stop_, head, ec);
+        //assert(ok && head.major_type == cbor::cbor_major_type::semantic_tag);
+        //(void)ok;
+        //value_ = head.value;
+        //pos_ = p;
+    }
+};
+
+class tag_view
+{
+    const uint8_t* first_{nullptr};
+    const uint8_t* stop_{nullptr};
+public:
+    using iterator = tag_iterator;
+    using const_iterator = tag_iterator;
+
+    iterator begin() const noexcept { return tag_iterator(first_, stop_); }
+    iterator end() const noexcept { return tag_iterator(); }
+    bool empty() const noexcept { return first_ == stop_; }
+
+private:
+    friend class cbor_item;
+    tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
+};
 
 class reverse_tag_iterator
 {
@@ -972,8 +1066,6 @@ public:
         return head_.indefinite();
     }
 
-    class tag_iterator;
-    class tag_view;
     class child_iterator;
     class child_range;
 
@@ -1087,98 +1179,7 @@ namespace ondemand_detail {
 
 } // namespace ondemand_detail
 
-// Iterates an item's leading tag numbers.
-class cbor_item::tag_iterator
-{
-
-    const uint8_t* pos_{nullptr};    // nullptr when exhausted
-    const uint8_t* stop_{nullptr};   // first byte of the untagged head
-    uint64_t value_{0};
-public:
-    using value_type = uint64_t;
-    using reference = uint64_t;
-    using pointer = void;
-    using difference_type = std::ptrdiff_t;
-    using iterator_category = std::input_iterator_tag;
-
-    tag_iterator() noexcept = default;
-
-    uint64_t operator*() const noexcept
-    {
-        assert(pos_ != nullptr);
-        return value_;
-    }
-
-    tag_iterator& operator++() noexcept
-    {
-        advance();
-        return *this;
-    }
-
-    tag_iterator operator++(int) noexcept
-    {
-        tag_iterator temp = *this;
-        advance();
-        return temp;
-    }
-
-    friend bool operator==(const tag_iterator& a, const tag_iterator& b) noexcept
-    {
-        return a.pos_ == b.pos_;
-    }
-
-    friend bool operator!=(const tag_iterator& a, const tag_iterator& b) noexcept
-    {
-        return a.pos_ != b.pos_;
-    }
-
-private:
-    friend class tag_view;
-    friend class reverse_tag_view;
-
-    tag_iterator(const uint8_t* pos, const uint8_t* stop) noexcept
-        : pos_(pos), stop_(stop), value_(0)
-    {
-        advance();
-    }
-
-    void advance() noexcept
-    {
-        if (pos_ == nullptr || pos_ >= stop_)
-        {
-            pos_ = nullptr;
-            return;
-        }
-        ondemand_detail::item_head head;
-        cbor_errc ec{};
-        const uint8_t* p = pos_;
-
-        const bool ok = ondemand_detail::read_head(p, stop_, head, ec);
-        assert(ok && head.major_type == cbor::cbor_major_type::semantic_tag);
-        (void)ok;
-        value_ = head.value;
-        pos_ = p;
-    }
-};
-
-class cbor_item::tag_view
-{
-    const uint8_t* first_{nullptr};
-    const uint8_t* stop_{nullptr};
-public:
-    using iterator = tag_iterator;
-    using const_iterator = tag_iterator;
-
-    iterator begin() const noexcept { return tag_iterator(first_, stop_); }
-    iterator end() const noexcept { return tag_iterator(); }
-    bool empty() const noexcept { return first_ == stop_; }
-
-private:
-    friend class cbor_item;
-    tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
-};
-
-inline cbor_item::tag_view cbor_item::tags() const noexcept
+inline tag_view cbor_item::tags() const noexcept
 {
     // Leading tags occupy [start of encoding, start of untagged head).
     return tag_view(bytes_.data(), content_ - ondemand_detail::head_size(head_));
