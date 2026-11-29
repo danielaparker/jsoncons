@@ -50,7 +50,8 @@ enum class cbor_errc
     bigfloat_decimal_scale_overflow,
     expected_unsigned_integer,
     invalid_mdarray_header,
-    float128_not_supported
+    float128_not_supported,
+    length_too_large
 };
 
 class cbor_error_category_impl
@@ -129,6 +130,8 @@ public:
                 return "Invalid multi-dimensional array header.";
             case cbor_errc::float128_not_supported:
                 return "float128 typed array is not supported.";              
+            case cbor_errc::length_too_large:
+                return "The length of a text or byte string exceeds the payload limit.";              
             default:
                 return "Unknown CBOR parser error";
         }
