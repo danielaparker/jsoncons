@@ -244,7 +244,8 @@ TEST_CASE("dump cbor to string test")
     cbor::cbor_bytes_encoder encoder(v);
     encoder.begin_array();
     std::vector<uint8_t> bytes = {0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
-    jsoncons::bigint n = jsoncons::bigint::from_bytes_be(false, bytes.data(), bytes.size());
+    jsoncons::bigint n;
+    jsoncons::bigint::from_sign_magnitude(false, bytes.data(), bytes.size(), n);
     n = -1 - n;
     std::string s = n.to_string();
     encoder.string_value(s, jsoncons::semantic_tag::bigint);
@@ -286,7 +287,8 @@ TEST_CASE("test_dump_to_stream")
     cbor::cbor_bytes_encoder encoder(v);
     encoder.begin_array();
     std::vector<uint8_t> bytes = {0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
-    jsoncons::bigint n = jsoncons::bigint::from_bytes_be(false, bytes.data(), bytes.size());
+    jsoncons::bigint n;
+    jsoncons::bigint::from_sign_magnitude(false, bytes.data(), bytes.size(), n);
     n = -1 - n;
     std::string s = n.to_string();
     encoder.string_value(s, jsoncons::semantic_tag::bigint);

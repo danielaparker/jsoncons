@@ -645,11 +645,10 @@ public:
         }
     }
 
-    template <typename CharT>
-    basic_bigint(bool is_negative, jsoncons::span<const uint8_t> bytes, const Allocator& alloc = Allocator())
+    basic_bigint(bool is_negative, jsoncons::span<const uint8_t> magnitude, const Allocator& alloc = Allocator())
         : storage_(alloc)
     {
-        *this = from_bytes_be(is_negative, bytes.data(), bytes.size());
+        from_sign_magnitude(is_negative, magnitude.data(), magnitude.size(), *this);
     }
 
     template <typename CharT>
@@ -837,7 +836,7 @@ public:
         return v;
     }
 
-    static basic_bigint from_bytes_be(bool is_negative, const uint8_t* bytes, size_type n)
+    static void from_sign_magnitude(bool is_negative, const uint8_t* bytes, size_type n, basic_bigint<Allocator>& value)
     {
         static const double radix_log2 = std::log2(next_power_of_two(256));
         // Estimate how big the result will be, so we can pre-allocate it.
@@ -845,22 +844,19 @@ public:
         double big_digits = std::ceil(bits / 64.0);
         //std::cout << "ESTIMATED: " << big_digits << "\n";
 
-        basic_bigint<Allocator> v = 0;
-        v.reserve(static_cast<size_type>(big_digits));
+        value.reserve(static_cast<size_type>(big_digits));
 
         for (size_type i = 0; i < n; i++)
         {
-            v *= 256;
-            v += (word_type)(bytes[i]);
+            value *= 256;
+            value += (word_type)(bytes[i]);
         }
-        //std::cout << "ACTUAL: " << v.size() << "\n";
+        //std::cout << "ACTUAL: " << value.size() << "\n";
 
         if (is_negative)
         {
-            v.set_negative(true);
+            value.set_negative(true);
         }
-
-        return v;
     }
 
     void resize(size_type new_length)

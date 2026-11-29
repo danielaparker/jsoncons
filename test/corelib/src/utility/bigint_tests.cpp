@@ -69,7 +69,8 @@ TEST_CASE("test_positive_bignum")
 {
     std::string expected = "18446744073709551616";
     std::vector<uint8_t> v = {1,0,0,0,0,0,0,0,0};
-    jsoncons::bigint x = jsoncons::bigint::from_bytes_be(false, v.data(),v.size());
+    jsoncons::bigint x;
+    jsoncons::bigint::from_sign_magnitude(false, v.data(),v.size(), x);
 
     std::string sx = x.to_string();
     CHECK(expected == sx);
@@ -107,7 +108,8 @@ TEST_CASE("test_negative_bignum")
 {
     std::string expected = "-18446744073709551617";
     std::vector<uint8_t> b = {0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
-    jsoncons::bigint x = jsoncons::bigint::from_bytes_be(false, b.data(),b.size());
+    jsoncons::bigint x;
+    jsoncons::bigint::from_sign_magnitude(false, b.data(),b.size(), x);
     jsoncons::bigint x2 = -1 - x;
 
     std::string sx = x2.to_string();
@@ -214,7 +216,8 @@ TEST_CASE("test_conversion_0")
 TEST_CASE("test_traits1")
 {
     std::vector<uint8_t> data = {0x01,0x00};
-    jsoncons::bigint x = jsoncons::bigint::from_bytes_be(false, data.data(), data.size());
+    jsoncons::bigint x;
+    jsoncons::bigint::from_sign_magnitude(false, data.data(), data.size(), x);
 
     jsoncons::json j(x);
 
@@ -229,7 +232,8 @@ TEST_CASE("test_traits1")
 TEST_CASE("test_traits2")
 {
     std::vector<uint8_t> data = {0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
-    jsoncons::bigint x = jsoncons::bigint::from_bytes_be(false, data.data(), data.size());
+    jsoncons::bigint x;
+    jsoncons::bigint::from_sign_magnitude(false, data.data(), data.size(), x);
 
     jsoncons::json j(x);
 
@@ -244,7 +248,8 @@ TEST_CASE("test_traits2")
 TEST_CASE("test_traits3")
 {
     std::vector<uint8_t> data = {0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
-    jsoncons::bigint x = jsoncons::bigint::from_bytes_be(false, data.data(), data.size());
+    jsoncons::bigint x;
+    jsoncons::bigint::from_sign_magnitude(false, data.data(), data.size(), x);
 
     x = -1 - x;
 
