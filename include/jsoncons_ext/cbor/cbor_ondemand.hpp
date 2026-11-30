@@ -662,12 +662,11 @@ namespace ondemand_detail {
         return result_type{jsoncons::in_place, content, static_cast<std::size_t>(head.value)};
     }
 
-    JSONCONS_FORCE_INLINE bool read_head(const uint8_t*& p, const uint8_t* end, item_head& head, cbor_errc& ec)
+    JSONCONS_FORCE_INLINE cbor_errc read_head(const uint8_t*& p, const uint8_t* end, item_head& head)
     {
         if (p == end)
         {
-            ec = cbor_errc::unexpected_eof;
-            return false;
+            return cbor_errc::unexpected_eof;
         }
 
         const uint8_t initial = *p++;
@@ -685,16 +684,15 @@ namespace ondemand_detail {
                 case cbor::cbor_major_type::map:
                     break;
                 default:
-                    ec = cbor_errc::unknown_type;
-                    return false;
+                    return cbor_errc::unknown_type;
             }
         }
         else 
         {
-            ec = read_unsigned_integer(head.additional_info, p, end, head.value);
+            cbor_errc ec = read_unsigned_integer(head.additional_info, p, end, head.value);
             if (ec != cbor_errc{})
             {
-                return false;
+                return ec;
             }
 
             // RFC 8949 3.3: a two-byte encoding of a simple value below 32
@@ -702,12 +700,11 @@ namespace ondemand_detail {
             if (head.major_type == cbor::cbor_major_type::simple &&
                 head.additional_info == 24 && head.value < 32)
             {
-                ec = cbor_errc::unknown_type;
-                return false;
+                return cbor_errc::unknown_type;
             }
         }
 
-        return true;
+        return cbor_errc{};
     }
 
     // Head of the item's content, past any leading semantic tags.
@@ -727,7 +724,8 @@ namespace ondemand_detail {
             }
             p += size;
         }
-        if (!read_head(p, end, head, ec))
+        ec = read_head(p, end, head);
+        if (ec != cbor_errc{})
         {
             return false;
         }
@@ -752,7 +750,8 @@ namespace ondemand_detail {
             }
 
             item_head chunk;
-            if (!read_head(p, end, chunk, ec))
+            ec = read_head(p, end, chunk);
+            if (ec != cbor_errc{})
             {
                 return false;
             }
