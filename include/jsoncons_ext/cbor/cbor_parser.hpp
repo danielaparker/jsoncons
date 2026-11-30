@@ -1485,7 +1485,7 @@ public:
                 }
                 break;
             }
-            case jsoncons::cbor::cbor_major_type::semantic_tag:
+            case jsoncons::cbor::cbor_major_type::tag:
             {
                 JSONCONS_UNREACHABLE();
                 break;
@@ -2566,7 +2566,7 @@ private:
                 }
                 break;
             }
-            case jsoncons::cbor::cbor_major_type::semantic_tag:
+            case jsoncons::cbor::cbor_major_type::tag:
             {
                 uint8_t b;
                 if (source_.read(&b, 1) == 0)
@@ -2756,7 +2756,7 @@ private:
                 //append_to_string(dec, str);
                 break;
             }
-            case jsoncons::cbor::cbor_major_type::semantic_tag:
+            case jsoncons::cbor::cbor_major_type::tag:
             {
                 uint8_t x;
                 if (source_.read(&x, 1) == 0)
@@ -2828,7 +2828,7 @@ private:
         }
         jsoncons::cbor::cbor_major_type major_type = get_major_type(c.value);
 
-        while (major_type == jsoncons::cbor::cbor_major_type::semantic_tag)
+        while (major_type == jsoncons::cbor::cbor_major_type::tag)
         {
             uint8_t info = get_additional_info(c.value);
             if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))

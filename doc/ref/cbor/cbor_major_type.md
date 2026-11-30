@@ -11,7 +11,7 @@ enum class cbor_major_type : uint8_t
     text_string = 0x03,
     array = 0x04,
     map = 0x05,   
-    semantic_tag = 0x06,
+    tag = 0x06,
     simple = 0x7
 };
 ```

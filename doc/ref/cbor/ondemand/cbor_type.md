@@ -23,15 +23,56 @@ enum class cbor_type : uint8_t
 };                   
 ``
 
+The enum `cbor_type` groups and splits CBOR major types using additional information and the innermost tag 
+to present a logical type mapping. You can still access the raw CBOR type information for an
+item through the `major_type()`, `additional_info()` and `tags()` functions.  
+
 ### Mapping rules
 
-CBOR Major Type                           |cbor_type                        | Mapping rule 
-------------------------------------------|---------------------------------|---------------
-0: Unsigned Integer<br>1: Negative Integer|integer                          |Both Major Types 0 and 1 map to **integer**
-2: Byte String                            |byte_string<br>bignum           |Major Type 2 is split into distinct cbor_type constants based on the innermost tag
-3: Text String                            |test_string                      |Direct match
-4: Array                                  |array<br>bigdecimal<br>bigfloat|Major Type 2 is split into distinct cbor_type constants based on the innermost tag
-5: Map                                    |map                              |Direct match
-6: Tag                                    |&nbsp;                           |Excluded 
-7: Simple                                 |simple<br>boolean<br>null<br>undefined<br>float16<br>float32<br>float64|Major Type 7 is split into distinct cbor_type constants based on the 5-bit Additional Information field.
+<table>
+  <thead>
+    <tr>
+      <th scope="col">CBOR Major Type</th>
+      <th scope="col">cbor_type</th>
+      <th scope="col">Mapping rule</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0: Unsigned Integer<br>1: Negative Integer</td>
+      <td>integer</td>
+      <td>Both Major Types 0 and 1 map to **integer**</td>
+    </tr>
+    <tr>
+      <td>2: Byte String</td>
+      <td>byte_string<br>bignum</td>
+      <td>Major Type 2 is split into distinct cbor_type constants based on the innermost tag</td>
+    </tr>
+    <tr>
+      <td>3: Text String</td>
+      <td>text_string</td>
+      <td>Direct match</td>
+    </tr>
+    <tr>
+      <td>4: Array</td>
+      <td>array<br>bigdecimal<br>bigfloat</td>
+      <td>Major Type 4 is split into distinct cbor_type constants based on the innermost tag</td>
+    </tr>
+    <tr>
+      <td>5: Map</td>
+      <td>map</td>
+      <td>Direct match</td>
+    </tr>
+    <tr>
+      <td>6: Tag</td>
+      <td>n/a</td>
+      <td>Excluded</td>
+    </tr>
+    <tr>
+      <td>7: Simple</td>
+      <td>simple<br>boolean<br>null<br>undefined<br>float16<br>float32<br>float64</td>
+      <td>Major Type 7 is split into distinct cbor_type constants based on the 5-bit Additional Information field.</td>
+    </tr>
+  </tbody>
+</table>
 

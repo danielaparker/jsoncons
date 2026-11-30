@@ -255,7 +255,7 @@ namespace view {
                     return false;
                 }
             }
-            while (head.major_type == cbor::cbor_major_type::semantic_tag);
+            while (head.major_type == cbor::cbor_major_type::tag);
             return true;
         }
 
@@ -705,7 +705,7 @@ namespace view {
             cbor_errc ec{};
             const uint8_t* p = pos_;
             const bool ok = ondemand_detail::read_head(p, stop_, head, ec);
-            assert(ok && head.major_type == cbor::cbor_major_type::semantic_tag);
+            assert(ok && head.major_type == cbor::cbor_major_type::tag);
             (void)ok;
             value_ = head.value;
             pos_ = p;

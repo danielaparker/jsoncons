@@ -312,7 +312,7 @@ private:
 
     void advance() noexcept
     {
-        if (pos_ == nullptr || pos_ >= stop_ || get_major_type(*pos_) != cbor_major_type::semantic_tag)
+        if (pos_ == nullptr || pos_ >= stop_ || get_major_type(*pos_) != cbor_major_type::tag)
         {
             pos_ = nullptr;
             return;
@@ -354,7 +354,7 @@ class reverse_tag_iterator
     {
         const uint8_t* last = nullptr;
 
-        for (auto p = begin; get_major_type(*p) == cbor_major_type::semantic_tag; )
+        for (auto p = begin; get_major_type(*p) == cbor_major_type::tag; )
         {
             last = p;
             std::size_t size = tag_size(*p);
@@ -684,7 +684,7 @@ namespace ondemand_detail {
         }
 
         uint64_t tag{};
-        while (get_major_type(*p) == cbor_major_type::semantic_tag)
+        while (get_major_type(*p) == cbor_major_type::tag)
         {
             uint8_t info = get_additional_info(*p++);
             cbor_errc ec = read_unsigned_integer(info, p, end, tag);
