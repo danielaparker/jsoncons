@@ -158,6 +158,9 @@ enum class cbor_type : uint8_t
     float16          = 0xf9,
     float32          = 0xfa,
     float64          = 0xfb,
+    bignum           = 0xfc,
+    bigdecimal       = 0xfd,
+    bigfloat         = 0xfe,
     simple           = 0xe0,
 };                   
 
@@ -460,6 +463,7 @@ namespace ondemand_detail {
     {
         cbor::cbor_major_type major_type{};
         uint8_t additional_info{0};
+        cbor_type type{};
         mutable std::atomic<bool> valid_utf8{};
         uint64_t value{0};
         const uint8_t* content;
@@ -469,6 +473,7 @@ namespace ondemand_detail {
         item_head(const item_head& other)
             : major_type(other.major_type),
               additional_info(other.additional_info),
+              type(other.type),
               valid_utf8(other.valid_utf8.load(std::memory_order_relaxed)),
               value(other.value)
         {
@@ -480,6 +485,7 @@ namespace ondemand_detail {
             {
                 major_type = other.major_type;
                 additional_info = other.additional_info;
+                type = other.type;
                 value = other.value;
                 valid_utf8.store(
                     other.valid_utf8.load(std::memory_order_relaxed),
@@ -507,31 +513,7 @@ namespace ondemand_detail {
 
     inline cbor_type type(const item_head& head) noexcept
     {
-        if (head.major_type != cbor_major_type::simple)
-        {
-            return static_cast<cbor_type>(static_cast<uint8_t>(head.major_type) << 5); 
-        }
-        else
-        {
-            switch (head.additional_info)
-            {
-                case 20:
-                case 21:
-                    return cbor_type::boolean;
-                case 22:
-                    return cbor_type::null;
-                case 23:
-                    return cbor_type::undefined;
-                case 25:
-                    return cbor_type::float16;
-                case 26:
-                    return cbor_type::float32;
-                case 27:
-                    return cbor_type::float64;
-                default:
-                    return cbor_type::simple;
-            }
-        }
+        return head.type;
     }
 
     inline 
@@ -714,19 +696,67 @@ namespace ondemand_detail {
         {
             return cbor_errc::unexpected_eof;
         }
+
+        uint64_t tag{};
         while (get_major_type(*p) == cbor_major_type::semantic_tag)
         {
-            std::size_t size = tag_size(*p);
-            if ((std::size_t(end - p)) < size)
+            uint8_t info = get_additional_info(*p++);
+            cbor_errc ec = read_unsigned_integer(info, p, end, tag);
+            if (ec != cbor_errc{})
             {
-                break;
+                return ec;
             }
-            p += size;
         }
+
         cbor_errc ec = read_head(p, end, head);
         if (ec != cbor_errc{})
         {
             return ec;
+        }
+
+        if (head.major_type != cbor_major_type::simple)
+        {
+            head.type = static_cast<cbor_type>(static_cast<uint8_t>(head.major_type) << 5); 
+            if (tag == 2 || tag == 3)
+            {
+                head.type = cbor_type::bignum; 
+            }
+            else if (tag == 4)
+            {
+                head.type = cbor_type::bigdecimal; 
+            }
+            else if (tag == 5)
+            {
+                head.type = cbor_type::bigfloat; 
+            }
+        }
+        else
+        {
+            switch (head.additional_info)
+            {
+                case 20:
+                case 21:
+                    head.type = cbor_type::boolean;
+                    break;
+                case 22:
+                    head.type = cbor_type::null;
+                    break;
+                case 23:
+                    head.type = cbor_type::undefined;
+                    break;
+                case 25:
+                    head.type = cbor_type::float16;
+                    break;
+                case 26:
+                    head.type = cbor_type::float32;
+                    break;
+                case 27:
+                    head.type = cbor_type::float64;
+                    break;
+                default:
+                    head.type = cbor_type::simple;
+                    break;
+            }
         }
 
         return cbor_errc{};
@@ -1686,7 +1716,7 @@ access_result<std::pair<int64_t,cbor_item>> cbor_item::get_bigdecimal() const no
         }
         if (index == 1)
         {
-            if (child.type() == cbor_type::byte_string)
+            if (child.major_type() == cbor_major_type::byte_string)
             {
                 if (child.reverse_tags().empty())
                 {
@@ -1698,7 +1728,7 @@ access_result<std::pair<int64_t,cbor_item>> cbor_item::get_bigdecimal() const no
                     return result_type(jsoncons::unexpect, access_errc::invalid_type);
                 }
             }
-            else if (!(child.type() == cbor_type::unsigned_integer || child.type() == cbor_type::negative_integer))
+            else if (!(child.major_type() == cbor_major_type::unsigned_integer || child.major_type() == cbor_major_type::negative_integer))
             {
                 return result_type(jsoncons::unexpect, access_errc::invalid_type);
             }
@@ -1745,7 +1775,7 @@ access_result<std::pair<int64_t,cbor_item>> cbor_item::get_bigfloat() const noex
         }
         if (index == 1)
         {
-            if (child.type() == cbor_type::byte_string)
+            if (child.major_type() == cbor_major_type::byte_string)
             {
                 if (child.reverse_tags().empty())
                 {
@@ -1757,7 +1787,7 @@ access_result<std::pair<int64_t,cbor_item>> cbor_item::get_bigfloat() const noex
                     return result_type(jsoncons::unexpect, access_errc::invalid_type);
                 }
             }
-            else if (!(child.type() == cbor_type::unsigned_integer || child.type() == cbor_type::negative_integer))
+            else if (!(child.major_type() == cbor_major_type::unsigned_integer || child.major_type() == cbor_major_type::negative_integer))
             {
                 return result_type(jsoncons::unexpect, access_errc::invalid_type);
             }

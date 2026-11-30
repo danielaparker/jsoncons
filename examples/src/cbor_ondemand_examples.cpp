@@ -261,6 +261,40 @@ int access_bignum()
     return 0;
 }
 
+int access_bigdecimal()
+{
+    const std::vector<uint8_t> data = {
+0xC4, // Tag 4: decimal fraction
+0x82, // Array of 2 elements
+0x24, // Exponent: -5
+0xC3, // Tag 3: negative bignum
+0x4B, // Byte string of 11 bytes
+0x01, 0x05, 0x6E, 0x0F,
+0x36, 0xA6, 0x44, 0x3D,
+0xE2, 0xDF, 0x78
+    };
+
+    auto item = cbor::ondemand::read_item(data);
+    if (!item)
+    {
+        std::cout << item.error().message() << "\n";
+        return 1;
+    }
+    auto result = (*item).get_bignum();
+    if (!result)
+    {
+        std::cout << result.error().message() << "\n";
+        return 1;
+    }
+
+    int64_t exponent = (*result).first;
+
+    // Convert into your preferred big decimal type
+
+
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
