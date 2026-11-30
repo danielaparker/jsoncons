@@ -2,7 +2,7 @@
 // Distributed under the Boost license, Version 1.0.
 // (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
-// See https://github.com/danielaparker/jsoncons for latest version
+// See https://github.com/danielaparker/jsoncons for latest versionskip_string_chunks
 
 #ifndef JSONCONS_EXT_CBOR_CBOR_ONDEMAND_HPP
 #define JSONCONS_EXT_CBOR_CBOR_ONDEMAND_HPP
@@ -732,69 +732,64 @@ namespace ondemand_detail {
         return cbor_errc{};
     }
 
-    inline bool skip_string_chunks(const uint8_t*& p, const uint8_t* end,
-                                  cbor::cbor_major_type expected_major, cbor_errc& ec)
+    inline cbor_errc skip_string_chunks(const uint8_t*& p, const uint8_t* end,
+        cbor::cbor_major_type expected_major)
     {
         for (;;)
         {
             if (p >= end)
             {
-                ec = cbor_errc::unexpected_eof;
-                return false;
+                return cbor_errc::unexpected_eof;
             }
             if (*p == 0xff)
             {
                 ++p;
-                return true;
+                return cbor_errc{};
             }
 
             item_head chunk;
-            ec = read_head(p, end, chunk);
+            cbor_errc ec = read_head(p, end, chunk);
             if (ec != cbor_errc{})
             {
-                return false;
+                return ec;
             }
             if (chunk.major_type != expected_major || chunk.indefinite())
             {
-                ec = cbor_errc::illegal_chunked_string;
-                return false;
+                return cbor_errc::illegal_chunked_string;
             }
             if (static_cast<uint64_t>(end - p) < chunk.value)
             {
-                ec = cbor_errc::unexpected_eof;
-                return false;
+                return cbor_errc::unexpected_eof;
             }
             p += static_cast<std::size_t>(chunk.value);
         }
     }
 
     // Skips the payload of any non-container head in place.
-    JSONCONS_FORCE_INLINE bool skip_scalar_or_string(const item_head& head, const uint8_t*& p, const uint8_t* end, cbor_errc& ec)
+    JSONCONS_FORCE_INLINE cbor_errc skip_scalar_or_string(const item_head& head, const uint8_t*& p, const uint8_t* end)
     {
         switch (head.major_type)
         {
             case cbor::cbor_major_type::unsigned_integer:
             case cbor::cbor_major_type::negative_integer:
             case cbor::cbor_major_type::simple:
-                return true;
+                return cbor_errc{};
 
             case cbor::cbor_major_type::byte_string:
             case cbor::cbor_major_type::text_string:
                 if (head.indefinite())
                 {
-                    return skip_string_chunks(p, end, head.major_type, ec);
+                    return skip_string_chunks(p, end, head.major_type);
                 }
                 if (static_cast<uint64_t>(end - p) < head.value)
                 {
-                    ec = cbor_errc::unexpected_eof;
-                    return false;
+                    return cbor_errc::unexpected_eof;
                 }
                 p += static_cast<std::size_t>(head.value);
-                return true;
+                return cbor_errc{};
 
             default:
-                ec = cbor_errc::unknown_type;
-                return false;
+                return cbor_errc::unknown_type;
         }
     }
 
@@ -869,8 +864,8 @@ namespace ondemand_detail {
     // depth is bounded by max_nesting_depth rather than the call stack. The
     // innermost level's count is `current`; enclosing levels are pushed on
     // `open`, above a root level of zero.
-    inline bool skip_container(const uint8_t*& p, const uint8_t* end, item_head head,
-        int max_nesting_depth, cbor_errc& ec)
+    inline cbor_errc skip_container(const uint8_t*& p, const uint8_t* end, item_head head,
+        int max_nesting_depth)
     {
         const std::size_t depth_limit = max_nesting_depth > 0 ? static_cast<std::size_t>(max_nesting_depth) : 0;
 
@@ -882,8 +877,7 @@ namespace ondemand_detail {
             // Open the container in `head`.
             if (JSONCONS_UNLIKELY(open.size() >= depth_limit))
             {
-                ec = cbor_errc::max_nesting_depth_exceeded;
-                return false;
+                return cbor_errc::max_nesting_depth_exceeded;
             }
             const uint64_t remaining = remaining_items(head, static_cast<std::size_t>(end - p));
             if (remaining != 0)
@@ -904,7 +898,7 @@ namespace ondemand_detail {
                 {
                     if (open.empty())
                     {
-                        return true;
+                        return cbor_errc{};
                     }
                     current = open.pop();
                     continue;
@@ -917,8 +911,7 @@ namespace ondemand_detail {
                 {
                     if (p >= end)
                     {
-                        ec = cbor_errc::unexpected_eof;
-                        return false;
+                        return cbor_errc::unexpected_eof;
                     }
                     if (*p == 0xff)
                     {
@@ -932,19 +925,20 @@ namespace ondemand_detail {
                     }
                 }
 
-                ec = read_value_head(p, end, head);
+                cbor_errc ec = read_value_head(p, end, head);
                 if (ec != cbor_errc{})
                 {
-                    return false;
+                    return ec;
                 }
                 if (head.major_type == cbor::cbor_major_type::array ||
                     head.major_type == cbor::cbor_major_type::map)
                 {
                     break;
                 }
-                if (!skip_scalar_or_string(head, p, end, ec))
+                ec = skip_scalar_or_string(head, p, end);
+                if (ec != cbor_errc{})
                 {
-                    return false;
+                    return ec;
                 }
             }
         }
@@ -967,18 +961,17 @@ namespace ondemand_detail {
                 if (head.indefinite())
                 {
                     p = content;
-                    const bool ok = skip_container(p, end, first, (std::numeric_limits<int>::max)(), ec);
-                    assert(ok);
-                    (void)ok;
+                    ec = skip_container(p, end, first, (std::numeric_limits<int>::max)());
+                    assert(ec == cbor_errc{});
+                    (void)ec;
                     return p;
                 }
                 left += head.major_type == cbor::cbor_major_type::map ? 2 * head.value : head.value;
             }
             else
             {
-                const bool ok = skip_scalar_or_string(head, p, end, ec);
-                assert(ok);
-                (void)ok;
+                ec = skip_scalar_or_string(head, p, end);
+                assert(ec == cbor_errc{});
             }
             if (left == 0)
             {
@@ -1260,8 +1253,7 @@ private:
         }
 
         const uint8_t* p = pos_;
-        cbor_errc ec{};
-        ec = ondemand_detail::read_value_head(p, end_, head_);
+        cbor_errc ec = ondemand_detail::read_value_head(p, end_, head_);
         assert(ec == cbor_errc{});
         (void)ec;
         content_ = p;
@@ -1384,20 +1376,19 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
     ec = ondemand_detail::read_value_head(p, end, head);
     const uint8_t* content = p;
 
-    bool ok{};
     if (ec == cbor_errc{})
     {
         if (head.major_type == cbor::cbor_major_type::array ||
             head.major_type == cbor::cbor_major_type::map)
         {
-            ok = ondemand_detail::skip_container(p, end, head, max_nesting_depth, ec);
+            ec = ondemand_detail::skip_container(p, end, head, max_nesting_depth);
         }
         else
         {
-            ok = ondemand_detail::skip_scalar_or_string(head, p, end, ec);
+            ec = ondemand_detail::skip_scalar_or_string(head, p, end);
         }
     }
-    if (!ok)
+    if (ec != cbor_errc{})
     {
         return expected<cbor_sequence, read_error>(unexpect,
             ec, static_cast<std::size_t>(p - input.data()));
