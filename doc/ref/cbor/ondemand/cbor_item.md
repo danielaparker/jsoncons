@@ -6,11 +6,34 @@
 
 An `cbor_item` is one complete, structurally valid encoding. 
 
-#### Member alias templates
+#### Helper types
 
-Type                          |Definition
-------------------------------|------------------------------
-jsoncons::access_result<T>    |jsoncons::expected<T,jsoncons::cbor::access_error>
+template <typename T>
+using access_result = jsoncons::expected<T,jsoncons::cbor::access_error>;
+
+struct cbor_item::cbor_integer
+{
+    bool is_negative{false};
+    std::uint64_t argument{0};
+};
+
+struct cbor_item::cbor_bignum
+{
+    bool is_negative{false};
+    jsoncons::span<const uint8_t> argument;
+};
+
+struct cbor_item::cbor_bigdecimal
+{
+    std::int64_t exponent{};
+    cbor_item mantissa;
+};
+
+struct cbor_item::cbor_bigfloat
+{
+    std::int64_t exponent{};
+    cbor_item mantissa;
+};
 
 #### Accessors
 
@@ -45,7 +68,7 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Returns the the leading tag numbers, innermost first.</td> 
   </tr>
   <tr>
-    <td><code>child_range children() const noexcept</code></td>
+    <td><code>child_view children() const noexcept</code></td>
     <td>Returns the data items an item is made of, as checked items: an
 array's elements, a map's keys and values alternating, or the definite-length
 chunks of an indefinite-length string (RFC 8949 section 3.2.3). It is empty
@@ -60,6 +83,10 @@ it ends where its parent does.</td>
   <tr>
     <td><code>access_result&lt;int64_t&gt; get_int64() const noexcept</code></td>
     <td>Returns an <a href="access_result.md">access_result&lt;int64_t&gt;</a>.</td> 
+  </tr> 
+  <tr>
+    <td><code><a href=get_integer.md>get_integer</a></code></td>
+    <td>Accesses a CBOR integer.</td> 
   </tr> 
   <tr>
     <td><code>access_result&lt;bool> get_bool() const noexcept</code></td>
@@ -108,15 +135,15 @@ indefinite-length strings into the provided buffer.</td>
   </tr>
   <tr>
     <td><a href=get_bignum.md">get_bignum</a></td>
-    <td>Access bignum.</td> 
+    <td>Access a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><code>access_result<std::pair<int64_t,cbor_item>> get_bigdecimal() const noexcept</code></td>
-    <td>Returns a bigdecimal if found.</td> 
+    <td><a href=get_bigdecimal.md">get_bigdecimal</a></td>
+    <td>Acceses a CBOR big decimal value.</td> 
   </tr>
   <tr>
-    <td><code>access_result<std::pair<int64_t,cbor_item>> get_bigfloat() const noexcept</code></td>
-    <td>Returns a bigfloat if found.</td> 
+    <td><a href=get_bigfloat.md">get_bigfloat</a></td>
+    <td>Acceses a CBOR big float value.</td> 
   </tr>
 </table>
 

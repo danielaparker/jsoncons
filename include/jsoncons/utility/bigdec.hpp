@@ -39,8 +39,13 @@ public:
     {
     }
 
-    basic_bigdec(basic_bigint<Allocator>&& significand, int64_t scale)
+    basic_bigdec(const basic_bigint<Allocator>& significand, int64_t scale)
         : unscaled_{significand}, scale_{scale}
+    {
+    }
+
+    basic_bigdec(basic_bigint<Allocator>&& significand, int64_t scale)
+        : unscaled_{std::move(significand)}, scale_{scale}
     {
     }
 

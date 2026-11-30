@@ -290,7 +290,8 @@ TEST_CASE("cbor ondemand item exposes wire structure")
     {
         std::vector<uint8_t> data = {0xd8,0x40,0xc2,0x42,0x01,0x02};   // tag 64, tag 2, bytes
         cbor::ondemand::cbor_item tagged = parse(data);
-        CHECK(tagged.type() == cbor::ondemand::cbor_type::byte_string);
+        CHECK(tagged.major_type() == cbor::cbor_major_type::byte_string);
+        CHECK(tagged.type() == cbor::ondemand::cbor_type::bignum);
 
         std::vector<uint64_t> tags;
         for (uint64_t tag : tagged.tags())
@@ -864,8 +865,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == -2));
-        auto mantissa = (*big).second.get_int64();
+        CHECK(((*big).exponent == -2));
+        auto mantissa = (*big).mantissa.get_int64();
         REQUIRE(mantissa);
         CHECK(12345 == *mantissa);
     }
@@ -886,8 +887,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == 3));
-        auto mantissa = (*big).second.get_int64();
+        CHECK(((*big).exponent == 3));
+        auto mantissa = (*big).mantissa.get_int64();
         REQUIRE(mantissa);
         CHECK(-12345 == *mantissa);
     }
@@ -901,7 +902,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
     0x4B, // Byte string of 11 bytes
     0x01, 0x05, 0x6E, 0x0F,
     0x36, 0xA6, 0x44, 0x3D,
-    0xE2, 0xDF, 0x78        };
+    0xE2, 0xDF, 0x78
+        };
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
@@ -911,8 +913,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == -5));
-        auto mantissa = (*big).second.get_byte_string();
+        CHECK(((*big).exponent == -5));
+        auto mantissa = (*big).mantissa.get_byte_string();
         REQUIRE(mantissa);
         CHECK(std::equal(data.begin() + 5, data.end(),
             (*mantissa).begin(),(*mantissa).end()));
@@ -937,8 +939,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == 3));
-        auto mantissa = (*big).second.get_byte_string();
+        CHECK(((*big).exponent == 3));
+        auto mantissa = (*big).mantissa.get_byte_string();
         REQUIRE(mantissa);
         CHECK(std::equal(data.begin() + 5, data.end(),
             (*mantissa).begin(),(*mantissa).end()));
@@ -964,8 +966,8 @@ TEST_CASE("cbor ondemand get_bigfloat tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == -2));
-        auto mantissa = (*big).second.get_int64();
+        CHECK(((*big).exponent == -2));
+        auto mantissa = (*big).mantissa.get_int64();
         REQUIRE(mantissa);
         CHECK(12345 == *mantissa);
     }
@@ -986,8 +988,8 @@ TEST_CASE("cbor ondemand get_bigfloat tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == 3));
-        auto mantissa = (*big).second.get_int64();
+        CHECK(((*big).exponent == 3));
+        auto mantissa = (*big).mantissa.get_int64();
         REQUIRE(mantissa);
         CHECK(-12345 == *mantissa);
     }
@@ -1011,8 +1013,8 @@ TEST_CASE("cbor ondemand get_bigfloat tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == -5));
-        auto mantissa = (*big).second.get_byte_string();
+        CHECK(((*big).exponent == -5));
+        auto mantissa = (*big).mantissa.get_byte_string();
         REQUIRE(mantissa);
         CHECK(std::equal(data.begin() + 5, data.end(),
             (*mantissa).begin(),(*mantissa).end()));
@@ -1037,8 +1039,8 @@ TEST_CASE("cbor ondemand get_bigfloat tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == 3));
-        auto mantissa = (*big).second.get_byte_string();
+        CHECK(((*big).exponent == 3));
+        auto mantissa = (*big).mantissa.get_byte_string();
         REQUIRE(mantissa);
         CHECK(std::equal(data.begin() + 5, data.end(),
             (*mantissa).begin(),(*mantissa).end()));
@@ -1064,8 +1066,8 @@ TEST_CASE("cbor ondemand get_bignum tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK_FALSE((*big).first);
-        auto bytes = (*big).second;
+        CHECK_FALSE((*big).is_negative);
+        auto bytes = (*big).argument;
         CHECK(std::equal(data.begin() + 2, data.end(),
             bytes.begin(),bytes.end()));
     }
@@ -1086,8 +1088,8 @@ TEST_CASE("cbor ondemand get_bignum tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK((*big).first);
-        auto bytes = (*big).second;
+        CHECK((*big).is_negative);
+        auto bytes = (*big).argument;
         CHECK(std::equal(data.begin() + 2, data.end(),
             bytes.begin(),bytes.end()));
     }
@@ -1109,8 +1111,8 @@ TEST_CASE("cbor ondemand get_bignum tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK_FALSE((*big).first);
-        auto bytes = (*big).second;
+        CHECK_FALSE((*big).is_negative);
+        auto bytes = (*big).argument;
         CHECK(std::equal(data.begin() + 4, data.end(),
             bytes.begin(),bytes.end()));
     }

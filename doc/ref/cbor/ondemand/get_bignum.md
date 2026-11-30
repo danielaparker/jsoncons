@@ -1,20 +1,23 @@
 ### jsoncons::cbor::ondemand::get_bignum
 
 ```cpp
-access_result<std::pair<bool,jsoncons::span<const uint8_t>>> get_bignum() const noexcept;
+access_result<cbor_item::cbor_bignum> get_bignum() const noexcept;
 ```
 
 #### Return value
 
-On success, the return value holds a value of type `std::pair<bool,jsoncons::span<const uint8_t>>`
-such that `first` is **true** if the sign of the bignum is negative and `second` is a byte string 
-that represents an unsigned bignum in big-endian order. 
+On success, the return value holds a value of type `cbor_item::cbor_bignum`
+with members `is_negative` and `argument` that represent a bignum.
+'argument` is a byte string that represents an unsigned integer 
+in big-endian order. 
+
+If `is_negative` is true, the value of the signed integer is `-1 - argment`.
  
 On failure, the return value holds a value of type [access_error](access_error.md). 
 
 ### Examples
 
-#### Access CBOR bignum and convert into your preferred type
+#### Access CBOR bignum and convert into your preferred big integer type
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -30,21 +33,22 @@ int main()
 0x00, 0x00, 0x00, 0x00
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    assert(item);
-    auto result = (*item).get_bignum();
-    if (!result)
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
     {
-        std::cout << result.error().message() << "\n";
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto bignum_result = (*item_result).get_bignum();
+    if (!bignum_result)
+    {
+        std::cout << bignum_result.error().message() << "\n";
         return 1;
     }
 
-    bool is_negative = (*result).first;
-    jsoncons::span<const uint8_t> magnitude = (*result).second;
-
     // Convert into your preferred big integer type
-    jsoncons::bigint big(false, magnitude);
-    if (is_negative)
+    jsoncons::bigint big(false, (*bignum_result).argument);
+    if ((*bignum_result).is_negative)
     {
         big = -1 - big;  // This is just how CBOR does it
     }

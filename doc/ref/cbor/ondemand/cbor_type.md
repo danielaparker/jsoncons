@@ -17,10 +17,13 @@ enum class cbor_type : uint8_t
     float16          = 0xf9,
     float32          = 0xfa,
     float64          = 0xfb,
+    bignum           = 0xfc,
+    bigdecimal       = 0xfd,
+    bigfloat         = 0xfe,
     simple           = 0xe0,
 };                   
 ```
 
 The `cbor_type` enum mostly matches the CBOR major type values, 
-except that major type 7 is subdivided into several logical types.
+except that major types 2 and 7 are subdivided into several logical types.
 
