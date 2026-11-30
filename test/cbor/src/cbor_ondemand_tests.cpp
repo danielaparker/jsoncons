@@ -865,8 +865,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == -2));
-        auto mantissa = (*big).second.get_int64();
+        CHECK(((*big).exponent == -2));
+        auto mantissa = (*big).mantissa.get_int64();
         REQUIRE(mantissa);
         CHECK(12345 == *mantissa);
     }
@@ -887,8 +887,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == 3));
-        auto mantissa = (*big).second.get_int64();
+        CHECK(((*big).exponent == 3));
+        auto mantissa = (*big).mantissa.get_int64();
         REQUIRE(mantissa);
         CHECK(-12345 == *mantissa);
     }
@@ -913,8 +913,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == -5));
-        auto mantissa = (*big).second.get_byte_string();
+        CHECK(((*big).exponent == -5));
+        auto mantissa = (*big).mantissa.get_byte_string();
         REQUIRE(mantissa);
         CHECK(std::equal(data.begin() + 5, data.end(),
             (*mantissa).begin(),(*mantissa).end()));
@@ -939,8 +939,8 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK(((*big).first == 3));
-        auto mantissa = (*big).second.get_byte_string();
+        CHECK(((*big).exponent == 3));
+        auto mantissa = (*big).mantissa.get_byte_string();
         REQUIRE(mantissa);
         CHECK(std::equal(data.begin() + 5, data.end(),
             (*mantissa).begin(),(*mantissa).end()));

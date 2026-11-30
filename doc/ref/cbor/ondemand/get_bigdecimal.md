@@ -25,32 +25,52 @@ On failure, the return value holds a value of type [access_error](access_error.m
 int main()
 {
     const std::vector<uint8_t> data = {
-0xC2, // Tag 2: positive bignum
-0x49, // Byte string of 9 bytes
-0x01, 0x00, 0x00, 0x00, 0x00,
-0x00, 0x00, 0x00, 0x00
+0xC4, // Tag 4: decimal fraction
+0x82, // Array of 2 elements
+0x24, // Exponent: -5
+0xC3, // Tag 3: negative bignum
+0x4B, // Byte string of 11 bytes
+0x01, 0x05, 0x6E, 0x0F,
+0x36, 0xA6, 0x44, 0x3D,
+0xE2, 0xDF, 0x78
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    assert(item);
-    auto result = (*item).get_bignum();
-    if (!result)
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
     {
-        std::cout << result.error().message() << "\n";
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto bigdecimal_result = (*item_result).get_bigdecimal();
+    if (!bigdecimal_result)
+    {
+        std::cout << bigdecimal_result.error().message() << "\n";
         return 1;
     }
 
-    bool is_negative = (*result).first;
-    jsoncons::span<const uint8_t> magnitude = (*result).second;
+    int64_t exponent = (*bigdecimal_result).first;
+    cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).second;
 
-    // Convert into your preferred big integer type
-    jsoncons::bigint big(false, magnitude);
-    if (is_negative)
+
+    // Convert into your preferred big decimal type
+
+    jsoncons::bigdec bigd;
+    if (auto integer_result = mantissa.get_integer(); integer_result)
     {
-        big = -1 - big;  // This is just how CBOR does it
+        cbor::ondemand::cbor_integer integer = *integer_result;
+        jsoncons::bigint n(integer.argument);
+        if (integer.is_negative)
+        {
+            n = -1 - n;
+        }
+        bigd = jsoncons::bigdec{jsoncons::bigint(integer.argument), -exponent};
+    }
+    else if (auto n = mantissa.get_bignum())
+    {
+        bigd = jsoncons::bigdec{jsoncons::bigint((*n).is_negative, (*n).argument), -exponent};
     }
 
-    std::cout << big << "\n";
+    std::cout << bigd << "\n";
 
     return 0;
 }

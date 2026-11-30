@@ -20,16 +20,16 @@ int cbor_ondemand_example()
         0x66, 's', 'c', 'o', 'r', 'e', 's', 0x82, 0x01, 0x02
     };
 
-    auto item = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    if (!item_result)
     {
-        std::cout << "error " << item.error().message() << "\n";
+        std::cout << "error " << item_result.error().message() << "\n";
         return 1;
     }
 
     bool is_key = true;
     std::string_view key;
-    for (const auto child : item.value().children())
+    for (const auto child : item_result.value().children())
     {
         if (is_key)
         {
@@ -64,12 +64,12 @@ int indefinite_length_byte_string()
         0xFF                    // Break
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
     {
         return 1;
     }
-    if (auto bstr = (*item).get_byte_string(); bstr)
+    if (auto bstr = (*item_result).get_byte_string(); bstr)
     {
         std::cout << "(1) ";
         jsoncons::print_bytes(*bstr, std::cout);
@@ -82,7 +82,7 @@ int indefinite_length_byte_string()
     std::cout << "\n";
 
     std::vector<uint8_t> buf;
-    if (auto bstr = (*item).get_byte_string(buf); bstr)
+    if (auto bstr = (*item_result).get_byte_string(buf); bstr)
     {
         std::cout << "(2) ";
         jsoncons::print_bytes(buf, std::cout);
@@ -102,13 +102,13 @@ int definite_length_string_invalid_utf8()
         0x61, 0xFF, 0x62  // 'a', invalid UTF-8 byte, 'b'
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
     {
         return 1;
     }
     std::string buf;
-    if (auto str = (*item).get_string(buf); str)
+    if (auto str = (*item_result).get_string(buf); str)
     {
         std::cout << buf << "\n";
     }
@@ -128,13 +128,13 @@ int indefinite_length_string_invalid_utf8()
         0xFF              // Break
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
     {
         return 1;
     }
     std::string buf;
-    if (auto str = (*item).get_string(buf); str)
+    if (auto str = (*item_result).get_string(buf); str)
     {
         std::cout << buf << "\n";
     }
@@ -157,12 +157,12 @@ int mapped_item_by_string_key()
 0x03                          // Value: 3
     };
 
-    auto item = cbor::ondemand::read_item(data);   
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(data);   
+    if (!item_result)
     {
         return 1;
     }
-    if (auto bar = (*item).at("bar"); bar)
+    if (auto bar = (*item_result).at("bar"); bar)
     {
         if (auto val = (*bar).get_uint64(); val)
         {
@@ -173,7 +173,7 @@ int mapped_item_by_string_key()
     {
         std::cout << "(1) " << bar.error().message() << "\n";
     }
-    if (auto qux = (*item).at("qux"); qux)
+    if (auto qux = (*item_result).at("qux"); qux)
     {
         if (auto val = (*qux).get_uint64(); val)
         {
@@ -199,12 +199,12 @@ int mapped_item_by_unsigned_integer_key()
 0x18, 0x1E  // Value: 30
     };
 
-    auto item = cbor::ondemand::read_item(data);   
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(data);   
+    if (!item_result)
     {
         return 1;
     }
-    if (auto bar = (*item).at(1u); bar)
+    if (auto bar = (*item_result).at(1u); bar)
     {
         if (auto val = (*bar).get_uint64(); val)
         {
@@ -215,7 +215,7 @@ int mapped_item_by_unsigned_integer_key()
     {
         std::cout << "(1) " << bar.error().message() << "\n";
     }
-    if (auto qux = (*item).at(4u); qux)
+    if (auto qux = (*item_result).at(4u); qux)
     {
         if (auto val = (*qux).get_uint64(); val)
         {
@@ -229,6 +229,47 @@ int mapped_item_by_unsigned_integer_key()
     return 0;
 }
 
+int access_integer()
+{
+    const std::vector<uint8_t> data = {
+0x3B, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+
+    auto int64_result = (*item_result).get_int64();
+    if (!int64_result)
+    {
+        // Fails - ?9223372036854775809 is ouside the range of int64_t
+        std::cout << "(1) " << int64_result.error().message() << "\n";
+    }
+
+    auto integer_result = (*item_result).get_integer();
+    if (!integer_result)
+    {
+        std::cout << integer_result.error().message() << "\n";
+        return 1;
+    }
+
+    std::cout << "(2) is_negative: " << (*integer_result).is_negative << ", argument: " << (*integer_result).argument << "\n";
+
+    // Convert into your preferred big integer type
+    jsoncons::bigint big((*integer_result).argument);
+    if ((*integer_result).is_negative)
+    {
+        big = -1 - big;  // This is just how CBOR does it
+    }
+
+    std::cout << "(3) " << big << "\n";
+
+    return 0;
+}
+
 int access_bignum()
 {
     const std::vector<uint8_t> data = {
@@ -238,18 +279,22 @@ int access_bignum()
 0x00, 0x00, 0x00, 0x00
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    assert(item);
-    auto result = (*item).get_bignum();
-    if (!result)
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
     {
-        std::cout << result.error().message() << "\n";
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto bignum_result = (*item_result).get_bignum();
+    if (!bignum_result)
+    {
+        std::cout << bignum_result.error().message() << "\n";
         return 1;
     }
 
     // Convert into your preferred big integer type
-    jsoncons::bigint big(false, (*result).argument);
-    if ((*result).is_negative)
+    jsoncons::bigint big(false, (*bignum_result).argument);
+    if ((*bignum_result).is_negative)
     {
         big = -1 - big;  // This is just how CBOR does it
     }
@@ -272,42 +317,42 @@ int access_bigdecimal()
 0xE2, 0xDF, 0x78
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
     {
-        std::cout << item.error().message() << "\n";
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto result = (*item).get_bigdecimal();
-    if (!result)
+    auto bigdecimal_result = (*item_result).get_bigdecimal();
+    if (!bigdecimal_result)
     {
-        std::cout << result.error().message() << "\n";
+        std::cout << bigdecimal_result.error().message() << "\n";
         return 1;
     }
 
-    int64_t exponent = (*result).first;
-    cbor::ondemand::cbor_item mantissa = (*result).second;
+    int64_t exponent = (*bigdecimal_result).exponent;
+    cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
 
     // Convert into your preferred big decimal type
 
-    jsoncons::bigdec big;
-    if (auto u = mantissa.get_integer(); u)
+    jsoncons::bigdec bigd;
+    if (auto integer_result = mantissa.get_integer(); integer_result)
     {
-        cbor::ondemand::cbor_integer val = *u;
-        jsoncons::bigint x(val.argument);
-        if (val.is_negative)
+        cbor::ondemand::cbor_integer integer = *integer_result;
+        jsoncons::bigint n(integer.argument);
+        if (integer.is_negative)
         {
-            x = -1 - x;
+            n = -1 - n;
         }
-        big = jsoncons::bigdec{jsoncons::bigint(val.argument), -exponent};
+        bigd = jsoncons::bigdec{jsoncons::bigint(integer.argument), -exponent};
     }
     else if (auto n = mantissa.get_bignum())
     {
-        big = jsoncons::bigdec{jsoncons::bigint((*n).is_negative, (*n).argument), -exponent};
+        bigd = jsoncons::bigdec{jsoncons::bigint((*n).is_negative, (*n).argument), -exponent};
     }
 
-    std::cout << big << "\n";
+    std::cout << bigd << "\n";
 
     return 0;
 }
@@ -331,5 +376,7 @@ int main()
     access_bignum();
     std::cout << "\n";
     access_bigdecimal();
+    std::cout << "\n";
+    access_integer();
 }
 

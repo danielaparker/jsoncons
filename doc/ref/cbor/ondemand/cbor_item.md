@@ -6,11 +6,22 @@
 
 An `cbor_item` is one complete, structurally valid encoding. 
 
-#### Member alias templates
+#### Helper types
 
-Type                          |Definition
-------------------------------|------------------------------
-jsoncons::access_result<T>    |jsoncons::expected<T,jsoncons::cbor::access_error>
+struct cbor_integer
+{
+    bool is_negative{false};
+    std::uint64_t argument{0};
+};
+
+struct cbor_bignum
+{
+    bool is_negative{false};
+    jsoncons::span<const uint8_t> argument;
+};
+
+template <typename T>
+using access_result = jsoncons::expected<T,jsoncons::cbor::access_error>;
 
 #### Accessors
 
@@ -60,6 +71,10 @@ it ends where its parent does.</td>
   <tr>
     <td><code>access_result&lt;int64_t&gt; get_int64() const noexcept</code></td>
     <td>Returns an <a href="access_result.md">access_result&lt;int64_t&gt;</a>.</td> 
+  </tr> 
+  <tr>
+    <td><code><a href=get_integer.md>get_integer</a></code></td>
+    <td>Accesses a CBOR integer.</td> 
   </tr> 
   <tr>
     <td><code>access_result&lt;bool> get_bool() const noexcept</code></td>

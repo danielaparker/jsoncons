@@ -1069,6 +1069,10 @@ class cbor_item
     ondemand_detail::item_head head_;
     const uint8_t* content_;   // first byte after the untagged head
 public:
+
+    // Helper types
+    struct cbor_bigdecimal;
+
     // The item's complete encoding, including leading tags.
     span<const uint8_t> encoded_bytes() const noexcept
     {
@@ -1188,7 +1192,7 @@ public:
         int>::type = 0>
     access_result<cbor_item> at(UnsignedInteger key) const noexcept;
 
-    access_result<std::pair<std::int64_t,cbor_item>> get_bigdecimal() const noexcept;
+    access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;
 
     access_result<std::pair<std::int64_t,cbor_item>> get_bigfloat() const noexcept;
 
@@ -1207,6 +1211,12 @@ private:
     // A string's content: its payload, or its chunks' payloads in order.
     std::size_t content_size() const noexcept;
     void copy_content(uint8_t* out) const noexcept;
+};
+
+struct cbor_item::cbor_bigdecimal
+{
+    std::int64_t exponent{};
+    cbor_item mantissa;
 };
 
 namespace ondemand_detail {
@@ -1714,9 +1724,9 @@ access_result<cbor_item> cbor_item::at(UnsignedInteger key) const noexcept
     }
 }
 
-access_result<std::pair<int64_t,cbor_item>> cbor_item::get_bigdecimal() const noexcept
+access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noexcept
 {
-    using value_type = std::pair<int64_t, cbor_item>;
+    using value_type = cbor_item::cbor_bigdecimal;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -1771,7 +1781,7 @@ access_result<std::pair<int64_t,cbor_item>> cbor_item::get_bigdecimal() const no
         ++index;
     }
 
-    return result_type{std::pair<int64_t,cbor_item>{exponent, mantissa}};
+    return result_type{value_type{exponent, mantissa}};
 }
 
 access_result<std::pair<int64_t,cbor_item>> cbor_item::get_bigfloat() const noexcept
