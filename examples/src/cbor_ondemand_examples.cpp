@@ -232,8 +232,10 @@ int mapped_item_by_unsigned_integer_key()
 int access_integer()
 {
     const std::vector<uint8_t> data = {
-0x3B, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-};
+0x3B, // Major type 1: negative integer, 8-byte argument
+0x80, 0x00, 0x00, 0x00,
+0x00, 0x00, 0x00, 0x00, // Exponent: -2^63 - 1 (-9223372036854775809)
+    };
 
     auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
@@ -336,7 +338,7 @@ int access_bigdecimal()
 
     // Convert into your preferred big decimal type
 
-    jsoncons::bigdec bigd;
+    jsoncons::bigdec big;
     if (auto integer_result = mantissa.get_integer(); integer_result)
     {
         auto integer = *integer_result;
@@ -345,14 +347,48 @@ int access_bigdecimal()
         {
             n = -1 - n;
         }
-        bigd = jsoncons::bigdec{jsoncons::bigint(integer.argument), -exponent};
+        big = jsoncons::bigdec(n, -exponent);
     }
-    else if (auto n = mantissa.get_bignum())
+    else if (auto bignum_result = mantissa.get_bignum())
     {
-        bigd = jsoncons::bigdec{jsoncons::bigint((*n).is_negative, (*n).argument), -exponent};
+        auto integer = *bignum_result;
+        jsoncons::bigint n(false, integer.argument);
+        if (integer.is_negative)
+        {
+            n = -1 - n;
+        }
+        big = jsoncons::bigdec{std::move(n), -exponent};
     }
 
-    std::cout << bigd << "\n";
+    std::cout << big << "\n";
+
+    return 0;
+}
+
+int access_bigfloat()
+{
+    const std::vector<uint8_t> data = {
+    0xC5, // Tag 5: bigfloat
+    0x82, // Array of 2 elements
+    0x20, // Exponent: -1
+    0xC2, // Tag 2: positive bignum mantissa
+    0x49, // Byte string of length 9
+    0x01, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00 // Mantissa: 2^64 (big-endian)
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto bigfloat_result = (*item_result).get_bigfloat();
+    if (!bigfloat_result)
+    {
+        std::cout << bigfloat_result.error().message() << "\n";
+        return 1;
+    }
 
     return 0;
 }
@@ -375,8 +411,10 @@ int main()
     std::cout << "\n";
     access_bignum();
     std::cout << "\n";
-    access_bigdecimal();
+    access_bigfloat();
     std::cout << "\n";
     access_integer();
+    std::cout << "\n";
+    access_bigdecimal();
 }
 

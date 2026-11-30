@@ -1,12 +1,12 @@
 ### jsoncons::cbor::ondemand::get_integer
 
 ```cpp
-access_result<cbor_integer> get_integer() const noexcept;
+access_result<cbor_item::cbor_integer> get_integer() const noexcept;
 ```
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_integer`
+On success, the return value holds a value of type `cbor_item::cbor_integer`
 with members `is_negative` and `argument` that represents an integer. 
 `argument` is a 64 bit unsigned integer value. 
 
@@ -26,8 +26,10 @@ On failure, the return value holds a value of type [access_error](access_error.m
 int main()
 {
     const std::vector<uint8_t> data = {
-0x3B, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-};
+0x3B, // Major type 1: negative integer, 8-byte argument
+0x80, 0x00, 0x00, 0x00,
+0x00, 0x00, 0x00, 0x00, // Exponent: -2^63 - 1 (-9223372036854775809)
+    };
 
     auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)

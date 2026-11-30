@@ -1,12 +1,12 @@
 ### jsoncons::cbor::ondemand::get_bignum
 
 ```cpp
-access_result<std::pair<bool,jsoncons::span<const uint8_t>>> get_bignum() const noexcept;
+access_result<cbor_item::cbor_bignum> get_bignum() const noexcept;
 ```
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_bignum`
+On success, the return value holds a value of type `cbor_item::cbor_bignum`
 with members `is_negative` and `argument` that represent a bignum.
 'argument` is a byte string that represents an unsigned integer 
 in big-endian order. 

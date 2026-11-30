@@ -1,13 +1,13 @@
 ### jsoncons::cbor::ondemand::get_bigdecimal
 
 ```cpp
-access_result<std::pair<std::int64_t,cbor_item>> get_bigdecimal() const noexcept;
+access_result<cbor_item::cbor_bigdecimal> get_bigdecimal() const noexcept;
 ```
 Acceses a CBOR big decimal value.
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_bigfloat`
+On success, the return value holds a value of type `cbor_item::cbor_bigdecimal`
 with members `exponent` and `mantissa`   
 that represent the value (m &times; 10<sup><i>e</i></sup>). 
  
@@ -48,34 +48,40 @@ int main()
         return 1;
     }
 
-    int64_t exponent = (*bigdecimal_result).first;
-    cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).second;
+    int64_t exponent = (*bigdecimal_result).exponent;
+    cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
 
     // Convert into your preferred big decimal type
 
-    jsoncons::bigdec bigd;
+    jsoncons::bigdec big;
     if (auto integer_result = mantissa.get_integer(); integer_result)
     {
-        cbor::ondemand::cbor_integer integer = *integer_result;
+        auto integer = *integer_result;
         jsoncons::bigint n(integer.argument);
         if (integer.is_negative)
         {
             n = -1 - n;
         }
-        bigd = jsoncons::bigdec{jsoncons::bigint(integer.argument), -exponent};
+        big = jsoncons::bigdec(n, -exponent);
     }
-    else if (auto n = mantissa.get_bignum())
+    else if (auto bignum_result = mantissa.get_bignum())
     {
-        bigd = jsoncons::bigdec{jsoncons::bigint((*n).is_negative, (*n).argument), -exponent};
+        auto integer = *bignum_result;
+        jsoncons::bigint n(false, integer.argument);
+        if (integer.is_negative)
+        {
+            n = -1 - n;
+        }
+        big = jsoncons::bigdec{std::move(n), -exponent};
     }
 
-    std::cout << bigd << "\n";
+    std::cout << big << "\n";
 
     return 0;
 }
 ```
 Output:
 ```
-18446744073709551616
+-12345678901234567890.12345
 ```
