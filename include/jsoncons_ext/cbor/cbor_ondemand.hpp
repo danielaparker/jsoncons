@@ -1045,7 +1045,7 @@ public:
     }
 
     class child_iterator;
-    class child_range;
+    class child_view;
 
     // The item's leading tag numbers, outermost first.
     tag_view tags() const noexcept;
@@ -1054,7 +1054,7 @@ public:
     // The data items this item is made of: an array's elements, a map's
     // keys and values alternating, or the definite-length chunks of an
     // indefinite-length string (RFC 8949 3.2.3). Empty for anything else.
-    child_range children() const noexcept;
+    child_view children() const noexcept;
 
     // The typed accessors return false, leaving `value` unchanged, if the
     // item is not of that kind or range.
@@ -1223,7 +1223,7 @@ public:
     }
 
 private:
-    friend class child_range;
+    friend class child_view;
 
     child_iterator(const uint8_t* first, const uint8_t* end, uint64_t remaining)
         : pos_(nullptr), next_(first), end_(end), remaining_(remaining), content_(nullptr)
@@ -1261,7 +1261,7 @@ private:
     }
 };
 
-class cbor_item::child_range
+class cbor_item::child_view
 {
     const uint8_t* first_{nullptr};
     const uint8_t* end_{nullptr};
@@ -1289,13 +1289,13 @@ public:
 
 private:
     friend class cbor_item;
-    child_range(const uint8_t* first, const uint8_t* end, uint64_t remaining) noexcept
+    child_view(const uint8_t* first, const uint8_t* end, uint64_t remaining) noexcept
         : first_(first), end_(end), remaining_(remaining)
     {
     }
 };
 
-inline cbor_item::child_range cbor_item::children() const noexcept
+inline cbor_item::child_view cbor_item::children() const noexcept
 {
     const uint8_t* const end = bytes_.data() + bytes_.size();
     switch (head_.major_type)
@@ -1305,20 +1305,20 @@ inline cbor_item::child_range cbor_item::children() const noexcept
             if (!head_.indefinite())
             {
                 const bool is_map = head_.major_type == cbor::cbor_major_type::map;
-                return child_range(content_, end, is_map ? 2 * head_.value : head_.value);
+                return child_view(content_, end, is_map ? 2 * head_.value : head_.value);
             }
-            return child_range(content_, end, ondemand_detail::indefinite_array_marker);
+            return child_view(content_, end, ondemand_detail::indefinite_array_marker);
         case cbor::cbor_major_type::byte_string:
         case cbor::cbor_major_type::text_string:
             if (head_.indefinite())
             {
-                return child_range(content_, end, ondemand_detail::indefinite_array_marker);
+                return child_view(content_, end, ondemand_detail::indefinite_array_marker);
             }
             break;
         default:
             break;
     }
-    return child_range(nullptr, nullptr, 0);
+    return child_view(nullptr, nullptr, 0);
 }
 
 inline std::size_t cbor_item::content_size() const noexcept
@@ -1404,17 +1404,17 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
 inline expected<cbor_item, read_error> read_item(span<const uint8_t> input,
     int max_nesting_depth = default_max_nesting_depth)
 {
-    auto scanned = read_sequence(input, max_nesting_depth);
-    if (!scanned)
+    auto seq = read_sequence(input, max_nesting_depth);
+    if (!seq)
     {
-        return expected<cbor_item, read_error>(unexpect, scanned.error());
+        return expected<cbor_item, read_error>(unexpect, seq.error());
     }
-    if (!scanned.value().tail.empty())
+    if (!seq.value().tail.empty())
     {
         return expected<cbor_item, read_error>(unexpect,
-            cbor_errc::trailing_data, scanned.value().head.encoded_bytes().size());
+            cbor_errc::trailing_data, seq.value().head.encoded_bytes().size());
     }
-    return scanned.value().head;
+    return seq.value().head;
 }
 
 // Reject temporary owning containers, whose items would dangle.

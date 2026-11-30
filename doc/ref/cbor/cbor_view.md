@@ -75,7 +75,7 @@ public:
     bool indefinite() const noexcept;
 
     tag_range tags() const noexcept;
-    child_range children() const noexcept;
+    child_view children() const noexcept;
 
     bool uint64_value(uint64_t&) const noexcept;
     bool int64_value(int64_t&) const noexcept;

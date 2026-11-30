@@ -45,7 +45,7 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Returns the the leading tag numbers, innermost first.</td> 
   </tr>
   <tr>
-    <td><code>child_range children() const noexcept</code></td>
+    <td><code>child_view children() const noexcept</code></td>
     <td>Returns the data items an item is made of, as checked items: an
 array's elements, a map's keys and values alternating, or the definite-length
 chunks of an indefinite-length string (RFC 8949 section 3.2.3). It is empty
