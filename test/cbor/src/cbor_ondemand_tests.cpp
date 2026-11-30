@@ -1066,8 +1066,8 @@ TEST_CASE("cbor ondemand get_bignum tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK_FALSE((*big).first);
-        auto bytes = (*big).second;
+        CHECK_FALSE((*big).is_negative);
+        auto bytes = (*big).argument;
         CHECK(std::equal(data.begin() + 2, data.end(),
             bytes.begin(),bytes.end()));
     }
@@ -1088,8 +1088,8 @@ TEST_CASE("cbor ondemand get_bignum tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK((*big).first);
-        auto bytes = (*big).second;
+        CHECK((*big).is_negative);
+        auto bytes = (*big).argument;
         CHECK(std::equal(data.begin() + 2, data.end(),
             bytes.begin(),bytes.end()));
     }
@@ -1111,8 +1111,8 @@ TEST_CASE("cbor ondemand get_bignum tests")
             std::cout << big.error().message() << "\n";
         }
         REQUIRE(big);
-        CHECK_FALSE((*big).first);
-        auto bytes = (*big).second;
+        CHECK_FALSE((*big).is_negative);
+        auto bytes = (*big).argument;
         CHECK(std::equal(data.begin() + 4, data.end(),
             bytes.begin(),bytes.end()));
     }

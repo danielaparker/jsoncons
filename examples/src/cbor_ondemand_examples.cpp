@@ -247,12 +247,9 @@ int access_bignum()
         return 1;
     }
 
-    bool is_negative = (*result).first;
-    jsoncons::span<const uint8_t> magnitude = (*result).second;
-
     // Convert into your preferred big integer type
-    jsoncons::bigint big(false, magnitude);
-    if (is_negative)
+    jsoncons::bigint big(false, (*result).argument);
+    if ((*result).is_negative)
     {
         big = -1 - big;  // This is just how CBOR does it
     }
@@ -295,13 +292,19 @@ int access_bigdecimal()
     // Convert into your preferred big decimal type
 
     jsoncons::bigdec big;
-    if (auto u = mantissa.get_uint64(); u)
+    if (auto u = mantissa.get_integer(); u)
     {
-        big = jsoncons::bigdec{jsoncons::bigint(*u), -exponent};
+        cbor::ondemand::cbor_integer val = *u;
+        jsoncons::bigint x(val.argument);
+        if (val.is_negative)
+        {
+            x = -1 - x;
+        }
+        big = jsoncons::bigdec{jsoncons::bigint(val.argument), -exponent};
     }
     else if (auto n = mantissa.get_bignum())
     {
-        big = jsoncons::bigdec{jsoncons::bigint((*n).first, (*n).second), -exponent};
+        big = jsoncons::bigdec{jsoncons::bigint((*n).is_negative, (*n).argument), -exponent};
     }
 
     std::cout << big << "\n";

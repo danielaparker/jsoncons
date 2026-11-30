@@ -457,6 +457,20 @@ private:
     reverse_tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
 
+// Helper types
+
+struct cbor_integer
+{
+    bool is_negative{false};
+    std::uint64_t argument{0};
+};
+
+struct cbor_bignum
+{
+    bool is_negative{false};
+    jsoncons::span<const uint8_t> argument;
+};
+
 namespace ondemand_detail {
 
     struct item_head
@@ -553,6 +567,21 @@ namespace ondemand_detail {
             {
                 return result_type(jsoncons::unexpect, access_errc::result_out_of_range);
             }
+        }
+        return result_type(jsoncons::unexpect, access_errc::invalid_type);
+    }
+
+    inline 
+    access_result<cbor_integer> get_integer(const item_head& head) noexcept
+    {
+        using result_type = access_result<cbor_integer>;
+        if (head.major_type == cbor::cbor_major_type::unsigned_integer)
+        {
+            return result_type{cbor_integer{false, head.value}};
+        }
+        if (head.major_type == cbor::cbor_major_type::negative_integer)
+        {
+            return result_type{cbor_integer{true, head.value}};
         }
         return result_type(jsoncons::unexpect, access_errc::invalid_type);
     }
@@ -1098,6 +1127,11 @@ public:
         return ondemand_detail::get_int64(head_);
     }
 
+    access_result<cbor_integer> get_integer() const noexcept
+    {
+        return ondemand_detail::get_integer(head_);
+    }
+
     access_result<bool> get_bool() const noexcept
     {
         return ondemand_detail::get_bool(head_);
@@ -1158,7 +1192,7 @@ public:
 
     access_result<std::pair<std::int64_t,cbor_item>> get_bigfloat() const noexcept;
 
-    access_result<std::pair<bool,jsoncons::span<const uint8_t>>> get_bignum() const noexcept;
+    access_result<cbor_bignum> get_bignum() const noexcept;
 
 private:
     friend struct ondemand_detail::item_access;
@@ -1799,9 +1833,9 @@ access_result<std::pair<int64_t,cbor_item>> cbor_item::get_bigfloat() const noex
     return result_type{std::pair<int64_t,cbor_item>{exponent, mantissa}};
 }
 
-access_result<std::pair<bool,jsoncons::span<const uint8_t>>> cbor_item::get_bignum() const noexcept
+access_result<cbor_bignum> cbor_item::get_bignum() const noexcept
 {
-    using value_type = std::pair<bool,jsoncons::span<const uint8_t>>;
+    using value_type = cbor_bignum;
     using result_type = access_result<value_type>;
 
     if (reverse_tags().empty())
