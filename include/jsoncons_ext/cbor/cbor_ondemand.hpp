@@ -211,7 +211,7 @@ cbor_errc read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t
             {
                 if (static_cast<std::size_t>(end - p) < 1)
                 {
-                    return  cbor_errc::unexpected_eof;
+                    return  cbor_errc::length_too_large;
                 }
                 value = *p;
                 pos = ++p;
@@ -222,7 +222,7 @@ cbor_errc read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t
                 const std::size_t length = 2;
                 if (static_cast<std::size_t>(end - p) < length)
                 {
-                    return  cbor_errc::unexpected_eof;
+                    return  cbor_errc::length_too_large;
                 }
                 value = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
                 p += length;
@@ -234,7 +234,7 @@ cbor_errc read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t
                 const std::size_t length = 4;
                 if (static_cast<std::size_t>(end - p) < length)
                 {
-                    return  cbor_errc::unexpected_eof;
+                    return  cbor_errc::length_too_large;
                 }
                 value = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
                 p += length;
@@ -246,7 +246,7 @@ cbor_errc read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t
                 const std::size_t length = 8;
                 if (static_cast<std::size_t>(end - p) < length)
                 {
-                    return  cbor_errc::unexpected_eof;
+                    return  cbor_errc::length_too_large;
                 }
                 value = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
                 p += length;
@@ -776,7 +776,7 @@ namespace ondemand_detail {
             }
             if (static_cast<uint64_t>(end - p) < chunk.value)
             {
-                return cbor_errc::unexpected_eof;
+                return cbor_errc::length_too_large;
             }
             p += static_cast<std::size_t>(chunk.value);
         }
@@ -800,7 +800,7 @@ namespace ondemand_detail {
                 }
                 if (static_cast<uint64_t>(end - p) < head.value)
                 {
-                    return cbor_errc::unexpected_eof;
+                    return cbor_errc::length_too_large;
                 }
                 p += static_cast<std::size_t>(head.value);
                 return cbor_errc{};
