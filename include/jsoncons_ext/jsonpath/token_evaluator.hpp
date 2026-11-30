@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <string> // std::basic_string
 #include <system_error>
@@ -21,6 +22,7 @@
 
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/config/jsoncons_config.hpp>
+#include <jsoncons/utility/bignum_common.hpp>
 #include <jsoncons/utility/number_readers.hpp>
 #include <jsoncons/json_type.hpp>
 #include <jsoncons/semantic_tag.hpp>
@@ -873,6 +875,41 @@ namespace detail {
         }
     };
 
+    // The int64 branches of the arithmetic operators below take the integer
+    // path only when the operation is defined for their operands. Anything
+    // else falls through to the double computation at the end, which is what
+    // an expression with a double operand already does.
+
+    inline bool mul_overflow(int64_t a, int64_t b) noexcept
+    {
+        if (a == 0 || b == 0)
+        {
+            return false;
+        }
+        if (a == -1)
+        {
+            return b == (std::numeric_limits<int64_t>::min)();
+        }
+        if (b == -1)
+        {
+            return a == (std::numeric_limits<int64_t>::min)();
+        }
+        if (a > 0)
+        {
+            return b > 0 ? a > (std::numeric_limits<int64_t>::max)() / b
+                         : b < (std::numeric_limits<int64_t>::min)() / a;
+        }
+        return b > 0 ? a < (std::numeric_limits<int64_t>::min)() / b
+                     : a < (std::numeric_limits<int64_t>::max)() / b;
+    }
+
+    // Both a / b and a % b are undefined for a zero divisor, and for the
+    // quotient that cannot be represented.
+    inline bool can_divide(int64_t a, int64_t b) noexcept
+    {
+        return b != 0 && !(b == -1 && a == (std::numeric_limits<int64_t>::min)());
+    }
+
     template <typename Json>
     class plus_operator final : public binary_operator<Json>
     {
@@ -892,9 +929,14 @@ namespace detail {
             }
             if (lhs.is_int64() && rhs.is_int64())
             {
-                return Json(((lhs.template as<int64_t>() + rhs.template as<int64_t>())), semantic_tag::none);
+                const int64_t a = lhs.template as<int64_t>();
+                const int64_t b = rhs.template as<int64_t>();
+                if (!jsoncons::add_overflow(a, b))
+                {
+                    return Json(a + b, semantic_tag::none);
+                }
             }
-            if (lhs.is_uint64() && rhs.is_uint64())
+            else if (lhs.is_uint64() && rhs.is_uint64())
             {
                 return Json((lhs.template as<uint64_t>() + rhs.template as<uint64_t>()), semantic_tag::none);
             }
@@ -933,9 +975,14 @@ namespace detail {
             }
             if (lhs.is_int64() && rhs.is_int64())
             {
-                return Json(((lhs.template as<int64_t>() - rhs.template as<int64_t>())), semantic_tag::none);
+                const int64_t a = lhs.template as<int64_t>();
+                const int64_t b = rhs.template as<int64_t>();
+                if (!jsoncons::sub_overflow(a, b))
+                {
+                    return Json(a - b, semantic_tag::none);
+                }
             }
-            if (lhs.is_uint64() && rhs.is_uint64())
+            else if (lhs.is_uint64() && rhs.is_uint64())
             {
                 return Json((lhs.template as<uint64_t>() - rhs.template as<uint64_t>()), semantic_tag::none);
             }
@@ -974,9 +1021,14 @@ namespace detail {
             }
             if (lhs.is_int64() && rhs.is_int64())
             {
-                return Json(((lhs.template as<int64_t>() * rhs.template as<int64_t>())), semantic_tag::none);
+                const int64_t a = lhs.template as<int64_t>();
+                const int64_t b = rhs.template as<int64_t>();
+                if (!mul_overflow(a, b))
+                {
+                    return Json(a * b, semantic_tag::none);
+                }
             }
-            if (lhs.is_uint64() && rhs.is_uint64())
+            else if (lhs.is_uint64() && rhs.is_uint64())
             {
                 return Json((lhs.template as<uint64_t>() * rhs.template as<uint64_t>()), semantic_tag::none);
             }
@@ -1017,11 +1069,20 @@ namespace detail {
             }
             if (lhs.is_int64() && rhs.is_int64())
             {
-                return Json(((lhs.template as<int64_t>() / rhs.template as<int64_t>())), semantic_tag::none);
+                const int64_t a = lhs.template as<int64_t>();
+                const int64_t b = rhs.template as<int64_t>();
+                if (can_divide(a, b))
+                {
+                    return Json(a / b, semantic_tag::none);
+                }
             }
-            if (lhs.is_uint64() && rhs.is_uint64())
+            else if (lhs.is_uint64() && rhs.is_uint64())
             {
-                return Json((lhs.template as<uint64_t>() / rhs.template as<uint64_t>()), semantic_tag::none);
+                const uint64_t b = rhs.template as<uint64_t>();
+                if (b != 0)
+                {
+                    return Json(lhs.template as<uint64_t>() / b, semantic_tag::none);
+                }
             }
             return Json((lhs.as_double() / rhs.as_double()), semantic_tag::none);
         }
@@ -1060,11 +1121,20 @@ namespace detail {
             }
             if (lhs.is_int64() && rhs.is_int64())
             {
-                return Json(((lhs.template as<int64_t>() % rhs.template as<int64_t>())), semantic_tag::none);
+                const int64_t a = lhs.template as<int64_t>();
+                const int64_t b = rhs.template as<int64_t>();
+                if (can_divide(a, b))
+                {
+                    return Json(a % b, semantic_tag::none);
+                }
             }
-            if (lhs.is_uint64() && rhs.is_uint64())
+            else if (lhs.is_uint64() && rhs.is_uint64())
             {
-                return Json((lhs.template as<uint64_t>() % rhs.template as<uint64_t>()), semantic_tag::none);
+                const uint64_t b = rhs.template as<uint64_t>();
+                if (b != 0)
+                {
+                    return Json(lhs.template as<uint64_t>() % b, semantic_tag::none);
+                }
             }
             return Json(fmod(lhs.as_double(), rhs.as_double()), semantic_tag::none);
         }
