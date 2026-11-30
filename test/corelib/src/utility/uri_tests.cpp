@@ -664,7 +664,19 @@ TEST_CASE("cpp-netib uri resolve tests")
     {
         jsoncons::uri reference{"..g"};
         auto uri = base_uri.resolve(reference);
-        CHECK("http://a/b/g" == uri.string());
+        CHECK("http://a/b/c/..g" == uri.string());
+    }
+    SECTION("segment_starting_with_dot_dot_is_not_a_dot_segment")
+    {
+        jsoncons::uri reference{"/b/..g"};
+        auto uri = base_uri.resolve(reference);
+        CHECK("http://a/b/..g" == uri.string());
+    }
+    SECTION("segment_starting_with_dot_dot_followed_by_more_segments")
+    {
+        jsoncons::uri reference{"/b/..g/h"};
+        auto uri = base_uri.resolve(reference);
+        CHECK("http://a/b/..g/h" == uri.string());
     }
     SECTION("abnormal_example_9")
     {
