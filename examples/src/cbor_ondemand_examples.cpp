@@ -339,7 +339,7 @@ int access_bigdecimal()
     jsoncons::bigdec bigd;
     if (auto integer_result = mantissa.get_integer(); integer_result)
     {
-        cbor::ondemand::cbor_integer integer = *integer_result;
+        auto integer = *integer_result;
         jsoncons::bigint n(integer.argument);
         if (integer.is_negative)
         {

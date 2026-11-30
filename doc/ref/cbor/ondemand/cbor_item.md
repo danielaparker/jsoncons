@@ -8,20 +8,32 @@ An `cbor_item` is one complete, structurally valid encoding.
 
 #### Helper types
 
-struct cbor_integer
+template <typename T>
+using access_result = jsoncons::expected<T,jsoncons::cbor::access_error>;
+
+struct cbor_item::cbor_integer
 {
     bool is_negative{false};
     std::uint64_t argument{0};
 };
 
-struct cbor_bignum
+struct cbor_item::cbor_bignum
 {
     bool is_negative{false};
     jsoncons::span<const uint8_t> argument;
 };
 
-template <typename T>
-using access_result = jsoncons::expected<T,jsoncons::cbor::access_error>;
+struct cbor_item::cbor_bigdecimal
+{
+    std::int64_t exponent{};
+    cbor_item mantissa;
+};
+
+struct cbor_item::cbor_bigfloat
+{
+    std::int64_t exponent{};
+    cbor_item mantissa;
+};
 
 #### Accessors
 
@@ -130,8 +142,8 @@ indefinite-length strings into the provided buffer.</td>
     <td>Acceses a CBOR big decimal value.</td> 
   </tr>
   <tr>
-    <td><code>access_result<std::pair<int64_t,cbor_item>> get_bigfloat() const noexcept</code></td>
-    <td>Returns a bigfloat if found.</td> 
+    <td><a href=get_bigfloat.md">get_bigfloat</a></td>
+    <td>Acceses a CBOR big float value.</td> 
   </tr>
 </table>
 

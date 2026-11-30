@@ -7,8 +7,8 @@ access_result<cbor_integer> get_integer() const noexcept;
 #### Return value
 
 On success, the return value holds a value of type `cbor_integer`
-such that `is_negative` represents the sign of the integer and `argument` is an
-64 bit unsigned integer value. 
+with members `is_negative` and `argument` that represents an integer. 
+`argument` is a 64 bit unsigned integer value. 
 
 If `is_negative` is true, the value of the signed integer is `-1 - argment`.
  

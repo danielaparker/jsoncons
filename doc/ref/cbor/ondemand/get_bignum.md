@@ -7,8 +7,9 @@ access_result<std::pair<bool,jsoncons::span<const uint8_t>>> get_bignum() const 
 #### Return value
 
 On success, the return value holds a value of type `cbor_bignum`
-such that `is_negative` represents the sign of the bignum and `argument` is a byte string 
-that represents an unsigned bignum in big-endian order. 
+with members `is_negative` and `argument` that represent a bignum.
+'argument` is a byte string that represents an unsigned integer 
+in big-endian order. 
 
 If `is_negative` is true, the value of the signed integer is `-1 - argment`.
  

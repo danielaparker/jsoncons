@@ -7,9 +7,9 @@ Acceses a CBOR big decimal value.
 
 #### Return value
 
-On success, the return value holds a value of type `std::pair<std::int64_t,cbor_item>`
-such that `first` is the exponent and `second` is a `cbor_item`  
-that represents the mantissa. 
+On success, the return value holds a value of type `cbor_bigfloat`
+with members `exponent` and `mantissa`   
+that represent the value (m &times; 10<sup><i>e</i></sup>). 
  
 On failure, the return value holds a value of type [access_error](access_error.md). 
 
