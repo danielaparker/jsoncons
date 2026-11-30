@@ -1044,8 +1044,8 @@ public:
     // Helper types
     struct cbor_integer;
     struct cbor_bignum;
-    struct cbor_bigdecimal;
-    struct cbor_bigfloat;
+    struct cbor_bigdecimal_int64_exp;
+    struct cbor_bigfloat_int64_exp;
 
     // The item's complete encoding, including leading tags.
     span<const uint8_t> encoded_bytes() const noexcept
@@ -1163,9 +1163,9 @@ public:
         int>::type = 0>
     access_result<cbor_item> at(UnsignedInteger key) const noexcept;
 
-    access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;
+    access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
 
-    access_result<cbor_bigfloat> get_bigfloat() const noexcept;
+    access_result<cbor_bigfloat_int64_exp> get_bigfloat_int64_exp() const noexcept;
 
     access_result<cbor_bignum> get_bignum() const noexcept;
 
@@ -1196,13 +1196,13 @@ struct cbor_item::cbor_bignum
     jsoncons::span<const uint8_t> argument;
 };
 
-struct cbor_item::cbor_bigdecimal
+struct cbor_item::cbor_bigdecimal_int64_exp
 {
     std::int64_t exponent{};
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_bigfloat
+struct cbor_item::cbor_bigfloat_int64_exp
 {
     std::int64_t exponent{};
     cbor_item mantissa;
@@ -1713,9 +1713,9 @@ access_result<cbor_item> cbor_item::at(UnsignedInteger key) const noexcept
     }
 }
 
-access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noexcept
+access_result<cbor_item::cbor_bigdecimal_int64_exp> cbor_item::get_bigdecimal_int64_exp() const noexcept
 {
-    using value_type = cbor_item::cbor_bigdecimal;
+    using value_type = cbor_item::cbor_bigdecimal_int64_exp;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -1773,9 +1773,9 @@ access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noex
     return result_type{value_type{exponent, mantissa}};
 }
 
-access_result<cbor_item::cbor_bigfloat> cbor_item::get_bigfloat() const noexcept
+access_result<cbor_item::cbor_bigfloat_int64_exp> cbor_item::get_bigfloat_int64_exp() const noexcept
 {
-    using value_type = cbor_item::cbor_bigfloat;
+    using value_type = cbor_item::cbor_bigfloat_int64_exp;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {

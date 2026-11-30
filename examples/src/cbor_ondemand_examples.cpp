@@ -325,7 +325,7 @@ int access_bigdecimal()
         std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto bigdecimal_result = (*item_result).get_bigdecimal();
+    auto bigdecimal_result = (*item_result).get_bigdecimal_int64_exp();
     if (!bigdecimal_result)
     {
         std::cout << bigdecimal_result.error().message() << "\n";
@@ -383,7 +383,7 @@ int access_bigfloat()
         std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto bigfloat_result = (*item_result).get_bigfloat();
+    auto bigfloat_result = (*item_result).get_bigfloat_int64_exp();
     if (!bigfloat_result)
     {
         std::cout << bigfloat_result.error().message() << "\n";

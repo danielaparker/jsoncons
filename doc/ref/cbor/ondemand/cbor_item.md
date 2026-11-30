@@ -23,13 +23,13 @@ struct cbor_item::cbor_bignum
     jsoncons::span<const uint8_t> argument;
 };
 
-struct cbor_item::cbor_bigdecimal
+struct cbor_item::cbor_bigdecimal_int64_exp
 {
     std::int64_t exponent{};
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_bigfloat
+struct cbor_item::cbor_bigfloat_int64_exp
 {
     std::int64_t exponent{};
     cbor_item mantissa;
@@ -138,11 +138,11 @@ indefinite-length strings into the provided buffer.</td>
     <td>Access a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigdecimal.md">get_bigdecimal</a></td>
+    <td><a href=get_bigdecimal.md">get_bigdecimal_int64_exp</a></td>
     <td>Acceses a CBOR big decimal value.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigfloat.md">get_bigfloat</a></td>
+    <td><a href=get_bigfloat.md">get_bigfloat_int64_exp</a></td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
 </table>

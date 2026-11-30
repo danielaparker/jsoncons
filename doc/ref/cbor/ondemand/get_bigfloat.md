@@ -1,15 +1,15 @@
-### jsoncons::cbor::ondemand::get_bigfloat
+### jsoncons::cbor::ondemand::get_bigfloat, jsoncons::cbor::ondemand::get_bigfloat_int64_exp
 
 ```cpp
-access_result<cbor_item::cbor_bigfloat> get_bigfloat() const noexcept;
+access_result<cbor_item::cbor_bigfloat_int64_exp> get_bigfloat_int64_exp() const noexcept;
 ```
 Acceses a CBOR big decimal value.
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_item::cbor_bigfloat`
+On success, the return value holds a value of type `cbor_item::cbor_bigfloat_int64_exp`
 with members `exponent` and `mantissa`   
-that represent the value (m &times; 2<sup><i>e</i></sup>). 
+that represent the value mantissa &times; 2<sup>exponent</sup>. 
  
 On failure, the return value holds a value of type [access_error](access_error.md). 
 

@@ -846,7 +846,7 @@ TEST_CASE("cbor ondemand at tests")
     }
 }
 
-TEST_CASE("cbor ondemand get_bigdecimal tests")
+TEST_CASE("cbor ondemand get_bigdecimal_int64_exp tests")
 {
     SECTION("bigdecimal with negative exponent and positive integer mantissa")
     {
@@ -859,7 +859,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_bigdecimal_int64_exp();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -881,7 +881,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_bigdecimal_int64_exp();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -907,7 +907,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_bigdecimal_int64_exp();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -933,7 +933,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_bigdecimal_int64_exp();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -947,7 +947,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
     }
 }
 
-TEST_CASE("cbor ondemand get_bigfloat tests")
+TEST_CASE("cbor ondemand get_bigfloat_int64_exp tests")
 {
     SECTION("bigfloat with negative exponent and positive integer mantissa")
     {
@@ -960,7 +960,7 @@ TEST_CASE("cbor ondemand get_bigfloat tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigfloat();
+        auto big = (*item).get_bigfloat_int64_exp();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -982,7 +982,7 @@ TEST_CASE("cbor ondemand get_bigfloat tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigfloat();
+        auto big = (*item).get_bigfloat_int64_exp();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1007,7 +1007,7 @@ TEST_CASE("cbor ondemand get_bigfloat tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigfloat();
+        auto big = (*item).get_bigfloat_int64_exp();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1033,7 +1033,7 @@ TEST_CASE("cbor ondemand get_bigfloat tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigfloat();
+        auto big = (*item).get_bigfloat_int64_exp();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
