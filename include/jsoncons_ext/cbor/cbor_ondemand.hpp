@@ -133,8 +133,7 @@ constexpr int default_max_nesting_depth = 1024;
 // major type 7: simple values and floats, told apart by the argument.
 enum class cbor_type : uint8_t
 {
-    unsigned_integer = 0,
-    negative_integer = 0x20,
+    integer          = 0,
     byte_string      = 0x40,
     text_string      = 0x60,
     array            = 0x80,
@@ -703,7 +702,14 @@ namespace ondemand_detail {
 
         if (head.major_type != cbor_major_type::simple)
         {
-            head.type = static_cast<cbor_type>(static_cast<uint8_t>(head.major_type) << 5); 
+            if (head.major_type == cbor_major_type::negative_integer)
+            {
+                head.type = cbor_type::integer; 
+            }
+            else
+            {
+                head.type = static_cast<cbor_type>(static_cast<uint8_t>(head.major_type) << 5); 
+            }
             if (tag == 2 || tag == 3)
             {
                 head.type = cbor_type::bignum; 

@@ -258,8 +258,10 @@ TEST_CASE("cbor ondemand item exposes wire structure")
 {
     SECTION("kinds follow the untagged major type")
     {
-        CHECK(parse({0x00}).type() == cbor::ondemand::cbor_type::unsigned_integer);
-        CHECK(parse({0x20}).type() == cbor::ondemand::cbor_type::negative_integer);
+        CHECK(parse({0x00}).major_type() == cbor::cbor_major_type::unsigned_integer);
+        CHECK(parse({0x20}).major_type() == cbor::cbor_major_type::negative_integer);
+        CHECK(parse({0x00}).type() == cbor::ondemand::cbor_type::integer);
+        CHECK(parse({0x20}).type() == cbor::ondemand::cbor_type::integer);
         CHECK(parse({0x41,0x01}).type() == cbor::ondemand::cbor_type::byte_string);
         CHECK(parse({0x61,'a'}).type() == cbor::ondemand::cbor_type::text_string);
         CHECK(parse({0x80}).type() == cbor::ondemand::cbor_type::array);
@@ -624,7 +626,8 @@ TEST_CASE("cbor ondemand item children")
             children.push_back(child);
         }
         REQUIRE(children.size() == 3);
-        CHECK(children[0].type() == cbor::ondemand::cbor_type::unsigned_integer);
+        CHECK(children[0].major_type() == cbor::cbor_major_type::unsigned_integer);
+        CHECK(children[0].type() == cbor::ondemand::cbor_type::integer);
         CHECK(children[0].argument() == 1);
         CHECK(children[1].type() == cbor::ondemand::cbor_type::array);
         CHECK(children[1].encoded_bytes().data() == data.data() + 2);
