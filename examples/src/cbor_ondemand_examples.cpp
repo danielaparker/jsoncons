@@ -4,6 +4,7 @@
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <jsoncons/utility/byte_string.hpp>
 #include <jsoncons/utility/bigint.hpp>
+#include <jsoncons/utility/bigdec.hpp>
 #include <iostream>
 #include <vector>
 #include <string>
@@ -280,7 +281,7 @@ int access_bigdecimal()
         std::cout << item.error().message() << "\n";
         return 1;
     }
-    auto result = (*item).get_bignum();
+    auto result = (*item).get_bigdecimal();
     if (!result)
     {
         std::cout << result.error().message() << "\n";
@@ -288,9 +289,22 @@ int access_bigdecimal()
     }
 
     int64_t exponent = (*result).first;
+    cbor::ondemand::cbor_item mantissa = (*result).second;
+
 
     // Convert into your preferred big decimal type
 
+    jsoncons::bigdec big;
+    if (auto u = mantissa.get_uint64(); u)
+    {
+        big = jsoncons::bigdec{jsoncons::bigint(*u), -exponent};
+    }
+    else if (auto n = mantissa.get_bignum())
+    {
+        big = jsoncons::bigdec{jsoncons::bigint((*n).first, (*n).second), -exponent};
+    }
+
+    std::cout << big << "\n";
 
     return 0;
 }
@@ -312,5 +326,7 @@ int main()
     mapped_item_by_unsigned_integer_key();
     std::cout << "\n";
     access_bignum();
+    std::cout << "\n";
+    access_bigdecimal();
 }
 
