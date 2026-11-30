@@ -108,11 +108,11 @@ indefinite-length strings into the provided buffer.</td>
   </tr>
   <tr>
     <td><a href=get_bignum.md">get_bignum</a></td>
-    <td>Access bignum.</td> 
+    <td>Access a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><code>access_result<std::pair<int64_t,cbor_item>> get_bigdecimal() const noexcept</code></td>
-    <td>Returns a bigdecimal if found.</td> 
+    <td><a href=get_bigdecimal.md">get_bigdecimal</a></td>
+    <td>Acceses a CBOR big decimal value.</td> 
   </tr>
   <tr>
     <td><code>access_result<std::pair<int64_t,cbor_item>> get_bigfloat() const noexcept</code></td>

@@ -14,7 +14,7 @@ On failure, the return value holds a value of type [access_error](access_error.m
 
 ### Examples
 
-#### Access CBOR bignum and convert into your preferred type
+#### Access CBOR bignum and convert into your preferred big integer type
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
