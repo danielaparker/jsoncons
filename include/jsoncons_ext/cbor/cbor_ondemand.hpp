@@ -708,12 +708,11 @@ namespace ondemand_detail {
     }
 
     // Head of the item's content, past any leading semantic tags.
-    JSONCONS_FORCE_INLINE bool read_value_head(const uint8_t*& p, const uint8_t* end, item_head& head, cbor_errc& ec)
+    JSONCONS_FORCE_INLINE cbor_errc read_value_head(const uint8_t*& p, const uint8_t* end, item_head& head)
     {
         if (p >= end)
         {
-            ec = cbor_errc::unexpected_eof;
-            return false;
+            return cbor_errc::unexpected_eof;
         }
         while (get_major_type(*p) == cbor_major_type::semantic_tag)
         {
@@ -724,13 +723,13 @@ namespace ondemand_detail {
             }
             p += size;
         }
-        ec = read_head(p, end, head);
+        cbor_errc ec = read_head(p, end, head);
         if (ec != cbor_errc{})
         {
-            return false;
+            return ec;
         }
 
-        return true;
+        return cbor_errc{};
     }
 
     inline bool skip_string_chunks(const uint8_t*& p, const uint8_t* end,
@@ -933,7 +932,8 @@ namespace ondemand_detail {
                     }
                 }
 
-                if (!read_value_head(p, end, head, ec))
+                ec = read_value_head(p, end, head);
+                if (ec != cbor_errc{})
                 {
                     return false;
                 }
@@ -985,9 +985,9 @@ namespace ondemand_detail {
                 return p;
             }
             --left;
-            const bool ok = read_value_head(p, end, head, ec);
-            assert(ok);
-            (void)ok;
+            ec = read_value_head(p, end, head);
+            assert(ec == cbor_errc{});
+            (void)ec;
         }
     }
 
@@ -1261,9 +1261,9 @@ private:
 
         const uint8_t* p = pos_;
         cbor_errc ec{};
-        const bool ok = ondemand_detail::read_value_head(p, end_, head_, ec);
-        assert(ok);
-        (void)ok;
+        ec = ondemand_detail::read_value_head(p, end_, head_);
+        assert(ec == cbor_errc{});
+        (void)ec;
         content_ = p;
         next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
     }
@@ -1381,9 +1381,11 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
     cbor_errc ec{};
 
     ondemand_detail::item_head head;
-    bool ok = ondemand_detail::read_value_head(p, end, head, ec);
+    ec = ondemand_detail::read_value_head(p, end, head);
     const uint8_t* content = p;
-    if (ok)
+
+    bool ok{};
+    if (ec == cbor_errc{})
     {
         if (head.major_type == cbor::cbor_major_type::array ||
             head.major_type == cbor::cbor_major_type::map)
