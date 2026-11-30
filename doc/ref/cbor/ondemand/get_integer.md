@@ -68,7 +68,7 @@ int main()
 ```
 Output:
 ```
-(1) Result out of range at position 0
+(1) Result out of range
 (2) is_negative: 1, argument: 9223372036854775808
 (3) -9223372036854775809
 ```

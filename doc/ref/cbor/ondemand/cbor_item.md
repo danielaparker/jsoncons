@@ -138,11 +138,11 @@ indefinite-length strings into the provided buffer.</td>
     <td>Access a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigdecimal.md">get_bigdecimal_int64_exp</a></td>
+    <td><a href=get_bigdecimal.md">get_bigdecimal<br/>get_bigdecimal_int64_exp</a></td>
     <td>Acceses a CBOR big decimal value.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigfloat.md">get_bigfloat_int64_exp</a></td>
+    <td><a href=get_bigfloat.md">get_bigfloat<br/>get_bigfloat_int64_exp</a></td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
 </table>
@@ -202,7 +202,7 @@ int main()
 Output:
 
 ```
-(1) Indefinite length at position 0
+(1) Indefinite length
 
 (2) 01 02 03 04 05
 ```
@@ -242,7 +242,7 @@ int main()
 Output:
 
 ```
-Invalid UTF-8 at position 0
+Invalid UTF-8
 ```
 
 #### Try to access indefinite length string containing invalid UTF-8
@@ -282,7 +282,7 @@ int main()
 Output:
 
 ```
-Invalid UTF-8 at position 0
+Invalid UTF-8
 ```
 
 #### Access mapped item by string key
@@ -332,7 +332,7 @@ Output:
 
 ```
 (1) 2
-(2) Key not found at position 0
+(2) Key not found
 ```
 
 #### Access mapped item by unsigned integer key
@@ -382,5 +382,5 @@ Output:
 
 ```
 (1) 2
-(2) Key not found at position 0
+(2) Key not found
 ```

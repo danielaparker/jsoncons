@@ -1,15 +1,21 @@
 ### jsoncons::cbor::ondemand::get_bigdecimal, jsoncons::cbor::ondemand::get_bigdecimal_int64_exp
 
 ```cpp
-access_result<cbor_item::cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
+access_result<cbor_item::cbor_bigdecimal> get_bigdecimal() const noexcept;                      (1)
+
+access_result<cbor_item::cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;  (2)
 ```
 Acceses a CBOR big decimal value.
 
 #### Return value
 
-On success, the return value holds a value ofcbor type `cbor_item::cbor_bigdecimal_int64_exp`
-with members `exponent` and `mantissa`   
-that represent the value mantissa &times; 10<sup>exponent</sup>). 
+(1) On success, the return value holds a value of type `cbor_item::cbor_bigdecimal`
+with members `exponent` (a cbor_integer) and `mantissa` (a byte string) that represent the value 
+<code>mantissa &times; 10<sup>exponent</sup></code>. 
+
+(2) On success, the return value holds a value of type `cbor_item::cbor_bigdecimal_int64_exp`
+with members `exponent` (an int64_t) and `mantissa` (a byte string) that represent the value 
+<code>mantissa &times; 10<sup>exponent</sup></code>. 
  
 On failure, the return value holds a value of type [access_error](access_error.md). 
 
