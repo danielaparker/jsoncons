@@ -21,7 +21,7 @@ enum class cbor_type : uint8_t
     bigfloat         = 0xfe,
     simple           = 0xe0,
 };                   
-``
+```
 
 The enum `cbor_type` groups and splits CBOR major types using additional information and the innermost tag 
 to present a logical type mapping. You can still access a [cbor_item](cbor_item.md)'s raw CBOR type 
