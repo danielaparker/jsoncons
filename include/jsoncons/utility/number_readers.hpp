@@ -24,6 +24,70 @@
 
 namespace jsoncons { 
 
+#if defined(JSONCONS_HAS_NEWLOCALE)
+
+class numeric_locale
+{
+public:
+    using locale_type = locale_t;
+private:
+    locale_type locale_;
+public:
+    numeric_locale()
+        : locale_(newlocale(LC_NUMERIC_MASK, "C", nullptr))
+    {
+    }
+
+    ~numeric_locale()
+    {
+        if (locale_ != nullptr)
+        {
+            freelocale(locale_);
+        }
+    }
+
+    numeric_locale(const numeric_locale&) = delete;
+    numeric_locale& operator=(const numeric_locale&) = delete;
+
+    locale_type get() const noexcept
+    {
+        return locale_;
+    }
+};
+
+#elif defined(_MSC_VER)
+
+class numeric_locale
+{
+public:
+    using locale_type = _locale_t;
+private:
+    locale_type locale_;
+public:
+    numeric_locale()
+        : locale_(_create_locale(LC_NUMERIC, "C"))
+    {
+    }
+
+    ~numeric_locale()
+    {
+        if (locale_ != nullptr)
+        {
+            _free_locale(locale_);
+        }
+    }
+
+    numeric_locale(const numeric_locale&) = delete;
+    numeric_locale& operator=(const numeric_locale&) = delete;
+
+    locale_type get() const noexcept
+    {
+        return locale_;
+    }
+};
+
+#endif
+
 // Follows yyjson https://github.com/ibireme/yyjson
 
 // Digit: '0'.
@@ -810,11 +874,11 @@ inline to_number_result<wchar_t> decstr_to_double(const wchar_t* s, std::size_t 
 
 inline to_number_result<char> decstr_to_double(const char* s, std::size_t length, double& val)
 {
-    static _locale_t locale = _create_locale(LC_NUMERIC, "C");
+    static const numeric_locale locale;
 
     const char* cur = s+length;
     char *end = nullptr;
-    val = _strtod_l(s, &end, locale);
+    val = _strtod_l(s, &end, locale.get());
     if (JSONCONS_UNLIKELY(end != cur))
     {
         return to_number_result<char>{end,std::errc::invalid_argument};
@@ -828,11 +892,11 @@ inline to_number_result<char> decstr_to_double(const char* s, std::size_t length
 
 inline to_number_result<wchar_t> decstr_to_double(const wchar_t* s, std::size_t length, double& val)
 {
-    static _locale_t locale = _create_locale(LC_NUMERIC, "C");
+    static const numeric_locale locale;
 
     const wchar_t* cur = s+length;
     wchar_t* end = nullptr;
-    val = _wcstod_l(s, &end, locale);
+    val = _wcstod_l(s, &end, locale.get());
     if (JSONCONS_UNLIKELY(end != cur))
     {
         return to_number_result<wchar_t>{end,std::errc::invalid_argument};
@@ -849,11 +913,11 @@ inline to_number_result<wchar_t> decstr_to_double(const wchar_t* s, std::size_t 
 
 inline to_number_result<char> decstr_to_double(const char* s, std::size_t length, double& val)
 {
-    locale_t locale = newlocale(LC_ALL_MASK, "C", (locale_t) 0);
+    static const numeric_locale locale;
 
     const char* cur = s+length;
     char *end = nullptr;
-    val = strtod_l(s, &end, locale);
+    val = strtod_l(s, &end, locale.get());
     if (JSONCONS_UNLIKELY(end != cur))
     {
         return to_number_result<char>{end,std::errc::invalid_argument};
@@ -867,11 +931,11 @@ inline to_number_result<char> decstr_to_double(const char* s, std::size_t length
 
 inline to_number_result<wchar_t> decstr_to_double(const wchar_t* s, std::size_t length, double& val)
 {
-    locale_t locale = newlocale(LC_ALL_MASK, "C", (locale_t) 0);
+    static const numeric_locale locale;
 
     const wchar_t* cur = s+length;
     wchar_t *end = nullptr;
-    val = wcstod_l(s, &end, locale);
+    val = wcstod_l(s, &end, locale.get());
     if (JSONCONS_UNLIKELY(end != cur))
     {
         return to_number_result<wchar_t>{end,std::errc::invalid_argument};
