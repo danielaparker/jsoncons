@@ -29,50 +29,12 @@ information using the `major_type()`, `additional_info()`, `tags()` and `reverse
 
 ### Mapping rules
 
-<table border="0">
-<thead>
-<tr>
-  <th>CBOR Major Type</th>
-  <th>cbor_type</th>
-  <th>Mapping rule</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-  <td>0: Unsigned Integer<br>1: Negative Integer</td>
-  <td><code>integer</code></td>
-  <td>Both Major Types 0 and 1 map to <strong>integer</strong></td>
-</tr>
-<tr>
-  <td>2: Byte String</td>
-  <td><code>byte_string</code><br><code>bignum</code></td>
-  <td>Major Type 2 is split into distinct cbor_type constants based on the innermost tag</td>
-</tr>
-<tr>
-  <td>3: Text String</td>
-  <td><code>text_string</code></td>
-  <td>Direct match</td>
-</tr>
-<tr>
-  <td>4: Array</td>
-  <td><code>array</code><br><code>bigdecimal</code><br><code>bigfloat</code></td>
-  <td>Major Type 4 is split into distinct cbor_type constants based on the innermost tag</td>
-</tr>
-<tr>
-  <td>5: Map</td>
-  <td><code>map</code></td>
-  <td>Direct match</td>
-</tr>
-<tr>
-  <td>6: Tag</td>
-  <td>n/a</td>
-  <td>Excluded</td>
-</tr>
-<tr>
-  <td>7: Simple</td>
-  <td><code>simple</code><br><code>boolean</code><br><code>null</code><br><code>undefined</code><br><code>float16</code><br><code>float32</code/><br><code>float64</code></td>
-  <td>Major Type 7 is split into distinct cbor_type constants based on the 5-bit Additional Information field.</td>
-</tr>
-</tbody>
-</table>
-
+| CBOR Major Type | cbor_type | Mapping rule |
+| --- | --- | --- |
+| 0: Unsigned Integer<br>1: Negative Integer | `integer` | Both Major Types 0 and 1 map to **integer** |
+| 2: Byte String | `byte_string`<br>`bignum` | Major Type 2 is split into distinct `cbor_type` constants based on the innermost tag |
+| 3: Text String | `text_string` | Direct match |
+| 4: Array | `array`<br>`bigdecimal`<br>`bigfloat` | Major Type 4 is split into distinct `cbor_type` constants based on the innermost tag |
+| 5: Map | `map` | Direct match |
+| 6: Tag | n/a | Excluded |
+| 7: Simple | `simple`<br>`boolean`<br>`null`<br>`undefined`<br>`float16`<br>`float32`<br>`float64` | Major Type 7 is split into distinct `cbor_type` constants based on the 5-bit Additional Information field. |
