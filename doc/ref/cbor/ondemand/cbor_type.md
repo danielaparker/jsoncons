@@ -28,7 +28,7 @@ to present a logical type mapping. You can still access a [cbor_item](cbor_item.
 information using the `major_type()`, `additional_info()`, `tags()` and `reverse_tags()` functions.  
 
 ### Mapping rules
-
+       
 | CBOR Major Type | cbor_type | Mapping rule |
 | --- | --- | --- |
 | 0: Unsigned Integer<br>1: Negative Integer | `integer` | Both Major Types 0 and 1 map to **integer** |
