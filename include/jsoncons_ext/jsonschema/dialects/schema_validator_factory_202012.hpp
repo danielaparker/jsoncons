@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_JSONSCHEMA_DRAFT202012_SCHEMA_VALIDATOR_FACTORY_202012_HPP
-#define JSONCONS_EXT_JSONSCHEMA_DRAFT202012_SCHEMA_VALIDATOR_FACTORY_202012_HPP
+#ifndef JSONCONS_EXT_JSONSCHEMA_DIALECTS_SCHEMA_VALIDATOR_FACTORY_202012_HPP
+#define JSONCONS_EXT_JSONSCHEMA_DIALECTS_SCHEMA_VALIDATOR_FACTORY_202012_HPP
 
 #include <cassert>
 #include <set>
@@ -22,7 +22,7 @@
 #include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
 #include <jsoncons_ext/jsonschema/common/keyword_validator_factory.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
-#include <jsoncons_ext/jsonschema/draft202012/schema_draft202012.hpp>
+#include <jsoncons_ext/jsonschema/dialects/schema_draft202012.hpp>
 #include <jsoncons_ext/jsonschema/json_schema.hpp>
 
 #if defined(JSONCONS_HAS_STD_REGEX)
