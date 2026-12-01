@@ -18,7 +18,7 @@
 
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
-#include <jsoncons_ext/jsonschema/common/anchor_policy.hpp>
+#include <jsoncons_ext/jsonschema/policies/anchor_policy.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
 #include <jsoncons_ext/jsonschema/common/keyword_validator_factory.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator.hpp>

@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_JSONSCHEMA_COMMON_ANCHOR_POLICY_HPP
-#define JSONCONS_EXT_JSONSCHEMA_COMMON_ANCHOR_POLICY_HPP
+#ifndef JSONCONS_EXT_JSONSCHEMA_POLICIES_ANCHOR_POLICY_HPP
+#define JSONCONS_EXT_JSONSCHEMA_POLICIES_ANCHOR_POLICY_HPP
 
 #include <cstddef>
 #include <functional>
@@ -27,6 +27,7 @@ namespace jsonschema {
 class anchor_policy
 {
 public:
+    virtual ~anchor_policy() noexcept = default;
     virtual bool is_name_valid(jsoncons::string_view name) const = 0;
 };
 
@@ -107,4 +108,4 @@ public:
 } // namespace jsonschema
 } // namespace jsoncons
 
-#endif // JSONCONS_EXT_JSONSCHEMA_COMMON_ANCHOR_POLICY_HPP
+#endif // JSONCONS_EXT_JSONSCHEMA_POLICIES_ANCHOR_POLICY_HPP
