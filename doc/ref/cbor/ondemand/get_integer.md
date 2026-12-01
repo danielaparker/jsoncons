@@ -26,9 +26,9 @@ On failure, the return value holds a value of type [access_error](access_error.m
 int main()
 {
     const std::vector<uint8_t> data = {
-0x3B, // Major type 1: negative integer, 8-byte argument
-0x80, 0x00, 0x00, 0x00,
-0x00, 0x00, 0x00, 0x00, // Exponent: -2^63 - 1 (-9223372036854775809)
+        0x3B, // Major type 1: negative integer, 8-byte argument
+        0x80, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, // Exponent: -2^63 - 1 (-9223372036854775809)
     };
 
     auto item_result = cbor::ondemand::read_item(data);

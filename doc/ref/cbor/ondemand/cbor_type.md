@@ -31,7 +31,7 @@ information using the `major_type()`, `additional_info()`, `tags()` and `reverse
        
 | CBOR Major Type | cbor_type | Mapping rule |
 | --- | --- | --- |
-| 0: Unsigned Integer<br>1: Negative Integer | `integer` | Both Major Types 0 and 1 map to **integer** |
+| 0: Unsigned Integer<br>1: Negative Integer | `integer` | Both Major Types 0 and 1 map to `integer` |
 | 2: Byte String | `byte_string`<br>`bignum` | Major Type 2 is split into distinct `cbor_type` constants based on the innermost tag |
 | 3: Text String | `text_string` | Direct match |
 | 4: Array | `array`<br>`bigdecimal`<br>`bigfloat` | Major Type 4 is split into distinct `cbor_type` constants based on the innermost tag |

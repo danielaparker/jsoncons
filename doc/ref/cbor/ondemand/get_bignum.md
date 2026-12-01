@@ -27,10 +27,10 @@ On failure, the return value holds a value of type [access_error](access_error.m
 int main()
 {
     const std::vector<uint8_t> data = {
-0xC2, // Tag 2: positive bignum
-0x49, // Byte string of 9 bytes
-0x01, 0x00, 0x00, 0x00, 0x00,
-0x00, 0x00, 0x00, 0x00
+        0xC2, // Tag 2: positive bignum
+        0x49, // Byte string of 9 bytes
+        0x01, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00
     };
 
     auto item_result = cbor::ondemand::read_item(data);

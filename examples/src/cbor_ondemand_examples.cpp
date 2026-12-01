@@ -148,13 +148,13 @@ int indefinite_length_string_invalid_utf8()
 int mapped_item_by_string_key()
 {
     const std::vector<uint8_t> data = {
-0xA3,                         // Map with 3 key-value pairs
-0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
-0x01,                         // Value: 1
-0x63, 0x62, 0x61, 0x72,       // Key: "bar"
-0x02,                         // Value: 2
-0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
-0x03                          // Value: 3
+        0xA3,                         // Map with 3 key-value pairs
+        0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
+        0x01,                         // Value: 1
+        0x63, 0x62, 0x61, 0x72,       // Key: "bar"
+        0x02,                         // Value: 2
+        0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
+        0x03                          // Value: 3
     };
 
     auto item_result = cbor::ondemand::read_item(data);   
@@ -190,13 +190,13 @@ int mapped_item_by_string_key()
 int mapped_item_by_unsigned_integer_key()
 {
     const std::vector<uint8_t> data = {
-0xA3,       // Map with 3 key-value pairs
-0x01,       // Key: unsigned integer 1
-0x0A,       // Value: 10
-0x02,       // Key: unsigned integer 2
-0x14,       // Value: 20
-0x03,       // Key: unsigned integer 3
-0x18, 0x1E  // Value: 30
+        0xA3,       // Map with 3 key-value pairs
+        0x01,       // Key: unsigned integer 1
+        0x0A,       // Value: 10
+        0x02,       // Key: unsigned integer 2
+        0x14,       // Value: 20
+        0x03,       // Key: unsigned integer 3
+        0x18, 0x1E  // Value: 30
     };
 
     auto item_result = cbor::ondemand::read_item(data);   
@@ -232,9 +232,9 @@ int mapped_item_by_unsigned_integer_key()
 int access_integer()
 {
     const std::vector<uint8_t> data = {
-0x3B, // Major type 1: negative integer, 8-byte argument
-0x80, 0x00, 0x00, 0x00,
-0x00, 0x00, 0x00, 0x00, // Exponent: -2^63 - 1 (-9223372036854775809)
+        0x3B, // Major type 1: negative integer, 8-byte argument
+        0x80, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, // Exponent: -2^63 - 1 (-9223372036854775809)
     };
 
     auto item_result = cbor::ondemand::read_item(data);
@@ -275,10 +275,10 @@ int access_integer()
 int access_bignum()
 {
     const std::vector<uint8_t> data = {
-0xC2, // Tag 2: positive bignum
-0x49, // Byte string of 9 bytes
-0x01, 0x00, 0x00, 0x00, 0x00,
-0x00, 0x00, 0x00, 0x00
+        0xC2, // Tag 2: positive bignum
+        0x49, // Byte string of 9 bytes
+        0x01, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00
     };
 
     auto item_result = cbor::ondemand::read_item(data);
@@ -306,17 +306,17 @@ int access_bignum()
     return 0;
 }
 
-int access_bigdecimal()
+int access_bigdecimal_int64_exp()
 {
     const std::vector<uint8_t> data = {
-0xC4, // Tag 4: decimal fraction
-0x82, // Array of 2 elements
-0x24, // Exponent: -5
-0xC3, // Tag 3: negative bignum
-0x4B, // Byte string of 11 bytes
-0x01, 0x05, 0x6E, 0x0F,
-0x36, 0xA6, 0x44, 0x3D,
-0xE2, 0xDF, 0x78
+        0xC4, // Tag 4: decimal fraction
+        0x82, // Array of 2 elements
+        0x24, // Exponent: -5
+        0xC3, // Tag 3: negative bignum
+        0x4B, // Byte string of 11 bytes
+        0x01, 0x05, 0x6E, 0x0F,
+        0x36, 0xA6, 0x44, 0x3D,
+        0xE2, 0xDF, 0x78
     };
 
     auto item_result = cbor::ondemand::read_item(data);
@@ -365,16 +365,16 @@ int access_bigdecimal()
     return 0;
 }
 
-int access_bigfloat()
+int access_bigfloat_int64_exp()
 {
     const std::vector<uint8_t> data = {
-    0xC5, // Tag 5: bigfloat
-    0x82, // Array of 2 elements
-    0x20, // Exponent: -1
-    0xC2, // Tag 2: positive bignum mantissa
-    0x49, // Byte string of length 9
-    0x01, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00 // Mantissa: 2^64 (big-endian)
+        0xC5, // Tag 5: bigfloat
+        0x82, // Array of 2 elements
+        0x20, // Exponent: -1
+        0xC2, // Tag 2: positive bignum mantissa
+        0x49, // Byte string of length 9
+        0x01, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00 // Mantissa: 2^64 (big-endian)
     };
 
     auto item_result = cbor::ondemand::read_item(data);
@@ -389,6 +389,70 @@ int access_bigfloat()
         std::cout << bigfloat_result.error().message() << "\n";
         return 1;
     }
+
+    return 0;
+}
+
+int access_bigdecimal_cbor_exp()
+{
+    std::vector<uint8_t> data = {
+        0xc4, // Tag 4 (decimal fraction)
+        0x82, // Array of 2 elements
+        0x1b, // Major Type 0, 8-byte unsigned integer
+        0x80, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, // Exponent: 2^63
+        0x01  // Mantissa: 1
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto bigdecimal_result = (*item_result).get_bigdecimal();
+    if (!bigdecimal_result)
+    {
+        std::cout << bigdecimal_result.error().message() << "\n";
+        return 1;
+    }
+
+    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigdecimal_result).exponent;
+    cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
+
+    std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
+
+    return 0;
+}
+
+int access_bigfloat_cbor_exp()
+{
+    std::vector<uint8_t> data = {
+        0xc5, // Tag 5 (bigfloat)
+        0x82, // Array of 2 elements
+        0x3b, // Major Type 1, 8-byte argument
+        0x80, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, // Exponent: -1 - 2^63
+        0x01  // Mantissa: 1
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto bigfloat_result = (*item_result).get_bigfloat();
+    if (!bigfloat_result)
+    {
+        std::cout << bigfloat_result.error().message() << "\n";
+        return 1;
+    }
+
+    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigfloat_result).exponent;
+    cbor::ondemand::cbor_item mantissa = (*bigfloat_result).mantissa;
+
+    std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
 
     return 0;
 }
@@ -411,10 +475,14 @@ int main()
     std::cout << "\n";
     access_bignum();
     std::cout << "\n";
-    access_bigfloat();
+    access_bigfloat_int64_exp();
     std::cout << "\n";
     access_integer();
     std::cout << "\n";
-    access_bigdecimal();
+    access_bigdecimal_int64_exp();
+    std::cout << "\n";
+    access_bigdecimal_cbor_exp();
+    std::cout << "\n";
+    access_bigfloat_cbor_exp();
 }
 
