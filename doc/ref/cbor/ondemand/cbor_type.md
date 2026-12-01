@@ -70,7 +70,7 @@ information using the `major_type()`, `additional_info()`, `tags()` and `reverse
 </tr>
 <tr>
   <td>7: Simple</td>
-  <td><code>simple</code><br><code>boolean</code><br><code>null</code><br><code>undefined</code><br><code>float16</code><br><code>float32<code/><br><code>float64</code></td>
+  <td><code>simple</code><br><code>boolean</code><br><code>null</code><br><code>undefined</code><br><code>float16</code><br><code>float32</code/><br><code>float64</code></td>
   <td>Major Type 7 is split into distinct cbor_type constants based on the 5-bit Additional Information field.</td>
 </tr>
 </tbody>
