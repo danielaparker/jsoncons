@@ -40,27 +40,27 @@ information using the `major_type()`, `additional_info()`, `tags()` and `reverse
 <tbody>
 <tr>
   <td>0: Unsigned Integer<br>1: Negative Integer</td>
-  <td>integer</td>
-  <td>Both Major Types 0 and 1 map to **integer**</td>
+  <td><code>integer</code></td>
+  <td>Both Major Types 0 and 1 map to <strong>integer</strong></td>
 </tr>
 <tr>
   <td>2: Byte String</td>
-  <td>byte_string<br>bignum</td>
+  <td><code>byte_string</code><br><code>bignum</code></td>
   <td>Major Type 2 is split into distinct cbor_type constants based on the innermost tag</td>
 </tr>
 <tr>
   <td>3: Text String</td>
-  <td>text_string</td>
+  <td><code>text_string</code></td>
   <td>Direct match</td>
 </tr>
 <tr>
   <td>4: Array</td>
-  <td>array<br>bigdecimal<br>bigfloat</td>
+  <td><code>array</code><br><code>bigdecimal</code><br><code>bigfloat</code></td>
   <td>Major Type 4 is split into distinct cbor_type constants based on the innermost tag</td>
 </tr>
 <tr>
   <td>5: Map</td>
-  <td>map</td>
+  <td><code>map</code></td>
   <td>Direct match</td>
 </tr>
 <tr>
@@ -70,7 +70,7 @@ information using the `major_type()`, `additional_info()`, `tags()` and `reverse
 </tr>
 <tr>
   <td>7: Simple</td>
-  <td>simple<br>boolean<br>null<br>undefined<br>float16<br>float32<br>float64</td>
+  <td><code>simple</code><br><code>boolean</code><br><code>null</code><br><code>undefined</code><br><code>float16</code><br><code>float32<code/><br><code>float64</code></td>
   <td>Major Type 7 is split into distinct cbor_type constants based on the 5-bit Additional Information field.</td>
 </tr>
 </tbody>
