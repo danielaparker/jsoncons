@@ -18,6 +18,7 @@
 #include <jsoncons/utility/string_utils.hpp>
 
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
+#include <jsoncons_ext/jsonschema/common/anchor_policy.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
 #include <jsoncons_ext/jsonschema/evaluation_options.hpp>
 
@@ -111,7 +112,8 @@ public:
     }
 
     static void read_anchor(const Json& sch, 
-        std::vector<uri_wrapper>& new_uris)
+        std::vector<uri_wrapper>& new_uris, 
+        const anchor_policy& policy)
     {
         auto it = sch.find("$anchor"); 
         if (it != sch.object_range().end()) 
@@ -121,7 +123,7 @@ public:
                 JSONCONS_THROW(schema_error("$anchor must be string"));
             }
             auto anchor = (*it).value().as_string_view();
-            if (!validate_anchor(anchor))
+            if (!policy.is_name_valid(anchor))
             {
                 std::string message{"Invalid $anchor "};
                 message.append(anchor.data(), anchor.size());
@@ -138,7 +140,8 @@ public:
     }
 
     static void read_dynamic_anchor(const Json& sch, 
-        std::vector<uri_wrapper>& new_uris)
+        std::vector<uri_wrapper>& new_uris,
+        const anchor_policy& policy)
     {
         auto it = sch.find("$dynamicAnchor"); 
         if (it != sch.object_range().end()) 
@@ -148,7 +151,7 @@ public:
                 JSONCONS_THROW(schema_error("$dynamicAnchor must be string"));
             }
             auto anchor = (*it).value().as_string_view();
-            if (!validate_anchor(anchor))
+            if (!policy.is_name_valid(anchor))
             {
                 std::string message{"Invalid $dynamicAnchor "};
                 message.append(anchor.data(), anchor.size());
@@ -187,38 +190,6 @@ public:
                 custom_message = value.template as<std::string>();
             }
         }
-    }
-private:
-
-    static bool validate_anchor(jsoncons::string_view sv)
-    {
-        if (sv.empty())
-        {
-            return false;
-        }
-        if (!((sv[0] >= 'a' && sv[0] <= 'z') || (sv[0] >= 'A' && sv[0] <= 'Z')))
-        {
-            return false;
-        }
-
-        for (std::size_t i = 1; i < sv.size(); ++i)
-        {
-            switch (sv[i])
-            {
-                case '-':
-                case '_':
-                case ':':
-                case '.':
-                    break;
-                default:
-                    if (!((sv[i] >= 'a' && sv[i] <= 'z') || (sv[i] >= 'A' && sv[i] <= 'Z') || (sv[i] >= '0' && sv[i] <= '9')))
-                    {
-                        return false;
-                    }
-                    break;
-            }
-        }
-        return true;
     }
 };
 

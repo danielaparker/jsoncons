@@ -213,6 +213,9 @@ TEST_CASE("jsonschema draft2019-09 tests")
 
 
         jsonschema_tests("./jsonschema/JSON-Schema-Test-Suite/tests/draft2019-09/content.json");
+
+        // more tests
+        jsonschema_tests("./jsonschema/more_tests/draft2019-09/anchor.json");
     }
 //#endif    
 }

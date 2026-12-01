@@ -18,6 +18,7 @@
 
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
+#include <jsoncons_ext/jsonschema/common/anchor_policy.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
 #include <jsoncons_ext/jsonschema/common/keyword_validator_factory.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
@@ -501,8 +502,8 @@ namespace draft202012 {
             if (sch.is_object())
             {
                 schema_readers_type::read_id_201909_latest(parent, sch, id, new_uris);
-                schema_readers_type::read_anchor(sch, new_uris);
-                schema_readers_type::read_dynamic_anchor(sch, new_uris);
+                schema_readers_type::read_anchor(sch, new_uris, anchor_policy_202012{});
+                schema_readers_type::read_dynamic_anchor(sch, new_uris, anchor_policy_202012{});
 
                 if (this->options().enable_custom_error_message())
                 {

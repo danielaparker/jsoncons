@@ -1,0 +1,13 @@
+[
+    {
+        "description": " $anchor that starts with an underscore",
+        "schema": {"$defs": {"x": {"$anchor": "_x", "type": "string"}}, "$ref": "#_x"},
+        "tests": [
+            {
+                "data": "s",
+                "description": "match",
+                "valid": true
+            }
+        ]
+    }
+]

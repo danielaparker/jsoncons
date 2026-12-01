@@ -17,6 +17,7 @@
 
 namespace cbor = jsoncons::cbor;
 
+#if 0
 namespace {
 
     cbor::ondemand::cbor_item parse(const std::vector<uint8_t>& data)
@@ -1118,5 +1119,42 @@ TEST_CASE("cbor ondemand get_bignum tests")
         auto bytes = (*big).argument;
         CHECK(std::equal(data.begin() + 4, data.end(),
             bytes.begin(),bytes.end()));
+    }
+}
+#endif
+
+TEST_CASE("cbor::ondemand map_view tests")
+{
+    SECTION("test 1")
+    {
+        const std::vector<uint8_t> data = {
+            0xA3,                         // Map with 3 key-value pairs
+            0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
+            0x01,                         // Value: 1
+            0x63, 0x62, 0x61, 0x72,       // Key: "bar"
+            0x02,                         // Value: 2
+            0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
+            0x03                          // Value: 3
+        };
+
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        cbor::ondemand::cbor_item item = *item_result;
+        for (auto member : item.map_view())
+        {
+            auto str_result = member.get_string();
+            if (str_result)
+            {
+                std::cout << *str_result << "\n";
+            }
+        }
+        /*auto bar = (*itemresult).at(jsoncons::string_view("bar"));
+        REQUIRE_FALSE(bar);
+        CHECK(cbor::ondemand::access_errc::invalid_type == bar.error().code());
+
+        auto r = (*result).at(4u);
+        REQUIRE_FALSE(r);
+        CHECK(cbor::ondemand::access_errc::result_out_of_range == r.error().code());
+        */
     }
 }

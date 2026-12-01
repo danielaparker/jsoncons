@@ -1,0 +1,13 @@
+[
+    {
+        "description": " $anchor name that includes a colon",
+        "schema": {"$defs": {"x": {"$anchor": "x:", "type": "string"}}, "$ref": "#x:"},
+        "tests": [
+            {
+                "data": "s",
+                "description": "match",
+                "valid": true
+            }
+        ]
+    }
+]
