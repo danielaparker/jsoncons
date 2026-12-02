@@ -174,6 +174,14 @@ TEST_CASE("cbor ondemand scanning validates well-formedness")
         CHECK(cbor::ondemand::read_item(jsoncons::span<const uint8_t>(complete_entry)).has_value());
     }
 
+    SECTION("a tag chain that runs to the end of the input is rejected")
+    {
+        CHECK(parse_errc({0xc0}) == cbor::cbor_errc::unexpected_eof);
+        CHECK(parse_errc({0xc0,0xc1}) == cbor::cbor_errc::unexpected_eof);
+        CHECK(parse_errc({0xd8,0x20}) == cbor::cbor_errc::unexpected_eof);
+        CHECK(parse_errc({0x81,0xc0}) == cbor::cbor_errc::unexpected_eof);
+    }
+
     SECTION("an invalid indefinite integer is rejected")
     {
         std::vector<uint8_t> data = {0x1f};
