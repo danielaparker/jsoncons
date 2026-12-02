@@ -1077,10 +1077,10 @@ public:
     }
 
     class child_iterator;
-    class item_child_view;
+    class child_view;
 
     class map_iterator;
-    class item_map_view;
+    class map_view;
 
     // The item's leading tag numbers, outermost first.
     tag_view tags() const noexcept;
@@ -1089,12 +1089,12 @@ public:
     // The data items this item is made of: an array's elements, a map's
     // keys and values alternating, or the definite-length chunks of an
     // indefinite-length string (RFC 8949 3.2.3). Empty for anything else.
-    item_child_view children() const noexcept;
+    child_view children() const noexcept;
 
     // The data items this item is made of: an array's elements, a map's
     // keys and values alternating, or the definite-length chunks of an
     // indefinite-length string (RFC 8949 3.2.3). Empty for anything else.
-    item_map_view map_view() const noexcept;
+    map_view as_map() const noexcept;
 
     // The typed accessors return false, leaving `value` unchanged, if the
     // item is not of that kind or range.
@@ -1305,7 +1305,7 @@ public:
     }
 
 private:
-    friend class item_child_view;
+    friend class child_view;
 
     child_iterator(const uint8_t* first, const uint8_t* end, uint64_t remaining)
         : pos_(nullptr), next_(first), end_(end), remaining_(remaining), content_(nullptr)
@@ -1343,7 +1343,7 @@ private:
     }
 };
 
-class cbor_item::item_child_view
+class cbor_item::child_view
 {
     const uint8_t* first_{nullptr};
     const uint8_t* end_{nullptr};
@@ -1371,7 +1371,7 @@ public:
 
 private:
     friend class cbor_item;
-    item_child_view(const uint8_t* first, const uint8_t* end, uint64_t remaining) noexcept
+    child_view(const uint8_t* first, const uint8_t* end, uint64_t remaining) noexcept
         : first_(first), end_(end), remaining_(remaining)
     {
     }
@@ -1431,7 +1431,7 @@ public:
     }
 
 private:
-    friend class item_map_view;
+    friend class map_view;
 
     map_iterator(const uint8_t* first, const uint8_t* end, uint64_t remaining)
         : pos_(nullptr), next_(first), end_(end), remaining_(remaining), content_(nullptr)
@@ -1469,7 +1469,7 @@ private:
     }
 };
 
-class cbor_item::item_map_view
+class cbor_item::map_view
 {
     const uint8_t* first_{nullptr};
     const uint8_t* end_{nullptr};
@@ -1497,13 +1497,13 @@ public:
 
 private:
     friend class cbor_item;
-    item_map_view(const uint8_t* first, const uint8_t* end, uint64_t remaining) noexcept
+    map_view(const uint8_t* first, const uint8_t* end, uint64_t remaining) noexcept
         : first_(first), end_(end), remaining_(remaining)
     {
     }
 };
 
-inline cbor_item::item_child_view cbor_item::children() const noexcept
+inline cbor_item::child_view cbor_item::children() const noexcept
 {
     const uint8_t* const end = bytes_.data() + bytes_.size();
     switch (head_.major_type)
@@ -1513,23 +1513,23 @@ inline cbor_item::item_child_view cbor_item::children() const noexcept
             if (!head_.indefinite())
             {
                 const bool is_map = head_.major_type == cbor::cbor_major_type::map;
-                return item_child_view(content_, end, is_map ? 2 * head_.value : head_.value);
+                return child_view(content_, end, is_map ? 2 * head_.value : head_.value);
             }
-            return item_child_view(content_, end, ondemand_detail::indefinite_array_marker);
+            return child_view(content_, end, ondemand_detail::indefinite_array_marker);
         case cbor::cbor_major_type::byte_string:
         case cbor::cbor_major_type::text_string:
             if (head_.indefinite())
             {
-                return item_child_view(content_, end, ondemand_detail::indefinite_array_marker);
+                return child_view(content_, end, ondemand_detail::indefinite_array_marker);
             }
             break;
         default:
             break;
     }
-    return item_child_view(nullptr, nullptr, 0);
+    return child_view(nullptr, nullptr, 0);
 }
 
-inline cbor_item::item_map_view cbor_item::map_view() const noexcept
+inline cbor_item::map_view cbor_item::as_map() const noexcept
 {
     const uint8_t* const end = bytes_.data() + bytes_.size();
     switch (head_.major_type)
@@ -1539,20 +1539,20 @@ inline cbor_item::item_map_view cbor_item::map_view() const noexcept
             if (!head_.indefinite())
             {
                 const bool is_map = head_.major_type == cbor::cbor_major_type::map;
-                return item_map_view(content_, end, is_map ? 2 * head_.value : head_.value);
+                return map_view(content_, end, is_map ? 2 * head_.value : head_.value);
             }
-            return item_map_view(content_, end, ondemand_detail::indefinite_array_marker);
+            return map_view(content_, end, ondemand_detail::indefinite_array_marker);
         case cbor::cbor_major_type::byte_string:
         case cbor::cbor_major_type::text_string:
             if (head_.indefinite())
             {
-                return item_map_view(content_, end, ondemand_detail::indefinite_array_marker);
+                return map_view(content_, end, ondemand_detail::indefinite_array_marker);
             }
             break;
         default:
             break;
     }
-    return item_map_view(nullptr, nullptr, 0);
+    return map_view(nullptr, nullptr, 0);
 }
 
 inline std::size_t cbor_item::content_size() const noexcept

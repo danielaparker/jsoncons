@@ -1140,12 +1140,12 @@ TEST_CASE("cbor::ondemand map_view tests")
         auto item_result = cbor::ondemand::read_item(data);
         REQUIRE(item_result);
         cbor::ondemand::cbor_item item = *item_result;
-        for (auto member : item.map_view())
+        for (auto member : item.as_map())
         {
             auto str_result = member.get_string();
             if (str_result)
             {
-                std::cout << *str_result << "\n";
+                //std::cout << *str_result << "\n";
             }
         }
         /*auto bar = (*itemresult).at(jsoncons::string_view("bar"));
