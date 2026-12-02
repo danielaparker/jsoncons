@@ -2660,15 +2660,16 @@ namespace jsonschema {
             {
                 return result;
             }
-
+            eval_context<Json> this_context(context, this->keyword());
             for (const auto& prop : instance.object_range()) 
             {
                 auto prop_it = properties_.find(prop.name());
 
                 if (prop_it != properties_.end()) 
                 {
+                    eval_context<Json> prop_context{this_context, prop.name(), evaluation_flags{}};
                     jsonpointer::json_pointer prop_location = instance_location / prop.key();
-                    result = (*prop_it).second->walk(context, prop.value(), prop_location, reporter, patch);
+                    result = (*prop_it).second->walk(prop_context, prop.value(), prop_location, reporter, patch);
                     allowed_properties.insert(std::string(prop.name()));
                     if (result == walk_state::abort)
                     {
@@ -2945,10 +2946,6 @@ namespace jsonschema {
                             eval_context<Json> prop_context{this_context, prop.name(), evaluation_flags{}};
                             jsonpointer::json_pointer prop_location = instance_location / prop.key();
 
-                            // finally, check "additionalProperties" 
-                            //std::cout << "additional_properties_validator a_prop_or_pattern_matched " << a_prop_or_pattern_matched << ", " << bool(additional_properties_);
-                            
-                            //std::cout << " !!!additionalProperties!!!";
                             collecting_error_listener<Json> local_reporter;
 
                             walk_state result = additional_properties_->validate(prop_context, prop.value() , prop_location, results, local_reporter, patch);
@@ -3259,9 +3256,10 @@ namespace jsonschema {
                 {
                     for (const auto& prop : instance.object_range()) 
                     {
+                        eval_context<Json> prop_context{this_context, prop.name(), evaluation_flags{}};
                         jsonpointer::json_pointer prop_location = instance_location / prop.key();
 
-                        walk_state result = schema_val_->validate(this_context, prop.key() , instance_location, results, reporter, patch);
+                        walk_state result = schema_val_->validate(prop_context, prop.key() , prop_location, results, reporter, patch);
                         if (result == walk_state::abort)
                         {
                             return result;
@@ -3291,7 +3289,9 @@ namespace jsonschema {
             {
                 for (const auto& prop : instance.object_range()) 
                 {
-                    result = schema_val_->walk(this_context, prop.key(), instance_location / prop.key(), reporter, patch);
+                    eval_context<Json> prop_context{this_context, prop.name(), evaluation_flags{}};
+                    jsonpointer::json_pointer prop_location = instance_location / prop.key();
+                    result = schema_val_->walk(prop_context, prop.key(), prop_location, reporter, patch);
                     if (result == walk_state::abort)
                     {
                         return result;
