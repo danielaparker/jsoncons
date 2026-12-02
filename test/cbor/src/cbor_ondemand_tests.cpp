@@ -1168,3 +1168,36 @@ TEST_CASE("cbor::ondemand map_view tests")
         */
     }
 }
+
+TEST_CASE("cbor::ondemand scanning stops at the end of a bare tag head")
+{
+    SECTION("a lone tag head fails with unexpected_eof")
+    {
+        std::vector<uint8_t> data = {0xc0};
+        auto result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE_FALSE(result.has_value());
+        CHECK(result.error().code() == cbor::cbor_errc::unexpected_eof);
+    }
+
+    SECTION("the result does not depend on bytes past the span")
+    {
+        // One tag byte, but the span covers only that byte. A correct scan may
+        // not look at backing[1], so every trailing value gives the same error.
+        for (uint8_t trailing : {uint8_t(0x00), uint8_t(0x60), uint8_t(0xc0)})
+        {
+            std::vector<uint8_t> backing = {0xc0, trailing};
+            jsoncons::span<const uint8_t> in(backing.data(), 1);
+            auto result = cbor::ondemand::read_item(in);
+            REQUIRE_FALSE(result.has_value());
+            CHECK(result.error().code() == cbor::cbor_errc::unexpected_eof);
+        }
+    }
+
+    SECTION("a tag head missing its item inside a container also stops")
+    {
+        std::vector<uint8_t> data = {0x81,0xc0};
+        auto result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE_FALSE(result.has_value());
+        CHECK(result.error().code() == cbor::cbor_errc::unexpected_eof);
+    }
+}
