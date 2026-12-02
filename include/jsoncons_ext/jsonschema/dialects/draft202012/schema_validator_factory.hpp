@@ -34,7 +34,7 @@ namespace jsonschema {
 namespace draft202012 {
 
     template <typename Json>
-    class schema_validator_factory_202012 : public schema_validator_factory_base<Json> 
+    class schema_validator_factory : public schema_validator_factory_base<Json> 
     {
     public:
         using schema_readers_type = schema_readers<Json>;
@@ -93,7 +93,7 @@ namespace draft202012 {
         keyword_validator_factory<Json> factory_;
 
     public:
-        schema_validator_factory_202012(std::unique_ptr<Json>&& root_schema,
+        schema_validator_factory(std::unique_ptr<Json>&& root_schema,
             const validator_factory_factory_type& factory_factory, 
             const evaluation_options& options, 
             schema_store_type* schema_store_ptr,
@@ -129,10 +129,10 @@ namespace draft202012 {
             init();
         }
 
-        schema_validator_factory_202012(const schema_validator_factory_202012&) = delete;
-        schema_validator_factory_202012& operator=(const schema_validator_factory_202012&) = delete;
-        schema_validator_factory_202012(schema_validator_factory_202012&&) = default;
-        schema_validator_factory_202012& operator=(schema_validator_factory_202012&&) = default;
+        schema_validator_factory(const schema_validator_factory&) = delete;
+        schema_validator_factory& operator=(const schema_validator_factory&) = delete;
+        schema_validator_factory(schema_validator_factory&&) = default;
+        schema_validator_factory& operator=(schema_validator_factory&&) = default;
 
         void init()
         {

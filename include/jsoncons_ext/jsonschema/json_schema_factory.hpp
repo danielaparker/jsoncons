@@ -77,31 +77,31 @@ namespace jsonschema {
         {
             if (options.default_version() == schema_version::draft202012())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft202012::schema_validator_factory_202012<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft202012::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs, vocabulary);
             }
             else if (options.default_version() == schema_version::draft201909())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft201909::schema_validator_factory_201909<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft201909::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs, vocabulary);
             }
             else if (options.default_version() == schema_version::draft7())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft7::schema_validator_factory_7<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft7::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
             else if (options.default_version() == schema_version::draft6())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft6::schema_validator_factory_6<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft6::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
             else if (options.default_version() == schema_version::draft4())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft4::schema_validator_factory_4<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft4::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
@@ -121,31 +121,31 @@ namespace jsonschema {
 
             if (schema_id == schema_version::draft202012())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft202012::schema_validator_factory_202012<Json>>(std::move(root_schema), 
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft202012::schema_validator_factory<Json>>(std::move(root_schema), 
                     *this, 
                     options, schema_store_ptr, resolve_funcs, vocabulary);
             }
             else if (schema_id == schema_version::draft201909())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft201909::schema_validator_factory_201909<Json>>(std::move(root_schema),
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft201909::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs, vocabulary);
             }
             else if (schema_id == schema_version::draft7())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft7::schema_validator_factory_7<Json>>(std::move(root_schema),
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft7::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
             else if (schema_id == schema_version::draft6())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft6::schema_validator_factory_6<Json>>(std::move(root_schema),
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft6::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
             else if (schema_id == schema_version::draft4())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft4::schema_validator_factory_4<Json>>(std::move(root_schema),
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft4::schema_validator_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
@@ -201,23 +201,23 @@ namespace jsonschema {
     {
         if (uri.base() == jsoncons::uri{schema_version::draft202012()})
         {
-            return jsoncons::jsonschema::draft202012::schema_draft202012<Json>::get_schema();
+            return jsoncons::jsonschema::draft202012::metaschema<Json>::get_schema();
         }
         else if (uri.base() == jsoncons::uri{schema_version::draft201909()})
         {
-            return jsoncons::jsonschema::draft201909::schema_draft201909<Json>::get_schema();
+            return jsoncons::jsonschema::draft201909::metaschema<Json>::get_schema();
         }
         else if (uri.base() == jsoncons::uri{schema_version::draft7()})
         {
-            return jsoncons::jsonschema::draft7::schema_draft7<Json>::get_schema();
+            return jsoncons::jsonschema::draft7::metaschema<Json>::get_schema();
         }
         else if (uri.base() == jsoncons::uri{schema_version::draft6()})
         {
-            return jsoncons::jsonschema::draft6::schema_draft6<Json>::get_schema();
+            return jsoncons::jsonschema::draft6::metaschema<Json>::get_schema();
         }
         else if (uri.base() == jsoncons::uri{schema_version::draft4()})
         {
-            return jsoncons::jsonschema::draft4::schema_draft4<Json>::get_schema();
+            return jsoncons::jsonschema::draft4::metaschema<Json>::get_schema();
         }
         else
         {

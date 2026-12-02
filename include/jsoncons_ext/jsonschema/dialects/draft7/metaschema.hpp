@@ -12,7 +12,7 @@ namespace jsonschema {
 namespace draft7 {
     
     template <typename Json>
-    struct schema_draft7
+    struct metaschema
     {
         static Json get_schema() 
         {
