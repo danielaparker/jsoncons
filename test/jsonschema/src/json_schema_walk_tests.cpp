@@ -342,7 +342,7 @@ TEST_CASE("jsonschema walk keyword test")
             )");
 
             jsoncons::ojson expected = jsoncons::ojson::parse(R"(      
-{"/bar/foo":"integer","/bar/bar":"integer"}
+{"/foo":"integer","/bar":"integer"}
             )");
 
             jsoncons::ojson result(jsoncons::json_object_arg);
