@@ -5,71 +5,81 @@ master
 
   - Fixed `jsoncons::nonstd::expected` copy assignment when assigning from an error. 
 
-  - Git Issue PR #750: Fix JMESPath merge overrides for non-primitive values
+  - Git PR #750: Fix JMESPath merge overrides for non-primitive values
 
-  - Git Issue PR #751: Fix jmespath merge() dropping overrides for object/array values 
+  - Git PR #751: Fix jmespath merge() dropping overrides for object/array values 
 
-  - Git Issue PR #752: Quote CSV values with line breaks and column names that need it
+  - Git PR #752: Quote CSV values with line breaks and column names that need it
 
-  - Git Issue PR #753: Encode uint64 values above INT64_MAX in UBJSON
+  - Git PR #753: Encode uint64 values above INT64_MAX in UBJSON
 
-  - Git Issue PR #756: Fix incorrect keys overriden by merge_or_update
+  - Git PR #756: Fix incorrect keys overriden by merge_or_update
 
-  - Git Issue PR #757: jsonpath: accept a + exponent sign in number literals
+  - Git PR #757: jsonpath: accept a + exponent sign in number literals
 
-  - Git Issue PR #758: docs: fix runnable JSON and CBOR examples
+  - Git PR #758: docs: fix runnable JSON and CBOR examples
 
-  - Git Issue PR #759: docs: fix quick-guide JSONPath and reflection examples
+  - Git PR #759: docs: fix quick-guide JSONPath and reflection examples
 
-  - Git Issue PR #760: Little fix for truncation warning
+  - Git PR #760: Little fix for truncation warning
 
-  - Git Issue PR #761: jsonpointer: reject array indices with leading zeros
+  - Git PR #761: jsonpointer: reject array indices with leading zeros
 
-  - Git Issue PR #762: jsonpatch: reject moving a location into one of its children
+  - Git PR #762: jsonpatch: reject moving a location into one of its children
 
   - Git PR #763: jsonpatch: roll back add, move and copy that target the root
 
   - Git Issue #764/PR #798: Fix CBOR read_tags reuse of the first tag's additional information
 
-  - Git Issue PR #799: jmespath: fix a literal right after a pipe
+  - Git PR #799: jmespath: fix a literal right after a pipe
 
-  - Git Issue PR #802: jsonpath, jmespath: avoid int64 overflow when stepping through a slice
+  - Git PR #802: jsonpath, jmespath: avoid int64 overflow when stepping through a slice
 
-  - Git Issue PR #803: toon: bound exponent before shifting decimal point
+  - Git PR #803: toon: bound exponent before shifting decimal point
 
-  - Git Issue PR #804: toon: check for a key before using a field line's array header
+  - Git PR #804: toon: check for a key before using a field line's array header
 
-  - Git Issue PR #805: toon: fix out-of-bounds line span for tab indentation in non-strict mode
+  - Git PR #805: toon: fix out-of-bounds line span for tab indentation in non-strict mode
 
-  - Git Issue PR #806: bson: don't read past last in decimal128_from_chars
+  - Git PR #806: bson: don't read past last in decimal128_from_chars
 
-  - Git Issue PR #807: Skip memcpy when there is nothing to copy
+  - Git PR #807: Skip memcpy when there is nothing to copy
 
-  - Git Issue PR #808: toon: enforce max_nesting_depth in toon_reader
+  - Git PR #808: toon: enforce max_nesting_depth in toon_reader
 
-  - Git Issue PR #809: jmespath: reject unexpected characters instead of looping forever
+  - Git PR #809: jmespath: reject unexpected characters instead of looping forever
 
-  - Git Issue PR #810: jmespath: stop parsing when an unbalanced ')' empties the state stack
+  - Git PR #810: jmespath: stop parsing when an unbalanced ')' empties the state stack
 
-  - Git Issue PR #811: jmespath: reject an unmatched ')' at the top level of an expression
+  - Git PR #811: jmespath: reject an unmatched ')' at the top level of an expression
 
-  - Git Issue PR #820: reflect: reject std::array input with the wrong number of elements
+  - Git PR #820: reflect: reject std::array input with the wrong number of elements
 
-  - Git Issue PR #820: reflect: reject std::array input with the wrong number of elements
+  - Git PR #820: reflect: reject std::array input with the wrong number of elements
 
-  - Git Issue PR #822: reflect: check the size of a json array before converting it to std::tuple
+  - Git PR #822: reflect: check the size of a json array before converting it to std::tuple
 
-  - Git Issue PR #823: jsonpointer: decide whether a level is an array before unflattening it
+  - Git PR #823: jsonpointer: decide whether a level is an array before unflattening it
 
-  - Git Issue PR #824: toon: avoid unescaping a quoted key twice
+  - Git PR #824: toon: avoid unescaping a quoted key twice
 
-  - Git Issue PR #825: bigdec: don't read past end in to_bigdec when digits are missing
+  - Git PR #825: bigdec: don't read past end in to_bigdec when digits are missing
 
-  - Git Issue PR #826: jmespath: evaluate a parenthesized expression with a pipe as one operand
+  - Git PR #826: jmespath: evaluate a parenthesized expression with a pipe as one operand
 
-  - Git Issue PR #827: fix out-of-bounds write on empty subfield in csv m_columns mode
+  - Git PR #827: fix out-of-bounds write on empty subfield in csv m_columns mode
 
-  - Git Issue PR #828: jsonschema: stop truncating instance strings at an embedded NUL
+  - Git PR #828: jsonschema: stop truncating instance strings at an embedded NUL
+
+  - Git Issue #816: JSON Schema 2020-12: dependentSchemas errors carry the dependency's name in the instance location
+
+  - Git Issue #817: Fixed JSON Schema 2020-12: errors from an unevaluatedProperties subschema are reported at the object, not at the property
+
+  - Git Issue #818: Fixed JSON Schema 2020-12: an $anchor that starts with an underscore is refused
+
+  - Git Issue #821: Fixed Android: decstr_to_double leaks a locale_t for every parsed decimal (newlocale without freelocale)
+
+  - Git PR #831: cbor ondemand: bound the tag-skipping loop in read_value_head
 
 - Changes:
 

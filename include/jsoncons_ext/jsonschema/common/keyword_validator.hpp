@@ -3165,8 +3165,8 @@ namespace jsonschema {
                 if (prop != instance.object_range().end()) 
                 {
                     // if dependency-prop is present in instance
-                    jsonpointer::json_pointer prop_location = instance_location / dep.first;
-                    walk_state result = dep.second->validate(this_context, instance, prop_location, results, reporter, patch); // validate
+                    eval_context<Json> prop_context{this_context, dep.first};
+                    walk_state result = dep.second->validate(prop_context, instance, instance_location, results, reporter, patch); // validate
                     if (result == walk_state::abort)
                     {
                         return result;
