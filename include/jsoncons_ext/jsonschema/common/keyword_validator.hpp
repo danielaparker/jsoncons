@@ -3969,7 +3969,9 @@ namespace jsonschema {
                         {
                             //std::cout << "Not in evaluated properties: " << prop.key() << "\n";
                             const std::size_t error_count = reporter.error_count();
-                            walk_state result = schema_val_->validate(this_context, prop.value() , instance_location, results, reporter, patch);
+                            eval_context<Json> prop_context{this_context, prop.key(), evaluation_flags{}};
+                            jsonpointer::json_pointer prop_location = instance_location / prop.key();
+                            walk_state result = schema_val_->validate(prop_context, prop.value() , prop_location, results, reporter, patch);
                             if (result == walk_state::abort)
                             {
                                 return result;
