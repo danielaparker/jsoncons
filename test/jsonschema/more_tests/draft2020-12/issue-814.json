@@ -1,0 +1,23 @@
+[
+    {
+        "description": "unevaluatedProperties with not",
+        "schema": {
+            "not": {
+                "properties": {
+                    "a": true
+                },
+                "required": ["b"]
+            },
+            "unevaluatedProperties": false
+        },
+        "tests": [
+            {
+                "description": "properties inside not are not evaluated",
+                "data": {
+                    "a": 1
+                },
+                "valid": false
+            }
+        ]
+    }
+]

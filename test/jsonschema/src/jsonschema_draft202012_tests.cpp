@@ -122,6 +122,7 @@ TEST_CASE("jsonschema draft2020-12 tests")
             jsonschema::evaluation_options{}.default_version(jsoncons::jsonschema::schema_version::draft202012()).
                 compatibility_mode(true));
         jsonschema_tests("./jsonschema/more_tests/draft2020-12/anchor.json");
+        jsonschema_tests("./jsonschema/more_tests/draft2020-12/issue-814.json");
     }
     SECTION("tests")
     {

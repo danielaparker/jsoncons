@@ -100,16 +100,16 @@ namespace jsonschema {
             jsoncons::optional<Json>& patch) = 0;
     };
 
-    class range
+    class index_range
     {
         std::size_t start_{0};
         std::size_t end_{0};
     public:
-        range()
+        index_range()
         {
         }
     
-        range(std::size_t start, std::size_t end)
+        index_range(std::size_t start, std::size_t end)
             : start_(start), end_(end)
         {
         }
@@ -132,10 +132,10 @@ namespace jsonschema {
     
     class range_collection
     {
-        std::vector<range> ranges_;
+        std::vector<index_range> ranges_;
     public:    
-        using const_iterator = std::vector<range>::const_iterator;
-        using value_type = range;
+        using const_iterator = std::vector<index_range>::const_iterator;
+        using value_type = index_range;
         
         range_collection()
         {
@@ -151,7 +151,7 @@ namespace jsonschema {
             return ranges_.size();
         }
     
-        range operator[](std::size_t index) const
+        index_range operator[](std::size_t index) const
         {
             return ranges_[index];
         }
@@ -166,9 +166,9 @@ namespace jsonschema {
             return ranges_.cend();
         }
         
-        void insert(range index_range)
+        void insert(index_range range)
         {
-            ranges_.push_back(index_range);
+            ranges_.push_back(range);
         }
     
         bool contains(std::size_t index) const
@@ -197,9 +197,9 @@ namespace jsonschema {
             {
                 evaluated_properties.insert(name);
             }
-            for (auto index_range : results.evaluated_items)
+            for (auto range : results.evaluated_items)
             {
-                evaluated_items.insert(index_range);
+                evaluated_items.insert(range);
             }
         }
         void merge(std::unordered_set<std::string>&& properties)
@@ -212,9 +212,9 @@ namespace jsonschema {
         }
         void merge(const range_collection& ranges)
         {
-            for (auto index_range : ranges)
+            for (auto range : ranges)
             {
-                evaluated_items.insert(index_range);
+                evaluated_items.insert(range);
             }
         }
     };

@@ -957,7 +957,7 @@ namespace jsonschema {
                 {
                     if (context.require_evaluated_items())
                     {
-                        results.evaluated_items.insert(range{0,instance.size()});
+                        results.evaluated_items.insert(index_range{0,instance.size()});
                     }
                 }
                 else
@@ -989,7 +989,7 @@ namespace jsonschema {
                         {
                             if (start < end)
                             {
-                                results.evaluated_items.insert(range{start, end});
+                                results.evaluated_items.insert(index_range{start, end});
                                 start = end;
                             }
                         }
@@ -997,7 +997,7 @@ namespace jsonschema {
                     }
                     if (start < end)
                     {
-                        results.evaluated_items.insert(range{start, end});
+                        results.evaluated_items.insert(index_range{start, end});
                         start = end;
                     }
                 }
@@ -3542,7 +3542,7 @@ namespace jsonschema {
                 {
                     if (start < end)
                     {
-                        results.evaluated_items.insert(range{start, end});
+                        results.evaluated_items.insert(index_range{start, end});
                     }
                     start = end = index;
                 }
@@ -3550,7 +3550,7 @@ namespace jsonschema {
             }
             if (start < end)
             {
-                results.evaluated_items.insert(range{start, end});
+                results.evaluated_items.insert(index_range{start, end});
                 start = end;
             }
             
@@ -3681,7 +3681,7 @@ namespace jsonschema {
                 }
                 else if (items_val_->always_succeeds())
                 {
-                    results.evaluated_items.insert(range{0,instance.size()});
+                    results.evaluated_items.insert(index_range{0,instance.size()});
                 }
                 else
                 {
@@ -3711,7 +3711,7 @@ namespace jsonschema {
                         {
                             if (start < end)
                             {
-                                results.evaluated_items.insert(range{start, end});
+                                results.evaluated_items.insert(index_range{start, end});
                                 start = end;
                             }
                         }
@@ -3719,7 +3719,7 @@ namespace jsonschema {
                     
                     if (start < end)
                     {
-                        results.evaluated_items.insert(range{start, end});
+                        results.evaluated_items.insert(index_range{start, end});
                         start = end;
                     }
                 }
@@ -3823,7 +3823,7 @@ namespace jsonschema {
                 {
                     if (start < end)
                     {
-                        results.evaluated_items.insert(range{start, end});
+                        results.evaluated_items.insert(index_range{start, end});
                         start = end;
                     }
                 }
@@ -3831,7 +3831,7 @@ namespace jsonschema {
             }
             if (start < end)
             {
-                results.evaluated_items.insert(range{start, end});
+                results.evaluated_items.insert(index_range{start, end});
             }
             
             if (data_index < instance.size() && items_val_)
@@ -4068,7 +4068,7 @@ namespace jsonschema {
                 {
                     if (context.require_evaluated_items())
                     {
-                        results.evaluated_items.insert(range{0,instance.size()});
+                        results.evaluated_items.insert(index_range{0,instance.size()});
                     }
                 }
                 else
@@ -4105,7 +4105,7 @@ namespace jsonschema {
                             {
                                 if (start < end)
                                 {
-                                    results.evaluated_items.insert(range{start, end});
+                                    results.evaluated_items.insert(index_range{start, end});
                                     start = end;
                                 }
                             }
@@ -4114,7 +4114,7 @@ namespace jsonschema {
                     }
                     if (start < end)
                     {
-                        results.evaluated_items.insert(range{start, end});
+                        results.evaluated_items.insert(index_range{start, end});
                         start = end;
                     }
                 }
