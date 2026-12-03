@@ -186,12 +186,12 @@ namespace jsonschema {
         }
     };
     
-    struct evaluation_results
+    struct eval_results
     {
         std::unordered_set<std::string> evaluated_properties;
         range_collection evaluated_items;
 
-        void merge(const evaluation_results& results)
+        void merge(const eval_results& results)
         {
             for (auto&& name : results.evaluated_properties)
             {
@@ -230,7 +230,7 @@ namespace jsonschema {
         walk_state validate(const eval_context<Json>& context,
             const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const 
         {
@@ -251,7 +251,7 @@ namespace jsonschema {
     private:
         virtual walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const = 0;
 

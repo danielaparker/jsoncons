@@ -115,7 +115,7 @@ namespace jsonschema {
         walk_state do_validate(const eval_context<Json>& context, 
             const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results,
+            eval_results& results,
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const 
         {
@@ -198,7 +198,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json&, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -373,7 +373,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -385,7 +385,7 @@ namespace jsonschema {
             //}
             //std::cout << "\n";
           
-            evaluation_results local_results;
+            eval_results local_results;
 
             evaluation_flags flags = context.eval_flags();
             if (unevaluated_properties_val_)

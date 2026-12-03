@@ -188,7 +188,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -244,7 +244,7 @@ namespace jsonschema {
         walk_state do_validate(const eval_context<Json>& context, 
             const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -340,7 +340,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -434,7 +434,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -506,7 +506,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -576,7 +576,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -629,7 +629,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -682,7 +682,7 @@ namespace jsonschema {
 
         walk_state do_validate(const Json&, 
             const jsonpointer::json_pointer&,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>&,
             jsoncons::optional<Json>& /*patch*/) const final
         {
@@ -717,7 +717,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -770,7 +770,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -822,7 +822,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -875,7 +875,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -931,7 +931,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -1057,7 +1057,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -1136,13 +1136,13 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
             eval_context<Json> this_context(context, this->keyword());
 
-            evaluation_results local_results;
+            eval_results local_results;
             collecting_error_listener<Json> local_reporter;
             walk_state result = schema_val_->validate(this_context, instance, instance_location, local_results, local_reporter, patch);
             if (result == walk_state::abort)
@@ -1195,7 +1195,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -1205,12 +1205,12 @@ namespace jsonschema {
 
             eval_context<Json> this_context(context, this->keyword());
 
-            evaluation_results local_results1;
+            eval_results local_results1;
             auto local_patch1 = patch ? jsoncons::optional<Json>{jsoncons::in_place, json_array_arg} : jsoncons::optional<Json>{};
             std::size_t count = 0;
             for (std::size_t i = 0; i < validators_.size(); ++i) 
             {
-                evaluation_results local_results2;
+                eval_results local_results2;
                 jsoncons::optional<Json> local_patch2{jsoncons::in_place, json_array_arg};
                 eval_context<Json> item_context(this_context, i);
 
@@ -1306,7 +1306,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -1316,12 +1316,12 @@ namespace jsonschema {
 
             eval_context<Json> this_context(context, this->keyword());
 
-            evaluation_results local_results1;
+            eval_results local_results1;
             auto local_patch1 = patch ? jsoncons::optional<Json>{jsoncons::in_place, json_array_arg} : jsoncons::optional<Json>{};
             std::vector<std::size_t> indices;
             for (std::size_t i = 0; i < validators_.size(); ++i) 
             {
-                evaluation_results local_results2;
+                eval_results local_results2;
                 auto local_patch2 = patch ? jsoncons::optional<Json>{jsoncons::in_place, json_array_arg} : jsoncons::optional<Json>{};
                 eval_context<Json> item_context(this_context, i);
 
@@ -1435,13 +1435,13 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
             //std::cout << this->keyword() << " [" << context.eval_path().string() << ", " << this->schema_location().string() << "]\n";
 
-            evaluation_results local_results1;
+            eval_results local_results1;
             collecting_error_listener<Json> local_reporter;
 
             eval_context<Json> this_context(context, this->keyword());
@@ -1449,7 +1449,7 @@ namespace jsonschema {
             std::size_t count = 0;
             for (std::size_t i = 0; i < validators_.size(); ++i) 
             {
-                evaluation_results local_results2;
+                eval_results local_results2;
                 eval_context<Json> item_context(this_context, i);
 
                 std::size_t errors = local_reporter.errors.size();
@@ -1540,7 +1540,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final 
         {
@@ -1635,7 +1635,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final 
         {
@@ -1730,7 +1730,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -1825,7 +1825,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final 
         {
@@ -1918,7 +1918,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -1983,7 +1983,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -2038,7 +2038,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -2090,7 +2090,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -2151,14 +2151,14 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
             if (if_val_) 
             {
                 collecting_error_listener<Json> local_reporter;
-                evaluation_results local_results;
+                eval_results local_results;
                 
                 eval_context<Json> if_context(context, "if");
                 walk_state result = if_val_->validate(if_context, instance, instance_location, local_results, local_reporter, patch);
@@ -2265,7 +2265,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -2321,7 +2321,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -2399,7 +2399,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& /*results*/,
+            eval_results& /*results*/,
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -2569,7 +2569,7 @@ namespace jsonschema {
 
         walk_state validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch,
             std::unordered_set<std::string>& allowed_properties) const 
@@ -2684,7 +2684,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -2730,7 +2730,7 @@ namespace jsonschema {
 
         walk_state validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location, 
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch,
             std::unordered_set<std::string>& allowed_properties) const 
@@ -2823,7 +2823,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -2869,7 +2869,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -3061,7 +3061,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -3146,7 +3146,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -3227,7 +3227,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -3328,7 +3328,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -3494,7 +3494,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -3516,10 +3516,12 @@ namespace jsonschema {
             std::size_t index = 0;
             std::size_t start = 0;
             std::size_t end = 0;
+
+            eval_results local_result;
             for (const auto& item : instance.array_range()) 
             {
                 std::size_t errors = local_reporter.errors.size();
-                walk_state result = schema_validator_->validate(this_context, item, instance_location / index, results, local_reporter, patch);
+                walk_state result = schema_validator_->validate(this_context, item, instance_location / index, local_result, local_reporter, patch);
                 if (result == walk_state::abort)
                 {
                     return result;
@@ -3541,8 +3543,8 @@ namespace jsonschema {
                     if (start < end)
                     {
                         results.evaluated_items.insert(range{start, end});
-                        start = end;
                     }
+                    start = end = index;
                 }
                 ++index;
             }
@@ -3653,7 +3655,7 @@ namespace jsonschema {
 
         walk_state validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch,
             std::size_t data_index) const 
@@ -3778,7 +3780,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter,
             jsoncons::optional<Json>& patch) const final
         {
@@ -3906,7 +3908,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -4021,7 +4023,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            evaluation_results& results, 
+            eval_results& results, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {

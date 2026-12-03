@@ -226,7 +226,7 @@ public:
         jsoncons::optional<Json> patch{};
 
         eval_context<Json> context{};
-        evaluation_results results{};
+        eval_results results{};
         root_->validate(context, instance, instance_location, results, reporter, patch);
     }
 
@@ -238,7 +238,7 @@ public:
         jsoncons::optional<Json> patch{};
 
         eval_context<Json> context;
-        evaluation_results results;
+        eval_results results;
         root_->validate(context, instance, instance_location, results, reporter, patch);
         return reporter.error_count() == 0;
     }
@@ -253,7 +253,7 @@ public:
 
         error_reporter_adaptor<Json,Reporter> adaptor(std::forward<Reporter>(reporter));
         eval_context<Json> context;
-        evaluation_results results;
+        eval_results results;
         root_->validate(context, instance, instance_location, results, adaptor, patch);
     }
 
@@ -266,7 +266,7 @@ public:
 
         error_reporter_adaptor<Json,Reporter> adaptor(std::forward<Reporter>(reporter));
         eval_context<Json> context;
-        evaluation_results results;
+        eval_results results;
         jsoncons::optional<Json> temp{jsoncons::in_place, jsoncons::json_array_arg};
         root_->validate(context, instance, instance_location, results, adaptor, temp);
         if (temp)
@@ -289,7 +289,7 @@ public:
 
         error_reporter_adaptor<Json,Reporter> adaptor(std::forward<Reporter>(reporter));
         eval_context<Json> context;
-        evaluation_results results;
+        eval_results results;
         root_->validate(context, instance, instance_location, results, adaptor, patch);
     }
 
@@ -302,7 +302,7 @@ public:
 
         error_reporter_adaptor<Json, Reporter> adaptor(std::forward<Reporter>(reporter));
         eval_context<Json> context;
-        evaluation_results results;
+        eval_results results;
         jsoncons::optional<Json> temp{jsoncons::in_place, jsoncons::json_array_arg};
         root_->validate(context, instance, instance_location, results, adaptor, temp);
         if (temp)
@@ -322,7 +322,7 @@ public:
 
         fail_early_reporter<Json> reporter;
         eval_context<Json> context;
-        evaluation_results results;
+        eval_results results;
         jsoncons::optional<Json> temp{jsoncons::in_place, jsoncons::json_array_arg};
         root_->validate(context, instance, instance_location, results, reporter, temp);
         if (temp)
@@ -344,7 +344,7 @@ public:
 
         validation_message_to_json_events adaptor{ visitor };
         eval_context<Json> context;
-        evaluation_results results;
+        eval_results results;
         error_reporter_adaptor<Json, validation_message_to_json_events> reporter(adaptor);
         root_->validate(context, instance, instance_location, results, reporter, patch);
         visitor.end_array();
