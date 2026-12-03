@@ -193,28 +193,51 @@ namespace jsonschema {
 
         void merge(const eval_results& results)
         {
-            for (auto&& name : results.evaluated_properties)
+            if (this != &results)
             {
-                evaluated_properties.insert(name);
-            }
-            for (auto range : results.evaluated_items)
-            {
-                evaluated_items.insert(range);
+                merge(results.evaluated_properties);
+                merge(results.evaluated_items);
             }
         }
+
+        void merge(eval_results&& results)
+        {
+            if (this != &results)
+            {
+                merge(std::move(results.evaluated_properties));
+                merge(results.evaluated_items);
+            }
+        }
+
+        void merge(const std::unordered_set<std::string>& properties)
+        {
+            if (&evaluated_properties != &properties)
+            {
+                evaluated_properties.insert(
+                    properties.begin(), properties.end());
+            }
+        }
+
         void merge(std::unordered_set<std::string>&& properties)
         {
-            auto end = std::make_move_iterator(properties.end());
-            for (auto it = std::make_move_iterator(properties.begin()); it != end; ++it)
+            if (evaluated_properties.empty())
             {
-                evaluated_properties.insert(*it);
+                evaluated_properties.swap(properties);
+            }
+            else
+            {
+                merge(properties);
             }
         }
+
         void merge(const range_collection& ranges)
         {
-            for (auto range : ranges)
+            if (&evaluated_items != &ranges)
             {
-                evaluated_items.insert(range);
+                for (const auto& range : ranges)
+                {
+                    evaluated_items.insert(range);
+                }
             }
         }
     };
