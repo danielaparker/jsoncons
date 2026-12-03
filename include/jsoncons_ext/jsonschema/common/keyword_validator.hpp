@@ -1136,7 +1136,7 @@ namespace jsonschema {
 
         walk_state do_validate(const eval_context<Json>& context, const Json& instance, 
             const jsonpointer::json_pointer& instance_location,
-            eval_results& results, 
+            eval_results& /*results*/, 
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
@@ -1160,10 +1160,6 @@ namespace jsonschema {
                 {
                     return result;
                 }
-            }
-            else
-            {
-                results.merge(local_results);
             }
             return walk_state::advance;
         }

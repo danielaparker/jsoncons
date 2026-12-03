@@ -71,6 +71,10 @@ master
 
   - Git PR #828: jsonschema: stop truncating instance strings at an embedded NUL
 
+  - Git Issue #814: JSON Schema 2020-12: unevaluatedProperties counts properties evaluated inside not
+
+  - Git Issue #815: JSON Schema 2020-12: unevaluatedItems counts items matched by a contains nested in an item
+
   - Git Issue #816: JSON Schema 2020-12: dependentSchemas errors carry the dependency's name in the instance location
 
   - Git Issue #817: Fixed JSON Schema 2020-12: errors from an unevaluatedProperties subschema are reported at the object, not at the property
