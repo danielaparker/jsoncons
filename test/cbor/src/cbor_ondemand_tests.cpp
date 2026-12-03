@@ -17,7 +17,6 @@
 
 namespace cbor = jsoncons::cbor;
 
-#if 0
 namespace {
 
     cbor::ondemand::cbor_item parse(const std::vector<uint8_t>& data)
@@ -1129,7 +1128,6 @@ TEST_CASE("cbor ondemand get_bignum tests")
             bytes.begin(),bytes.end()));
     }
 }
-#endif
 
 TEST_CASE("cbor::ondemand map_view tests")
 {
