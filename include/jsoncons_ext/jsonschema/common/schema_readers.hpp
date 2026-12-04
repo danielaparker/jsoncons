@@ -32,7 +32,7 @@ public:
 
     static void read_id_4(const compilation_context<Json>& parent, const Json& sch, 
         jsoncons::optional<uri>& id,
-        std::vector<uri_wrapper>& new_uris)
+        std::vector<schema_uri>& new_uris)
     {
         auto it = sch.find("id"); // If id is found, this schema can be referenced by the id
         if (it != sch.object_range().end()) 
@@ -47,7 +47,7 @@ public:
             //std::cout << "$id: " << id << ", " << new_uri.string() << "\n";
             // Add it to the list if it is not already there
 
-            uri_wrapper new_uri{resolved};
+            schema_uri new_uri{resolved};
             if (std::find(new_uris.begin(), new_uris.end(), new_uri) == new_uris.end())
             {
                 new_uris.emplace_back(new_uri); 
@@ -57,7 +57,7 @@ public:
 
     static void read_id_6_7(const compilation_context<Json>& parent, const Json& sch, 
         jsoncons::optional<uri>& id,
-        std::vector<uri_wrapper>& new_uris)
+        std::vector<schema_uri>& new_uris)
     {
         auto it = sch.find("$id"); // If $id is found, this schema can be referenced by the id
         if (it != sch.object_range().end()) 
@@ -72,7 +72,7 @@ public:
             //std::cout << "$id: " << id << ", " << new_uri.string() << "\n";
             // Add it to the list if it is not already there
 
-            uri_wrapper new_uri{resolved};
+            schema_uri new_uri{resolved};
             if (std::find(new_uris.begin(), new_uris.end(), new_uri) == new_uris.end())
             {
                 new_uris.emplace_back(new_uri); 
@@ -82,7 +82,7 @@ public:
 
     static void read_id_201909_latest(const compilation_context<Json>& parent, const Json& sch, 
         jsoncons::optional<uri>& id,
-        std::vector<uri_wrapper>& new_uris)
+        std::vector<schema_uri>& new_uris)
     {
         auto it = sch.find("$id"); // If $id is found, this schema can be referenced by the id
         if (it != sch.object_range().end()) 
@@ -101,7 +101,7 @@ public:
             }
             auto resolved = parent.get_base_uri().resolve(relative);
             id = resolved;
-            uri_wrapper new_uri{resolved};
+            schema_uri new_uri{resolved};
             //std::cout << "$id: " << id << ", " << new_uri.string() << "\n";
             // Add it to the list if it is not already there
             if (std::find(new_uris.begin(), new_uris.end(), new_uri) == new_uris.end())
@@ -112,7 +112,7 @@ public:
     }
 
     static void read_anchor(const Json& sch, 
-        std::vector<uri_wrapper>& new_uris, 
+        std::vector<schema_uri>& new_uris, 
         const anchor_policy& policy)
     {
         auto it = sch.find("$anchor"); 
@@ -131,7 +131,7 @@ public:
             }
             auto uri = !new_uris.empty() ? new_uris.back().uri() : jsoncons::uri{"#"};
             jsoncons::uri new_uri(uri, uri_fragment_part, anchor);
-            uri_wrapper identifier{ new_uri };
+            schema_uri identifier{ new_uri };
             if (std::find(new_uris.begin(), new_uris.end(), identifier) == new_uris.end())
             {
                 new_uris.emplace_back(std::move(identifier)); 
@@ -140,7 +140,7 @@ public:
     }
 
     static void read_dynamic_anchor(const Json& sch, 
-        std::vector<uri_wrapper>& new_uris,
+        std::vector<schema_uri>& new_uris,
         const anchor_policy& policy)
     {
         auto it = sch.find("$dynamicAnchor"); 
@@ -159,7 +159,7 @@ public:
             }
             auto uri = !new_uris.empty() ? new_uris.back().uri() : jsoncons::uri{"#"};
             jsoncons::uri new_uri(uri, uri_fragment_part, anchor);
-            uri_wrapper identifier{ new_uri };
+            schema_uri identifier{ new_uri };
             if (std::find(new_uris.begin(), new_uris.end(), identifier) == new_uris.end())
             {
                 new_uris.emplace_back(std::move(identifier)); 

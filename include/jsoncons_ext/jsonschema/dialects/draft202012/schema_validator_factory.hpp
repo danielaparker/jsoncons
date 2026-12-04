@@ -43,7 +43,7 @@ namespace draft202012 {
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
         using dynamic_ref_validator_type = dynamic_ref_validator<Json>;
-        using anchor_uri_map_type = std::unordered_map<std::string,uri_wrapper>;
+        using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
         using keyword_factory_type = std::function<keyword_validator_ptr_type(const compilation_context<Json>& context, 
             const Json& sch, const Json& parent, anchor_uri_map_type&)>;
@@ -291,7 +291,7 @@ namespace draft202012 {
             {
                 uri relative((*it).value().template as<std::string>()); 
                 auto ref = context.get_base_uri().resolve(relative)                   ;
-                validators.push_back(this->get_or_create_reference(sch, uri_wrapper(ref)));
+                validators.push_back(this->get_or_create_reference(sch, schema_uri(ref)));
             }
 
             it = sch.find("$dynamicRef");
@@ -301,7 +301,7 @@ namespace draft202012 {
                 uri relative(value); 
                 auto ref = context.get_base_uri().resolve(relative)                   ;
                 auto orig = jsoncons::make_unique<dynamic_ref_validator_type>(sch, ref.base(), 
-                    context.get_custom_message("$dynamicRef"), uri_wrapper{ref});
+                    context.get_custom_message("$dynamicRef"), schema_uri{ref});
                 this->unresolved_refs_.emplace_back(ref, orig.get());
                 validators.push_back(std::move(orig));
             }
@@ -477,7 +477,7 @@ namespace draft202012 {
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys) const final
         {
             // Exclude uri's that are not plain name identifiers
-            std::vector<uri_wrapper> new_uris;
+            std::vector<schema_uri> new_uris;
             for (const auto& uri : parent.uris())
             {
                 if (!uri.has_plain_name_fragment())
@@ -492,7 +492,7 @@ namespace draft202012 {
                 for (auto& uri : new_uris)
                 {
                     auto new_u = uri.append(key);
-                    uri = uri_wrapper(new_u);
+                    uri = schema_uri(new_u);
                 }
             }
 

@@ -30,7 +30,7 @@
 
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
 #include <jsoncons_ext/jsonschema/common/format_validators.hpp>
-#include <jsoncons_ext/jsonschema/common/uri_wrapper.hpp>
+#include <jsoncons_ext/jsonschema/common/schema_uri.hpp>
 #include <jsoncons_ext/jsonschema/common/validator.hpp>
 
 #if defined(JSONCONS_HAS_STD_REGEX)
@@ -319,11 +319,11 @@ namespace jsonschema {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
         using schema_validator_ptr_type = std::unique_ptr<schema_validator<Json>>;
 
-        uri_wrapper value_;
+        schema_uri value_;
         const schema_validator<Json>* tentative_target_{nullptr};
 
     public:
-        dynamic_ref_validator(const Json& schema, const uri& schema_location, const std::string& custom_message, const uri_wrapper& value) 
+        dynamic_ref_validator(const Json& schema, const uri& schema_location, const std::string& custom_message, const schema_uri& value) 
             : keyword_validator<Json>("$dynamicRef", schema, schema_location, custom_message), value_(value)
         {
             //std::cout << "dynamic_ref_validator path: " << schema_location.string() << ", value: " << value.string() << "\n";

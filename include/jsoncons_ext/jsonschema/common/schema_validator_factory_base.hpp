@@ -39,7 +39,7 @@ namespace jsonschema {
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
         using ref_validator_type = ref_validator<Json>;
         using ref_type = ref<Json>;
-        using anchor_uri_map_type = std::unordered_map<std::string,uri_wrapper>;
+        using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
     private:
         std::string spec_version_;
@@ -101,13 +101,13 @@ namespace jsonschema {
         void build_schema() 
         {
             anchor_uri_map_type anchor_dict;
-            root_ = make_schema_validator(compilation_context<Json>(uri_wrapper(options_.default_base_uri())), *root_schema_, {}, anchor_dict);
+            root_ = make_schema_validator(compilation_context<Json>(schema_uri(options_.default_base_uri())), *root_schema_, {}, anchor_dict);
         }
 
         void build_schema(const std::string& retrieval_uri) 
         {
             anchor_uri_map_type anchor_dict;
-            root_ = make_schema_validator(compilation_context<Json>(uri_wrapper(retrieval_uri)), *root_schema_, {}, anchor_dict);
+            root_ = make_schema_validator(compilation_context<Json>(schema_uri(retrieval_uri)), *root_schema_, {}, anchor_dict);
         }
 
         const evaluation_options& options() const
@@ -148,7 +148,7 @@ namespace jsonschema {
                         if (external_sch.is_object() || external_sch.is_bool())
                         {
                             anchor_uri_map_type anchor_dict2;
-                            this->save_schema(make_cross_draft_schema_validator(compilation_context<Json>(uri_wrapper(loc.base())), 
+                            this->save_schema(make_cross_draft_schema_validator(compilation_context<Json>(schema_uri(loc.base())), 
                                 external_sch, {}, anchor_dict2));
                             found = true;
                         }
@@ -190,17 +190,17 @@ namespace jsonschema {
             }
         }
 
-        void insert_schema(const uri_wrapper& identifier, schema_validator<Json>* s)
+        void insert_schema(const schema_uri& identifier, schema_validator<Json>* s)
         {
             this->schema_store_ptr_->emplace(identifier.uri(), s);
         }
 
-        void insert_unknown_keyword(const uri_wrapper& uri, 
+        void insert_unknown_keyword(const schema_uri& uri, 
                                     const std::string& key, 
                                     const Json& value)
         {
             auto new_u = uri.append(key);
-            uri_wrapper new_uri(new_u);
+            schema_uri new_uri(new_u);
 
             if (new_uri.has_fragment() && !new_uri.has_plain_name_fragment()) 
             {
@@ -229,7 +229,7 @@ namespace jsonschema {
             }
         }
 
-        std::unique_ptr<ref_validator<Json>> get_or_create_reference(const Json& schema, const uri_wrapper& identifier)
+        std::unique_ptr<ref_validator<Json>> get_or_create_reference(const Json& schema, const schema_uri& identifier)
         {
             // a schema already exists
             auto it = this->schema_store_ptr_->find(identifier.uri());
@@ -312,7 +312,7 @@ namespace jsonschema {
 
         static void read_id_201909_latest(const compilation_context<Json>& parent, const Json& sch, 
             jsoncons::optional<uri>& id,
-            std::vector<uri_wrapper>& new_uris)
+            std::vector<schema_uri>& new_uris)
         {
             auto it = sch.find("$id"); // If $id is found, this schema can be referenced by the id
             if (it != sch.object_range().end()) 
@@ -331,7 +331,7 @@ namespace jsonschema {
                 }
                 auto resolved = parent.get_base_uri().resolve(relative);
                 id = resolved;
-                uri_wrapper new_uri{resolved};
+                schema_uri new_uri{resolved};
                 //std::cout << "$id: " << id << ", " << new_uri.string() << "\n";
                 // Add it to the list if it is not already there
                 if (std::find(new_uris.begin(), new_uris.end(), new_uri) == new_uris.end())

@@ -43,7 +43,7 @@ namespace draft201909 {
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
         using recursive_ref_validator_type = recursive_ref_validator<Json>;
-        using anchor_uri_map_type = std::unordered_map<std::string,uri_wrapper>;
+        using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
         using keyword_factory_type = std::function<keyword_validator_ptr_type(const compilation_context<Json>& context, 
             const Json& sch, const Json& parent, anchor_uri_map_type&)>;
@@ -298,7 +298,7 @@ namespace draft201909 {
             {
                 uri relative{(*it).value().template as<std::string>()}; 
                 auto resolved = context.get_base_uri().resolve(relative);
-                validators.push_back(this->get_or_create_reference(sch, uri_wrapper{resolved}));
+                validators.push_back(this->get_or_create_reference(sch, schema_uri{resolved}));
             }
 
             it = sch.find("$recursiveRef");
@@ -462,7 +462,7 @@ namespace draft201909 {
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys) const final
         {
             // Exclude uri's that are not plain name identifiers
-            std::vector<uri_wrapper> new_uris;
+            std::vector<schema_uri> new_uris;
             for (const auto& uri : parent.uris())
             {
                 if (!uri.has_plain_name_fragment())
@@ -477,7 +477,7 @@ namespace draft201909 {
                 for (auto& uri : new_uris)
                 {
                     auto new_u = uri.append(key);
-                    uri = uri_wrapper(new_u);
+                    uri = schema_uri(new_u);
                 }
             }
 

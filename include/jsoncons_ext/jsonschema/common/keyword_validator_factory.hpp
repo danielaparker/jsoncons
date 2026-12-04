@@ -40,7 +40,7 @@ namespace jsonschema {
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
         using ref_validator_type = ref_validator<Json>;
         using ref_type = ref<Json>;
-        using anchor_uri_map_type = std::unordered_map<std::string,uri_wrapper>;
+        using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
     private:
         schema_validator_factory_base<Json>* factory_;
@@ -636,7 +636,7 @@ namespace jsonschema {
                     {
                         auto location = context.make_schema_location("dependencies");
                         dependent_required.emplace(dep.key(), 
-                            this->make_required_validator(compilation_context<Json>(std::vector<uri_wrapper>{{uri_wrapper{ location }}}),
+                            this->make_required_validator(compilation_context<Json>(std::vector<schema_uri>{{schema_uri{ location }}}),
                                 dep.value(), sch));
                         break;
                     }
@@ -688,7 +688,7 @@ namespace jsonschema {
                     {
                         auto location = context.make_schema_location("dependentRequired");
                         dependent_required.emplace(dep.key(), 
-                            this->make_required_validator(compilation_context<Json>(std::vector<uri_wrapper>{{uri_wrapper{ location }}}),
+                            this->make_required_validator(compilation_context<Json>(std::vector<schema_uri>{{schema_uri{ location }}}),
                                 dep.value(), sch));
                         break;
                     }

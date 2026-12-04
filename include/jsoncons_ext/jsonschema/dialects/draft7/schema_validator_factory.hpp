@@ -41,7 +41,7 @@ namespace draft7 {
         using validator_factory_factory_type = typename schema_validator_factory_base<Json>::validator_factory_factory_type;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
-        using anchor_uri_map_type = std::unordered_map<std::string,uri_wrapper>;
+        using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
     private:
 
         using keyword_factory_type = std::function<keyword_validator_ptr_type(const compilation_context<Json>& context, 
@@ -175,7 +175,7 @@ namespace draft7 {
                         jsoncons::optional<Json> default_value;
                         uri relative((*it).value().template as<std::string>()); 
                         auto id = context.get_base_uri().resolve(relative);
-                        validators.push_back(this->get_or_create_reference(sch, uri_wrapper{id}));
+                        validators.push_back(this->get_or_create_reference(sch, schema_uri{id}));
                         schema_validator_ptr = jsoncons::make_unique<object_schema_validator<Json>>(
                             new_context.get_base_uri(), context.id(),
                             std::move(validators), std::move(defs), std::move(default_value));
@@ -334,7 +334,7 @@ namespace draft7 {
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys) const override
         {
             // Exclude uri's that are not plain name identifiers
-            std::vector<uri_wrapper> new_uris;
+            std::vector<schema_uri> new_uris;
             for (const auto& uri : parent.uris())
             {
                 if (!uri.has_plain_name_fragment())
@@ -349,7 +349,7 @@ namespace draft7 {
                 for (auto& uri : new_uris)
                 {
                     auto new_u = uri.append(key);
-                    uri = uri_wrapper(new_u);
+                    uri = schema_uri(new_u);
                 }
             }
             jsoncons::optional<uri> id;

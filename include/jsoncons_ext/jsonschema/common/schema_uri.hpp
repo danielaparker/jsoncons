@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_JSONSCHEMA_COMMON_URI_WRAPPER_HPP
-#define JSONCONS_EXT_JSONSCHEMA_COMMON_URI_WRAPPER_HPP
+#ifndef JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_URI_HPP
+#define JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_URI_HPP
 
 #include <cstddef>
 #include <memory>
@@ -20,7 +20,7 @@
 namespace jsoncons {
 namespace jsonschema {
 
-    class uri_wrapper
+    class schema_uri
     {
         using char_type = char;
         using string_view_type = jsoncons::string_view;
@@ -29,9 +29,9 @@ namespace jsonschema {
         std::string identifier_;
         bool has_plain_name_fragment_{false};
     public:
-        uri_wrapper() = default;
+        schema_uri() = default;
 
-        explicit uri_wrapper(string_view_type uri)
+        explicit schema_uri(string_view_type uri)
         {
             uri_ = jsoncons::uri(uri);
             if (!uri_.encoded_fragment().empty())
@@ -47,10 +47,9 @@ namespace jsonschema {
             }
         }
 
-        explicit uri_wrapper(const uri& uri)
+        explicit schema_uri(const uri& uri)
             : uri_{uri}
         {
-            uri_ = jsoncons::uri(uri);
             if (!uri_.encoded_fragment().empty())
             {
                 identifier_ = uri_.fragment();
@@ -99,7 +98,7 @@ namespace jsonschema {
             return identifier_;
         }
 
-        int compare(const uri_wrapper& other) const
+        int compare(const schema_uri& other) const
         {
             int result = uri_.compare(other.uri_);
             if (result != 0) 
@@ -109,13 +108,13 @@ namespace jsonschema {
             return result; 
         }
 
-        uri_wrapper append(const char_type* field) const
+        schema_uri append(const char_type* field) const
         {
             return append(jsoncons::string_view{field});
         }
 
         template <typename StringViewLike>
-        typename std::enable_if<ext_traits::is_string_view_of<StringViewLike,char_type>::value,uri_wrapper>::type
+        typename std::enable_if<ext_traits::is_string_view_of<StringViewLike,char_type>::value,schema_uri>::type
         append(const StringViewLike& field) const
         {
             if (has_plain_name_fragment())
@@ -126,10 +125,10 @@ namespace jsonschema {
 
             jsoncons::uri new_uri(uri_, uri_fragment_part, pointer.to_string());
 
-            return uri_wrapper(std::move(new_uri));
+            return schema_uri(std::move(new_uri));
         }
 
-        uri_wrapper append(std::size_t index) const
+        schema_uri append(std::size_t index) const
         {
             if (has_plain_name_fragment())
                 return *this;
@@ -139,7 +138,7 @@ namespace jsonschema {
 
             jsoncons::uri new_uri(uri_, uri_fragment_part, pointer.to_string());
 
-            return uri_wrapper(std::move(new_uri));
+            return schema_uri(std::move(new_uri));
         }
 
         std::string string() const
@@ -148,32 +147,32 @@ namespace jsonschema {
             return s;
         }
 
-        friend bool operator==(const uri_wrapper& lhs, const uri_wrapper& rhs)
+        friend bool operator==(const schema_uri& lhs, const schema_uri& rhs)
         {
             return lhs.compare(rhs) == 0;
         }
 
-        friend bool operator!=(const uri_wrapper& lhs, const uri_wrapper& rhs)
+        friend bool operator!=(const schema_uri& lhs, const schema_uri& rhs)
         {
             return lhs.compare(rhs) != 0;
         }
 
-        friend bool operator<(const uri_wrapper& lhs, const uri_wrapper& rhs)
+        friend bool operator<(const schema_uri& lhs, const schema_uri& rhs)
         {
             return lhs.compare(rhs) < 0;
         }
 
-        friend bool operator<=(const uri_wrapper& lhs, const uri_wrapper& rhs)
+        friend bool operator<=(const schema_uri& lhs, const schema_uri& rhs)
         {
             return lhs.compare(rhs) <= 0;
         }
 
-        friend bool operator>(const uri_wrapper& lhs, const uri_wrapper& rhs)
+        friend bool operator>(const schema_uri& lhs, const schema_uri& rhs)
         {
             return lhs.compare(rhs) > 0;
         }
 
-        friend bool operator>=(const uri_wrapper& lhs, const uri_wrapper& rhs)
+        friend bool operator>=(const schema_uri& lhs, const schema_uri& rhs)
         {
             return lhs.compare(rhs) >= 0;
         }
@@ -183,4 +182,4 @@ namespace jsonschema {
 } // namespace jsonschema
 } // namespace jsoncons
 
-#endif // JSONCONS_EXT_JSONSCHEMA_COMMON_URI_WRAPPER_HPP
+#endif // JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_URI_HPP

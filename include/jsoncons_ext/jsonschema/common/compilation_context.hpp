@@ -14,7 +14,7 @@
 #include <jsoncons/config/jsoncons_config.hpp>
 #include <jsoncons/utility/uri.hpp>
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
-#include <jsoncons_ext/jsonschema/common/uri_wrapper.hpp>
+#include <jsoncons_ext/jsonschema/common/schema_uri.hpp>
 #include <jsoncons_ext/jsonschema/jsonschema_error.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
 
@@ -24,37 +24,37 @@ namespace jsonschema {
     template <typename Json>
     class compilation_context
     {
-        using anchor_uri_map_type = std::unordered_map<std::string,uri_wrapper>;
+        using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
 
-        uri_wrapper base_uri_;
-        std::vector<uri_wrapper> uris_;
+        schema_uri base_uri_;
+        std::vector<schema_uri> uris_;
         jsoncons::optional<uri> id_;
         std::unordered_map<std::string,std::string> custom_messages_;
         std::string custom_message_;
     public:
 
-        explicit compilation_context(const uri_wrapper& retrieval_uri,
+        explicit compilation_context(const schema_uri& retrieval_uri,
             const std::unordered_map<std::string,std::string>& custom_messages = std::unordered_map<std::string,std::string>{})
             : base_uri_(retrieval_uri), 
-              uris_(std::vector<uri_wrapper>{{retrieval_uri}}),
+              uris_(std::vector<schema_uri>{{retrieval_uri}}),
               custom_messages_{custom_messages}
         {
         }
 
-        explicit compilation_context(const std::vector<uri_wrapper>& uris,
+        explicit compilation_context(const std::vector<schema_uri>& uris,
             const std::unordered_map<std::string,std::string>& custom_messages = std::unordered_map<std::string,std::string>{})
             : uris_(uris),
               custom_messages_{custom_messages}
         {
             if (uris_.empty())
             {
-                uris_.push_back(uri_wrapper{"#"});
+                uris_.push_back(schema_uri{"#"});
             }
             base_uri_ = uris_.back();
         }
 
-        explicit compilation_context(const std::vector<uri_wrapper>& uris, const jsoncons::optional<uri>& id,
+        explicit compilation_context(const std::vector<schema_uri>& uris, const jsoncons::optional<uri>& id,
             const std::unordered_map<std::string,std::string>& custom_messages, const std::string& custom_message)
             : uris_(uris), 
               id_(id),
@@ -63,7 +63,7 @@ namespace jsonschema {
         {
             if (uris_.empty())
             {
-                uris_.push_back(uri_wrapper{"#"});
+                uris_.push_back(schema_uri{"#"});
             }
             base_uri_ = uris_.back();
         }
@@ -83,7 +83,7 @@ namespace jsonschema {
             return custom_messages_;
         }
 
-        const std::vector<uri_wrapper>& uris() const {return uris_;}
+        const std::vector<schema_uri>& uris() const {return uris_;}
         
         const jsoncons::optional<uri>& id() const
         {
