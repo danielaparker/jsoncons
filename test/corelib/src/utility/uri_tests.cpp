@@ -373,6 +373,49 @@ TEST_CASE("uri part encode illegal characters tests")
     }
 }
 
+TEST_CASE("uri part encode control character tests")
+{
+    SECTION("control character in last two positions of path")
+    {
+        std::string part = std::string("/x\x02") + "f";
+
+        std::string encoded;
+        jsoncons::uri::encode_path(part, encoded);
+        CHECK("/x%02f" == encoded);
+    }
+
+    SECTION("control character at end of userinfo")
+    {
+        std::string part = std::string("u\x04") + "0";
+
+        std::string encoded;
+        jsoncons::uri::encode_userinfo(part, encoded);
+        CHECK("u%040" == encoded);
+    }
+
+    SECTION("control character at end of fragment")
+    {
+        std::string part = std::string("a\x0a");
+
+        std::string encoded;
+        jsoncons::uri::encode_illegal_characters(part, encoded);
+        CHECK("a%0A" == encoded);
+    }
+
+    SECTION("path round trips through the uri constructor")
+    {
+        std::string path = std::string("/x\x02") + "f";
+
+        jsoncons::uri uri{"http", "", "example.com", "", path, "", ""};
+        CHECK("/x%02f" == uri.encoded_path());
+        CHECK(path == uri.path());
+
+        std::error_code ec;
+        jsoncons::uri::parse(uri.string(), ec);
+        CHECK_FALSE(ec);
+    }
+}
+
 TEST_CASE("uri constructors")
 {
     SECTION("test 1")
