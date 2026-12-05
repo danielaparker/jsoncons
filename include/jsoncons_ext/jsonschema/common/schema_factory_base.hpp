@@ -103,13 +103,13 @@ namespace jsonschema {
         void build_schema() 
         {
             anchor_uri_map_type anchor_dict;
-            root_ = make_schema_validator(compilation_context<Json>(schema_uri(options_.default_base_uri())), *root_schema_, {}, anchor_dict);
+            root_ = make_schema(compilation_context<Json>(schema_uri(options_.default_base_uri())), *root_schema_, {}, anchor_dict);
         }
 
         void build_schema(const std::string& retrieval_uri) 
         {
             anchor_uri_map_type anchor_dict;
-            root_ = make_schema_validator(compilation_context<Json>(schema_uri(retrieval_uri)), *root_schema_, {}, anchor_dict);
+            root_ = make_schema(compilation_context<Json>(schema_uri(retrieval_uri)), *root_schema_, {}, anchor_dict);
         }
 
         const evaluation_options& options() const
@@ -120,26 +120,26 @@ namespace jsonschema {
         schema_ptr_type make_boolean_schema(const compilation_context<Json>& context, const Json& sch)
         {
             uri schema_location = context.get_base_uri();
-            schema_ptr_type schema_validator_ptr = jsoncons::make_unique<boolean_schema<Json>>( 
+            schema_ptr_type schema_ptr = jsoncons::make_unique<boolean_schema<Json>>( 
                 schema_location, sch.template as<bool>());
 
-            return schema_validator_ptr;
+            return schema_ptr;
         }
         
         std::unique_ptr<document_schema<Json>> get_document_schema()
         {                        
-            //std::cout << "schema_store:\n";
-            //for (auto& member : *schema_store_ptr_)
-            //{
-            //    std::cout << "    " << member.first.string() << "\n";
-            //}
+            std::cout << "schema_store:\n";
+            for (auto& member : *schema_store_ptr_)
+            {
+                std::cout << "    " << member.first.string() << "\n";
+            }
 
             // load all external schemas that have not already been loaded           
             // new unresolved refs may be added to the end as earlier ones are resolved
             for (std::size_t i = 0; i < unresolved_refs_.size(); ++i)
             {
                 auto loc = unresolved_refs_[i].base_uri;
-                //std::cout << "unresolved: " << loc.string() << "\n";
+                std::cout << "unresolved: " << loc.string() << "\n";
                 if (schema_store_ptr_->find(loc) == schema_store_ptr_->end()) // registry for this file is empty
                 {
                     bool found = false;
@@ -150,7 +150,7 @@ namespace jsonschema {
                         if (external_sch.is_object() || external_sch.is_bool())
                         {
                             anchor_uri_map_type anchor_dict2;
-                            this->save_schema(make_cross_draft_schema_validator(compilation_context<Json>(schema_uri(loc.base())), 
+                            this->save_schema(make_cross_draft_schema(compilation_context<Json>(schema_uri(loc.base())), 
                                 external_sch, {}, anchor_dict2));
                             found = true;
                         }
@@ -192,9 +192,9 @@ namespace jsonschema {
             }
         }
 
-        void insert_schema(const schema_uri& identifier, compiled_schema<Json>* s)
+        void insert_schema(const schema_uri& target, compiled_schema<Json>* s)
         {
-            this->schema_store_ptr_->emplace(identifier.uri(), s);
+            this->schema_store_ptr_->emplace(target.uri(), s);
         }
 
         void insert_unknown_keyword(const schema_uri& uri, 
@@ -212,7 +212,7 @@ namespace jsonschema {
                 if (unresolved_refs != this->unresolved_refs_.end())
                 {
                     anchor_uri_map_type anchor_dict2;
-                    this->save_schema(make_cross_draft_schema_validator(compilation_context<Json>(new_uri), value, {}, anchor_dict2));
+                    this->save_schema(make_cross_draft_schema(compilation_context<Json>(new_uri), value, {}, anchor_dict2));
                 }
                 else // no, nothing ref'd it, keep for later
                 {
@@ -231,50 +231,52 @@ namespace jsonschema {
             }
         }
 
-        std::unique_ptr<ref_validator<Json>> get_or_create_reference(const Json& schema, const schema_uri& identifier)
+        std::unique_ptr<ref_validator<Json>> get_or_create_reference(const Json& schema, const schema_uri& target)
         {
             // a schema already exists
-            auto it = this->schema_store_ptr_->find(identifier.uri());
+            auto it = this->schema_store_ptr_->find(target.uri());
             if (it != this->schema_store_ptr_->end())
             {
-                return jsoncons::make_unique<ref_validator_type>(schema, identifier.uri(), (*it).second);
+                return jsoncons::make_unique<ref_validator_type>(schema, target.uri(), (*it).second);
             }
 
             // referencing an unknown keyword, turn it into schema
             //
             // an unknown keyword can only be referenced by a JSONPointer,
-            // not by a plain name identifier
-            if (identifier.has_fragment() && !identifier.has_plain_name_fragment()) 
+            // not by a plain name target
+            if (target.has_fragment() && !target.has_plain_name_fragment()) 
             {
-                //std::string fragment = std::string(identifier.fragment());
+                //std::string fragment = std::string(target.fragment());
 
-                auto it2 = this->unknown_keywords_.find(identifier.uri());
+                auto it2 = this->unknown_keywords_.find(target.uri());
                 if (it2 != this->unknown_keywords_.end())
                 {
                     auto& subsch = it2->second;
                     anchor_uri_map_type anchor_dict2;
-                    auto s = make_cross_draft_schema_validator(compilation_context<Json>(identifier), subsch, {}, anchor_dict2);
+                    auto s = make_cross_draft_schema(compilation_context<Json>(target), subsch, {}, anchor_dict2);
                     this->unknown_keywords_.erase(it2);
-                    auto orig = jsoncons::make_unique<ref_validator_type>(schema, identifier.uri(), s.get());
+                    auto orig = jsoncons::make_unique<ref_validator_type>(schema, target.uri(), s.get());
                     this->save_schema(std::move(s));
                     return orig;
                 }
             }
 
             // get or create a ref_validator
-            auto orig = jsoncons::make_unique<ref_validator_type>(schema, identifier.uri());
+            auto orig = jsoncons::make_unique<ref_validator_type>(schema, target.uri());
+            std::cout << "fragment: " << target.fragment() << "\n";
 
-            this->unresolved_refs_.push_back(schema_location_type{orig.get(), identifier.uri()});
+            std::cout << "schema_factor_base new unresolved ref " << target.uri().string() << "\n";
+            this->unresolved_refs_.push_back(schema_location_type{orig.get(), target.uri()});
             return orig;
         }
 
         virtual compilation_context<Json> make_compilation_context(const compilation_context<Json>& parent,
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys) const = 0;
 
-        virtual schema_ptr_type make_schema_validator(const compilation_context<Json>& context, 
+        virtual schema_ptr_type make_schema(const compilation_context<Json>& context, 
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys, anchor_uri_map_type& anchor_dict) = 0;
 
-        schema_ptr_type make_cross_draft_schema_validator(const compilation_context<Json>& context, 
+        schema_ptr_type make_cross_draft_schema(const compilation_context<Json>& context, 
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys, anchor_uri_map_type& anchor_dict)
         {
             schema_ptr_type schema_val = schema_ptr_type{};
@@ -287,7 +289,7 @@ namespace jsonschema {
                     {
                         if ((*it).value().as_string_view() == schema())
                         {
-                            return make_schema_validator(context, sch, keys, anchor_dict);
+                            return make_schema(context, sch, keys, anchor_dict);
                         }
                         else
                         {
@@ -298,13 +300,13 @@ namespace jsonschema {
                     }
                     else
                     {
-                        return make_schema_validator(context, sch, keys, anchor_dict);
+                        return make_schema(context, sch, keys, anchor_dict);
                     }
                     break;
                 }
                 case json_type::boolean:
                 {
-                    return make_schema_validator(context, sch, keys, anchor_dict);
+                    return make_schema(context, sch, keys, anchor_dict);
                 }
                 default:
                     JSONCONS_THROW(schema_error("Schema must be object or boolean"));

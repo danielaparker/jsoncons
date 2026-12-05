@@ -119,21 +119,21 @@ namespace draft4 {
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_required_validator(context, sch, parent);});
         }
 
-        schema_ptr_type make_schema_validator( 
+        schema_ptr_type make_schema( 
             const compilation_context<Json>& context, const Json& sch, jsoncons::span<const jsoncons::string_view> keys, 
             anchor_uri_map_type& anchor_dict) final
         {
             auto new_context = make_compilation_context(context, sch, keys);
-            //std::cout << "make_schema_validator " << context.get_base_uri().string() << ", " << new_context.get_base_uri().string() << "\n\n";
+            //std::cout << "make_schema " << context.get_base_uri().string() << ", " << new_context.get_base_uri().string() << "\n\n";
 
-            schema_ptr_type schema_validator_ptr;
+            schema_ptr_type schema_ptr;
 
             switch (sch.type())
             {
                 case json_type::boolean:
                 {
-                    schema_validator_ptr = this->make_boolean_schema(new_context, sch);
-                    compiled_schema<Json>* p = schema_validator_ptr.get();
+                    schema_ptr = this->make_boolean_schema(new_context, sch);
+                    compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
                         this->insert_schema(uri, p);
@@ -154,7 +154,7 @@ namespace draft4 {
                             for (const auto& def : it2->value().object_range())
                             {
                                 jsoncons::string_view sub_keys[] = { "definitions", def.key() };
-                                defs.emplace(def.key(), make_schema_validator(context, def.value(), sub_keys, anchor_dict));
+                                defs.emplace(def.key(), make_schema(context, def.value(), sub_keys, anchor_dict));
                             }
                         }
 
@@ -162,15 +162,15 @@ namespace draft4 {
                         uri relative((*it).value().template as<std::string>()); 
                         auto id = context.get_base_uri().resolve(relative);
                         validators.push_back(this->get_or_create_reference(sch, schema_uri{id}));
-                        schema_validator_ptr = jsoncons::make_unique<object_schema<Json>>(
+                        schema_ptr = jsoncons::make_unique<object_schema<Json>>(
                             new_context.get_base_uri(), context.id(),
                             std::move(validators), std::move(defs), std::move(default_value));
                     }
                     else
                     {
-                        schema_validator_ptr = make_object_schema_validator(new_context, sch, anchor_dict);
+                        schema_ptr = make_object_schema(new_context, sch, anchor_dict);
                     }
-                    compiled_schema<Json>* p = schema_validator_ptr.get();
+                    compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
                         this->insert_schema(uri, p);
@@ -189,10 +189,10 @@ namespace draft4 {
                     break;
             }
             
-            return schema_validator_ptr;
+            return schema_ptr;
         }
 
-        schema_ptr_type make_object_schema_validator(const compilation_context<Json>& context, 
+        schema_ptr_type make_object_schema(const compilation_context<Json>& context, 
             const Json& sch, anchor_uri_map_type& anchor_dict)
         {
             jsoncons::optional<jsoncons::uri> id = context.id();
@@ -206,7 +206,7 @@ namespace draft4 {
                 for (const auto& def : (*it).value().object_range())
                 {
                     jsoncons::string_view sub_keys[] = { "definitions", def.key() };
-                    defs.emplace(def.key(), make_schema_validator(context, def.value(), sub_keys, anchor_dict));
+                    defs.emplace(def.key(), make_schema(context, def.value(), sub_keys, anchor_dict));
                 }
             }
 

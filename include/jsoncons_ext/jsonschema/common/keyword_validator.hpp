@@ -3462,7 +3462,7 @@ namespace jsonschema {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
         using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_ptr_type schema_validator_;
+        schema_ptr_type schema_;
         std::unique_ptr<max_contains_keyword<Json>> max_contains_;
         std::unique_ptr<min_contains_keyword<Json>> min_contains_;
 
@@ -3472,7 +3472,7 @@ namespace jsonschema {
             std::unique_ptr<max_contains_keyword<Json>>&& max_contains,
             std::unique_ptr<min_contains_keyword<Json>>&& min_contains)
             : keyword_validator<Json>("contains", schema, std::move(schema_location), custom_message), 
-              schema_validator_(std::move(compiled_schema)),
+              schema_(std::move(compiled_schema)),
               max_contains_(std::move(max_contains)),
               min_contains_(std::move(min_contains))
         {
@@ -3491,7 +3491,7 @@ namespace jsonschema {
                 return walk_state::advance;
             }
 
-            if (!schema_validator_) 
+            if (!schema_) 
             {
                 return walk_state::advance;
             }
@@ -3509,7 +3509,7 @@ namespace jsonschema {
             for (const auto& item : instance.array_range()) 
             {
                 std::size_t errors = local_reporter.errors.size();
-                walk_state result = schema_validator_->validate(this_context, item, instance_location / index, local_result, local_reporter, patch);
+                walk_state result = schema_->validate(this_context, item, instance_location / index, local_result, local_reporter, patch);
                 if (result == walk_state::abort)
                 {
                     return result;
@@ -3584,7 +3584,7 @@ namespace jsonschema {
                 return walk_state::advance;
             }
 
-            if (!schema_validator_) 
+            if (!schema_) 
             {
                 return walk_state::advance;
             }
@@ -3599,7 +3599,7 @@ namespace jsonschema {
             
             for (std::size_t index = 0; index < instance.size(); ++index)
             {
-                result = schema_validator_->walk(this_context, instance.at(index), instance_location / index, reporter, patch);
+                result = schema_->walk(this_context, instance.at(index), instance_location / index, reporter, patch);
                 if (result == walk_state::abort)
                 {
                     return result;

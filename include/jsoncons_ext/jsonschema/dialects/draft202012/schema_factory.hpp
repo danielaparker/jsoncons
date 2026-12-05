@@ -199,20 +199,20 @@ namespace draft202012 {
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_dependent_required_validator(context, sch, parent);});
         }
 
-        schema_ptr_type make_schema_validator(const compilation_context<Json>& context, 
+        schema_ptr_type make_schema(const compilation_context<Json>& context, 
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys, anchor_uri_map_type& anchor_dict) final
         {
             auto new_context = make_compilation_context(context, sch, keys);
-            //std::cout << "this->make_cross_draft_schema_validator " << context.get_base_uri().string() << ", " << new_context.get_base_uri().string() << "\n\n";
+            //std::cout << "this->make_cross_draft_schema " << context.get_base_uri().string() << ", " << new_context.get_base_uri().string() << "\n\n";
 
-            schema_ptr_type schema_validator_ptr;
+            schema_ptr_type schema_ptr;
 
             switch (sch.type())
             {
                 case json_type::boolean:
                 {
-                    schema_validator_ptr = this->make_boolean_schema(new_context, sch);
-                    compiled_schema<Json>* p = schema_validator_ptr.get();
+                    schema_ptr = this->make_boolean_schema(new_context, sch);
+                    compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
                         this->insert_schema(uri, p);
@@ -221,8 +221,8 @@ namespace draft202012 {
                 }
                 case json_type::object:
                 {
-                    schema_validator_ptr = make_object_schema_validator(new_context, sch, anchor_dict);
-                    compiled_schema<Json>* p = schema_validator_ptr.get();
+                    schema_ptr = make_object_schema(new_context, sch, anchor_dict);
+                    compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
                         this->insert_schema(uri, p);
@@ -234,10 +234,10 @@ namespace draft202012 {
                     break;
             }
             
-            return schema_validator_ptr;
+            return schema_ptr;
         }
 
-        schema_ptr_type make_object_schema_validator(const compilation_context<Json>& context, 
+        schema_ptr_type make_object_schema(const compilation_context<Json>& context, 
             const Json& sch, anchor_uri_map_type& anchor_dict)
         {
             jsoncons::optional<jsoncons::uri> id = context.id();
@@ -266,7 +266,7 @@ namespace draft202012 {
                     for (const auto& def : (*it).value().object_range())
                     {
                         jsoncons::string_view sub_keys[] = { "definitions", def.key() };
-                        defs.emplace(def.key(), this->make_cross_draft_schema_validator(context, def.value(), sub_keys, local_anchor_dict));
+                        defs.emplace(def.key(), this->make_cross_draft_schema(context, def.value(), sub_keys, local_anchor_dict));
                     }
                 }
             }
@@ -276,7 +276,7 @@ namespace draft202012 {
                 for (const auto& def : (*it).value().object_range())
                 {
                     jsoncons::string_view sub_keys[] = { "$defs", def.key() };
-                    defs.emplace(def.key(), this->make_cross_draft_schema_validator(context, def.value(), sub_keys, local_anchor_dict));
+                    defs.emplace(def.key(), this->make_cross_draft_schema(context, def.value(), sub_keys, local_anchor_dict));
                 }
             }
 
@@ -298,10 +298,14 @@ namespace draft202012 {
             if (it != sch.object_range().end()) // this schema has a reference
             {
                 std::string value = (*it).value().template as<std::string>();
+                schema_uri rel2{value};
+                std::cout << "fragment: " << rel2.fragment() << "\n";
+
                 uri relative(value); 
                 auto ref = context.get_base_uri().resolve(relative)                   ;
                 auto orig = jsoncons::make_unique<dynamic_ref_type>(sch, ref.base(), 
                     context.get_custom_message("$dynamicRef"), schema_uri{ref});
+                std::cout << "292912 schema_factory new unresolved_rev " << ref.string() << "\n";
                 this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
                 validators.push_back(std::move(orig));
             }
@@ -328,21 +332,21 @@ namespace draft202012 {
                 if (it != sch.object_range().end()) 
                 {
                     jsoncons::string_view sub_keys[] = { "if" };
-                    if_validator = this->make_cross_draft_schema_validator(context, (*it).value(), sub_keys, local_anchor_dict);
+                    if_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict);
                 }
 
                 it = sch.find("then");
                 if (it != sch.object_range().end()) 
                 {
                     jsoncons::string_view sub_keys[] = { "then" };
-                    then_validator = this->make_cross_draft_schema_validator(context, (*it).value(), sub_keys, local_anchor_dict);
+                    then_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict);
                 }
 
                 it = sch.find("else");
                 if (it != sch.object_range().end()) 
                 {
                     jsoncons::string_view sub_keys[] = { "else" };
-                    else_validator = this->make_cross_draft_schema_validator(context, (*it).value(), sub_keys, local_anchor_dict);
+                    else_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict);
                 }
                 if (if_validator || then_validator || else_validator)
                 {
