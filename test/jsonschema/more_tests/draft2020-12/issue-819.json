@@ -1,0 +1,13 @@
+[
+    {
+        "description": "a $ref to a name that contains '%'",
+        "schema": {"$defs": {"a%20b": {"type": "integer"}}, "properties": {"p": {"$ref": "#/$defs/a%2520b"}}},
+        "tests": [
+            {
+                "description": "a $ref to a name that contains '%'",
+                "data": {"p": "s"},
+                "valid": false
+            }
+        ]
+    }
+]

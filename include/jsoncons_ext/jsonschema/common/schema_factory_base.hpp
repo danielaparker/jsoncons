@@ -128,18 +128,18 @@ namespace jsonschema {
         
         std::unique_ptr<document_schema<Json>> get_document_schema()
         {                        
-            std::cout << "schema_store:\n";
-            for (auto& member : *schema_store_ptr_)
-            {
-                std::cout << "    " << member.first.string() << "\n";
-            }
+            //std::cout << "schema_store:\n";
+            //for (auto& member : *schema_store_ptr_)
+            //{
+            //    std::cout << "    " << member.first.string() << "\n";
+            //}
 
             // load all external schemas that have not already been loaded           
             // new unresolved refs may be added to the end as earlier ones are resolved
             for (std::size_t i = 0; i < unresolved_refs_.size(); ++i)
             {
                 auto loc = unresolved_refs_[i].base_uri;
-                std::cout << "unresolved: " << loc.string() << "\n";
+                //std::cout << "unresolved: " << loc.string() << "\n";
                 if (schema_store_ptr_->find(loc) == schema_store_ptr_->end()) // registry for this file is empty
                 {
                     bool found = false;
@@ -204,7 +204,7 @@ namespace jsonschema {
             auto new_u = uri.append(key);
             schema_uri new_uri(new_u);
 
-            if (new_uri.has_fragment() && !new_uri.has_plain_name_fragment()) 
+            if (new_uri.has_fragment() && !new_uri.has_plain_name()) 
             {
                 // is there a reference looking for this unknown-keyword, which is thus no longer a unknown keyword but a schema
                 auto unresolved_refs = std::find_if(this->unresolved_refs_.begin(), this->unresolved_refs_.end(),
@@ -244,7 +244,7 @@ namespace jsonschema {
             //
             // an unknown keyword can only be referenced by a JSONPointer,
             // not by a plain name target
-            if (target.has_fragment() && !target.has_plain_name_fragment()) 
+            if (target.has_fragment() && !target.has_plain_name()) 
             {
                 //std::string fragment = std::string(target.fragment());
 
@@ -263,10 +263,13 @@ namespace jsonschema {
 
             // get or create a ref_validator
             auto orig = jsoncons::make_unique<ref_validator_type>(schema, target.uri());
-            std::cout << "fragment: " << target.fragment() << "\n";
+            //std::cout << "fragment: " << target.fragment() << "\n";
+            //std::cout << "schema_factor_base new unresolved ref " << target.uri().string() << "\n";
 
-            std::cout << "schema_factor_base new unresolved ref " << target.uri().string() << "\n";
-            this->unresolved_refs_.push_back(schema_location_type{orig.get(), target.uri()});
+            uri uri2{target.uri().base(), uri_fragment_part, target.fragment()};
+            //std::cout << "uri2 " << uri2.string() << "\n";
+            this->unresolved_refs_.push_back(schema_location_type{orig.get(), uri2});
+
             return orig;
         }
 

@@ -353,7 +353,7 @@ namespace jsonschema {
 
             JSONCONS_ASSERT(schema_ptr != nullptr);
 
-            if (value_.has_plain_name_fragment() && schema_ptr->dynamic_anchor())
+            if (value_.has_plain_name() && schema_ptr->dynamic_anchor())
             {
                 while (rit != rend)
                 {
@@ -388,7 +388,7 @@ namespace jsonschema {
 
             JSONCONS_ASSERT(schema_ptr != nullptr);
 
-            if (value_.has_plain_name_fragment() && schema_ptr->dynamic_anchor())
+            if (value_.has_plain_name() && schema_ptr->dynamic_anchor())
             {
                 while (rit != rend)
                 {

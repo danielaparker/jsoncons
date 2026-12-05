@@ -38,23 +38,27 @@ class schema_uri
 
     jsoncons::uri uri_;
     std::string fragment_;
-    bool has_plain_name_fragment_{false};
+    bool has_plain_name_{false};
+    bool has_pointer_{false};
 public:
     schema_uri() = default;
 
     explicit schema_uri(string_view_type uri)
     {
         uri_ = jsoncons::uri(uri);
-        if (!uri_.encoded_fragment().empty())
+        if (uri_.has_fragment())
         {
             fragment_ = uri_.fragment();
             std::error_code ec;
             jsonpointer::json_pointer::parse(fragment_, ec);
-            has_plain_name_fragment_ = ec ? true : false;
-        }
-        else
-        {
-            has_plain_name_fragment_ = false;
+            if (ec)
+            {
+                has_plain_name_ = true;
+            }
+            else
+            {
+                has_pointer_ = true;
+            }
         }
     }
 
@@ -66,11 +70,11 @@ public:
             fragment_ = uri_.fragment();
             std::error_code ec;
             jsonpointer::json_pointer::parse(fragment_, ec);
-            has_plain_name_fragment_ = ec ? true : false;
+            has_plain_name_ = ec ? true : false;
         }
         else
         {
-            has_plain_name_fragment_ = false;
+            has_plain_name_ = false;
         }
     }
 
@@ -81,12 +85,17 @@ public:
 
     bool has_fragment() const
     {
-        return !uri_.encoded_fragment().empty();
+        return uri_.has_fragment();
     }
 
-    bool has_plain_name_fragment() const noexcept
+    bool has_plain_name() const noexcept
     {
-        return has_plain_name_fragment_;
+        return has_plain_name_;
+    }
+
+    bool has_pointer() const noexcept
+    {
+        return has_pointer_;
     }
 
     jsoncons::uri base() const
@@ -128,7 +137,7 @@ public:
     typename std::enable_if<ext_traits::is_string_view_of<StringViewLike,char_type>::value,schema_uri>::type
     append(const StringViewLike& field) const
     {
-        if (has_plain_name_fragment())
+        if (has_plain_name())
             return *this;
 
         jsoncons::jsonpointer::json_pointer pointer(std::string(uri_.encoded_fragment()));
@@ -141,7 +150,7 @@ public:
 
     schema_uri append(std::size_t index) const
     {
-        if (has_plain_name_fragment())
+        if (has_plain_name())
             return *this;
 
         jsoncons::jsonpointer::json_pointer pointer(std::string(uri_.encoded_fragment()));

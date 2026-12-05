@@ -465,7 +465,7 @@ namespace draft201909 {
             std::vector<schema_uri> new_uris;
             for (const auto& uri : parent.uris())
             {
-                if (!uri.has_plain_name_fragment())
+                if (!uri.has_plain_name())
                 {
                     new_uris.push_back(uri);
                 }

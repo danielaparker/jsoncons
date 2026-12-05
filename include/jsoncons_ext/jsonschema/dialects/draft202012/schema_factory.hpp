@@ -299,13 +299,13 @@ namespace draft202012 {
             {
                 std::string value = (*it).value().template as<std::string>();
                 schema_uri rel2{value};
-                std::cout << "fragment: " << rel2.fragment() << "\n";
+                //std::cout << "fragment: " << rel2.fragment() << "\n";
 
                 uri relative(value); 
                 auto ref = context.get_base_uri().resolve(relative)                   ;
                 auto orig = jsoncons::make_unique<dynamic_ref_type>(sch, ref.base(), 
                     context.get_custom_message("$dynamicRef"), schema_uri{ref});
-                std::cout << "292912 schema_factory new unresolved_rev " << ref.string() << "\n";
+                //std::cout << "292912 schema_factory new unresolved_rev " << ref.string() << "\n";
                 this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
                 validators.push_back(std::move(orig));
             }
@@ -484,7 +484,7 @@ namespace draft202012 {
             std::vector<schema_uri> new_uris;
             for (const auto& uri : parent.uris())
             {
-                if (!uri.has_plain_name_fragment())
+                if (!uri.has_plain_name())
                 {
                     new_uris.push_back(uri);
                 }

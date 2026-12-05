@@ -13,15 +13,15 @@
 
 #include <catch/catch.hpp>
 
-using jsoncons::jsonschema::range;
+using jsoncons::jsonschema::index_range;
 using jsoncons::jsonschema::range_collection;
 
 TEST_CASE("jsonschema range collection tests")
 {
     range_collection ranges;
-    ranges.insert(range{0,5});
-    ranges.insert(range{10,15});
-    ranges.insert(range{7,8});
+    ranges.insert(index_range{0,5});
+    ranges.insert(index_range{10,15});
+    ranges.insert(index_range{7,8});
 
     SECTION("test 1")
     {

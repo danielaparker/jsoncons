@@ -123,6 +123,7 @@ TEST_CASE("jsonschema draft2020-12 tests")
                 compatibility_mode(true));
         jsonschema_tests("./jsonschema/more_tests/draft2020-12/anchor.json");
         jsonschema_tests("./jsonschema/more_tests/draft2020-12/issue-814.json");
+        jsonschema_tests("./jsonschema/more_tests/draft2020-12/issue-819.json");
     }
     SECTION("tests")
     {

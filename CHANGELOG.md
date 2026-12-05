@@ -71,15 +71,17 @@ master
 
   - Git PR #828: jsonschema: stop truncating instance strings at an embedded NUL
 
-  - Git Issue #814: JSON Schema 2020-12: unevaluatedProperties counts properties evaluated inside not
+  - Git Issue #814: Fixed JSON Schema 2020-12: unevaluatedProperties counts properties evaluated inside not
 
-  - Git Issue #815: JSON Schema 2020-12: unevaluatedItems counts items matched by a contains nested in an item
+  - Git Issue #815: Fixed JSON Schema 2020-12: unevaluatedItems counts items matched by a contains nested in an item
 
-  - Git Issue #816: JSON Schema 2020-12: dependentSchemas errors carry the dependency's name in the instance location
+  - Git Issue #816: Ficed JSON Schema 2020-12: dependentSchemas errors carry the dependency's name in the instance location
 
   - Git Issue #817: Fixed JSON Schema 2020-12: errors from an unevaluatedProperties subschema are reported at the object, not at the property
 
   - Git Issue #818: Fixed JSON Schema 2020-12: an $anchor that starts with an underscore is refused
+
+  - Git Issue #819: Fixed JSON Schema: a $ref to a name that contains '%' cannot be resolved
 
   - Git Issue #821: Fixed Android: decstr_to_double leaks a locale_t for every parsed decimal (newlocale without freelocale)
 
