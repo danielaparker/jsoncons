@@ -30,7 +30,7 @@
 
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
 #include <jsoncons_ext/jsonschema/common/format_validators.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_uri.hpp>
+#include <jsoncons_ext/jsonschema/common/schema_location.hpp>
 #include <jsoncons_ext/jsonschema/common/validator.hpp>
 
 #if defined(JSONCONS_HAS_STD_REGEX)
@@ -42,14 +42,6 @@ namespace jsonschema {
     
     template <typename Json>
     class schema_validator;
-
-    template <typename Json>
-    class ref
-    {
-    public:
-        virtual ~ref() = default;
-        virtual void set_referred_schema(const schema_validator<Json>* target) = 0;
-    };
 
     template <typename Json>
     class keyword_base : public validation_message_factory, public schema_property<Json>
@@ -148,7 +140,7 @@ namespace jsonschema {
     };
 
     template <typename Json>
-    class ref_validator : public keyword_validator<Json>, public virtual ref<Json>
+    class ref_validator : public keyword_validator<Json>, public virtual schema_ref<Json>
     {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
         using schema_validator_ptr_type = std::unique_ptr<schema_validator<Json>>;
@@ -220,7 +212,7 @@ namespace jsonschema {
     };
     
     template <typename Json>
-    class recursive_ref_validator : public keyword_validator<Json>, public virtual ref<Json>
+    class recursive_ref_validator : public keyword_validator<Json>, public virtual schema_ref<Json>
     {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
         using schema_validator_ptr_type = std::unique_ptr<schema_validator<Json>>;
@@ -314,7 +306,7 @@ namespace jsonschema {
     };
 
     template <typename Json>
-    class dynamic_ref_validator : public keyword_validator<Json>, public virtual ref<Json>
+    class dynamic_ref_validator : public keyword_validator<Json>, public virtual schema_ref<Json>
     {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
         using schema_validator_ptr_type = std::unique_ptr<schema_validator<Json>>;

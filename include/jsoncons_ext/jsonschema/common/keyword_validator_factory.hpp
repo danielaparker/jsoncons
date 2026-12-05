@@ -39,7 +39,7 @@ namespace jsonschema {
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
         using ref_validator_type = ref_validator<Json>;
-        using ref_type = ref<Json>;
+        using ref_type = schema_ref<Json>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
     private:

@@ -38,7 +38,7 @@ namespace jsonschema {
             const std::unordered_map<std::string,bool>&)>;
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
         using ref_validator_type = ref_validator<Json>;
-        using ref_type = ref<Json>;
+        using ref_type = schema_ref<Json>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
     private:
@@ -206,7 +206,7 @@ namespace jsonschema {
             {
                 // is there a reference looking for this unknown-keyword, which is thus no longer a unknown keyword but a schema
                 auto unresolved_refs = std::find_if(this->unresolved_refs_.begin(), this->unresolved_refs_.end(),
-                    [new_uri](const std::pair<jsoncons::uri,ref<Json>*>& pr) {return pr.first == new_uri.uri();});
+                    [new_uri](const std::pair<jsoncons::uri,schema_ref<Json>*>& pr) {return pr.first == new_uri.uri();});
                 if (unresolved_refs != this->unresolved_refs_.end())
                 {
                     anchor_uri_map_type anchor_dict2;
