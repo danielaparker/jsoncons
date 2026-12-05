@@ -20,7 +20,7 @@
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
 #include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
 #include <jsoncons_ext/jsonschema/evaluation_options.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
+#include <jsoncons_ext/jsonschema/common/schema_factory_base.hpp>
 
 namespace jsoncons {
 namespace jsonschema {
@@ -39,14 +39,14 @@ namespace jsonschema {
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using ref_validator_type = ref_validator<Json>;
-        using ref_type = schema_ref<Json>;
+        using schema_ref_type = schema_ref<Json>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
     private:
-        schema_validator_factory_base<Json>* factory_;
+        schema_factory_base<Json>* factory_;
     public:
 
-        keyword_validator_factory(schema_validator_factory_base<Json>* factory)
+        keyword_validator_factory(schema_factory_base<Json>* factory)
             : factory_(factory)
         {
             JSONCONS_ASSERT(factory_ != nullptr);

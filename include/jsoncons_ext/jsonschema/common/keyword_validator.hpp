@@ -306,7 +306,7 @@ namespace jsonschema {
     };
 
     template <typename Json>
-    class dynamic_ref_validator : public keyword_validator<Json>, public virtual schema_ref<Json>
+    class dynamic_ref : public keyword_validator<Json>, public virtual schema_ref<Json>
     {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
         using schema_ptr_type = std::unique_ptr<compiled_schema<Json>>;
@@ -315,10 +315,10 @@ namespace jsonschema {
         const compiled_schema<Json>* tentative_target_{nullptr};
 
     public:
-        dynamic_ref_validator(const Json& schema, const uri& schema_location, const std::string& custom_message, const schema_uri& value) 
+        dynamic_ref(const Json& schema, const uri& schema_location, const std::string& custom_message, const schema_uri& value) 
             : keyword_validator<Json>("$dynamicRef", schema, schema_location, custom_message), value_(value)
         {
-            //std::cout << "dynamic_ref_validator path: " << schema_location.string() << ", value: " << value.string() << "\n";
+            //std::cout << "dynamic_ref path: " << schema_location.string() << ", value: " << value.string() << "\n";
         }
 
         void set_referred_schema(const compiled_schema<Json>* target) final { tentative_target_ = target; }
@@ -336,7 +336,7 @@ namespace jsonschema {
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
-            //std::cout << "dynamic_ref_validator [" << context.eval_path().string() << "," << this->schema_location().string() << "]";
+            //std::cout << "dynamic_ref [" << context.eval_path().string() << "," << this->schema_location().string() << "]";
             //std::cout << "results:\n";
             //for (const auto& s : results)
             //{
@@ -347,7 +347,7 @@ namespace jsonschema {
             auto rit = context.dynamic_scope().rbegin();
             auto rend = context.dynamic_scope().rend();
 
-            //std::cout << "dynamic_ref_validator::do_validate " << this->value().string() << "\n";
+            //std::cout << "dynamic_ref::do_validate " << this->value().string() << "\n";
 
             const compiled_schema<Json> *schema_ptr = tentative_target_;
 
@@ -372,7 +372,7 @@ namespace jsonschema {
             
             //assert(schema_ptr != tentative_target_);
 
-            //std::cout << "dynamic_ref_validator.do_validate " << "keywordLocation: << " << this->schema_location().string() << ", instanceLocation:" << instance_location.string() << "\n";
+            //std::cout << "dynamic_ref.do_validate " << "keywordLocation: << " << this->schema_location().string() << ", instanceLocation:" << instance_location.string() << "\n";
 
             eval_context<Json> this_context(context, this->keyword());
             return schema_ptr->validate(this_context, instance, instance_location, results, reporter, patch);

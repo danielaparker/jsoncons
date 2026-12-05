@@ -7,6 +7,6 @@
 #ifndef JSONCONS_EXT_JSONSCHEMA_JSONSCHEMA_HPP
 #define JSONCONS_EXT_JSONSCHEMA_JSONSCHEMA_HPP
 
-#include <jsoncons_ext/jsonschema/json_schema_factory.hpp>
+#include <jsoncons_ext/jsonschema/schema_factory.hpp>
 
 #endif // JSONCONS_EXT_JSONSCHEMA_JSONSCHEMA_HPP

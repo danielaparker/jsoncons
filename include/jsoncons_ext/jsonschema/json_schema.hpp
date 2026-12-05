@@ -201,12 +201,12 @@ class json_schema
         "json_schema requires a polymorphic or always-equal allocator");
 
     using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
-    using document_schema_validator_type = std::unique_ptr<document_schema<Json>>;
+    using document_schema_type = std::unique_ptr<document_schema<Json>>;
 
-    document_schema_validator_type root_;
+    document_schema_type root_;
     
 public:
-    json_schema(document_schema_validator_type&& root)
+    json_schema(document_schema_type&& root)
         : root_(std::move(root))
     {
         if (root_ == nullptr)

@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_JSONSCHEMA_DIALECTS_DRAFT6_SCHEMA_VALIDATOR_FACTORY_HPP
-#define JSONCONS_EXT_JSONSCHEMA_DIALECTS_DRAFT6_SCHEMA_VALIDATOR_FACTORY_HPP
+#ifndef JSONCONS_EXT_JSONSCHEMA_DIALECTS_DRAFT7_SCHEMA_FACTORY_HPP
+#define JSONCONS_EXT_JSONSCHEMA_DIALECTS_DRAFT7_SCHEMA_FACTORY_HPP
 
 #include <cassert>
 #include <set>
@@ -18,10 +18,10 @@
 
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
+#include <jsoncons_ext/jsonschema/common/schema_factory_base.hpp>
 #include <jsoncons_ext/jsonschema/common/keyword_validator_factory.hpp>
 #include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
-#include <jsoncons_ext/jsonschema/dialects/draft6/metaschema.hpp>
+#include <jsoncons_ext/jsonschema/dialects/draft7/metaschema.hpp>
 #include <jsoncons_ext/jsonschema/json_schema.hpp>
 
 #if defined(JSONCONS_HAS_STD_REGEX)
@@ -30,15 +30,15 @@
 
 namespace jsoncons {
 namespace jsonschema {
-namespace draft6 {
+namespace draft7 {
 
     template <typename Json>
-    class schema_validator_factory : public schema_validator_factory_base<Json> 
+    class schema_factory : public schema_factory_base<Json> 
     {
     public:
         using schema_readers_type = schema_readers<Json>;
-        using schema_store_type = typename schema_validator_factory_base<Json>::schema_store_type;
-        using validator_factory_factory_type = typename schema_validator_factory_base<Json>::validator_factory_factory_type;
+        using schema_store_type = typename schema_factory_base<Json>::schema_store_type;
+        using validator_factory_factory_type = typename schema_factory_base<Json>::validator_factory_factory_type;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
@@ -51,27 +51,31 @@ namespace draft6 {
         keyword_validator_factory<Json> factory_;
 
     public:
-        schema_validator_factory(std::unique_ptr<Json>&& root_schema,
+        schema_factory(std::unique_ptr<Json>&& root_schema,
             const validator_factory_factory_type& factory_factory, 
             const evaluation_options& options, schema_store_type* schema_store_ptr,
             const std::vector<resolve_uri_type<Json>>& resolve_funcs) 
-            : schema_validator_factory_base<Json>(schema_version::draft6(), std::move(root_schema), factory_factory, options, schema_store_ptr, resolve_funcs),
+            : schema_factory_base<Json>(schema_version::draft7(), 
+                  std::move(root_schema), factory_factory, options, schema_store_ptr, resolve_funcs),
               factory_(this)
         {
             init();
         }
 
-        schema_validator_factory(const schema_validator_factory&) = delete;
-        schema_validator_factory& operator=(const schema_validator_factory&) = delete;
-        schema_validator_factory(schema_validator_factory&&) = default;
-        schema_validator_factory& operator=(schema_validator_factory&&) = default;
+        schema_factory(const schema_factory&) = delete;
+        schema_factory& operator=(const schema_factory&) = delete;
+        schema_factory(schema_factory&&) = default;
+        schema_factory& operator=(schema_factory&&) = default;
 
         void init()
         {
             keyword_factory_map_.emplace("type", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_type_validator(context, sch, parent);});
             keyword_factory_map_.emplace("contentEncoding", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_content_encoding_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&)
+            {
+                return factory_.make_content_encoding_validator(context, sch, parent);}
+            );
             keyword_factory_map_.emplace("contentMediaType", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_content_media_type_validator(context, sch, parent);});
             if (this->options().require_format_validation())
@@ -132,10 +136,9 @@ namespace draft6 {
 
         schema_ptr_type make_schema_validator( 
             const compilation_context<Json>& context, const Json& sch, jsoncons::span<const jsoncons::string_view> keys, 
-            anchor_uri_map_type& anchor_dict) final
+            anchor_uri_map_type& anchor_dict) override
         {
             auto new_context = make_compilation_context(context, sch, keys);
-            //std::cout << "make_schema_validator " << context.get_base_uri().string() << ", " << new_context.get_base_uri().string() << "\n\n";
 
             schema_ptr_type schema_validator_ptr;
 
@@ -171,7 +174,7 @@ namespace draft6 {
 
                         jsoncons::optional<Json> default_value;
                         uri relative((*it).value().template as<std::string>()); 
-                        auto id = context.get_base_uri().resolve(relative)                   ;
+                        auto id = context.get_base_uri().resolve(relative);
                         validators.push_back(this->get_or_create_reference(sch, schema_uri{id}));
                         schema_validator_ptr = jsoncons::make_unique<object_schema<Json>>(
                             new_context.get_base_uri(), context.id(),
@@ -229,7 +232,7 @@ namespace draft6 {
 
             for (const auto& key_value : sch.object_range())
             {
-                auto factory_it = keyword_factory_map_.find(key_value.key().c_str());
+                auto factory_it = keyword_factory_map_.find(std::string(key_value.key()));
                 if (factory_it != keyword_factory_map_.end())
                 {
                     auto validator = (*factory_it).second(context, key_value.value(), sch, anchor_dict);
@@ -238,6 +241,37 @@ namespace draft6 {
                         validators.emplace_back(std::move(validator));
                     }
                 }
+            }
+
+            schema_ptr_type if_validator;
+            schema_ptr_type then_validator;
+            schema_ptr_type else_validator;
+
+            it = sch.find("if");
+            if (it != sch.object_range().end()) 
+            {
+                jsoncons::string_view sub_keys[] = { "if" };
+                if_validator = make_schema_validator(context, (*it).value(), sub_keys, anchor_dict);
+            }
+
+            it = sch.find("then");
+            if (it != sch.object_range().end()) 
+            {
+                jsoncons::string_view sub_keys[] = { "then" };
+                then_validator = make_schema_validator(context, (*it).value(), sub_keys, anchor_dict);
+            }
+
+            it = sch.find("else");
+            if (it != sch.object_range().end()) 
+            {
+                jsoncons::string_view sub_keys[] = { "else" };
+                else_validator = make_schema_validator(context, (*it).value(), sub_keys, anchor_dict);
+            }
+            if (if_validator || then_validator || else_validator)
+            {
+                validators.emplace_back(jsoncons::make_unique<conditional_validator<Json>>(
+                    sch, context.get_base_uri(), context.get_custom_message("conditional"),
+                    std::move(if_validator), std::move(then_validator), std::move(else_validator)));
             }
             
             std::unique_ptr<properties_validator<Json>> properties;
@@ -290,15 +324,14 @@ namespace draft6 {
                     validators.emplace_back(factory_.make_items_validator("items", context, (*it).value(), sch, anchor_dict));
                 }
             }
-            return jsoncons::make_unique<object_schema<Json>>(context.get_base_uri(), 
-                std::move(id),
+            return jsoncons::make_unique<object_schema<Json>>(context.get_base_uri(), std::move(id),
                 std::move(validators), std::move(defs), std::move(default_value));
         }
        
     private:
 
         compilation_context<Json> make_compilation_context(const compilation_context<Json>& parent, 
-            const Json& sch, jsoncons::span<const jsoncons::string_view> keys) const final
+            const Json& sch, jsoncons::span<const jsoncons::string_view> keys) const override
         {
             // Exclude uri's that are not plain name identifiers
             std::vector<schema_uri> new_uris;
@@ -324,8 +357,8 @@ namespace draft6 {
             std::string custom_message;
             if (sch.is_object())
             {
+                // If $id is found, this schema can be referenced by the id
                 schema_readers_type::read_id_6_7(parent, sch, id, new_uris);
-
                 if (this->options().enable_custom_error_message())
                 {
                     schema_readers_type::read_custom_error_message(sch, custom_messages, custom_message);
@@ -354,6 +387,9 @@ namespace draft6 {
                 "enum",                
                 "exclusiveMaximum",
                 "exclusiveMinimum",
+                "if",
+                "then",
+                "else",        
                 "items",               
                 "maximum",             
                 "maxItems",            
@@ -380,7 +416,7 @@ namespace draft6 {
         }
     };
 
-} // namespace draft6
+} // namespace draft7
 } // namespace jsonschema
 } // namespace jsoncons
 

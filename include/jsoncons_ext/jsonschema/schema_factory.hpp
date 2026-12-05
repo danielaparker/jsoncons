@@ -14,11 +14,11 @@
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/utility/string_utils.hpp>
 
-#include <jsoncons_ext/jsonschema/dialects/draft201909/schema_validator_factory.hpp>
-#include <jsoncons_ext/jsonschema/dialects/draft202012/schema_validator_factory.hpp>
-#include <jsoncons_ext/jsonschema/dialects/draft4/schema_validator_factory.hpp>
-#include <jsoncons_ext/jsonschema/dialects/draft6/schema_validator_factory.hpp>
-#include <jsoncons_ext/jsonschema/dialects/draft7/schema_validator_factory.hpp>
+#include <jsoncons_ext/jsonschema/dialects/draft201909/schema_factory.hpp>
+#include <jsoncons_ext/jsonschema/dialects/draft202012/schema_factory.hpp>
+#include <jsoncons_ext/jsonschema/dialects/draft4/schema_factory.hpp>
+#include <jsoncons_ext/jsonschema/dialects/draft6/schema_factory.hpp>
+#include <jsoncons_ext/jsonschema/dialects/draft7/schema_factory.hpp>
 
 namespace jsoncons {
 namespace jsonschema {
@@ -31,13 +31,13 @@ namespace jsonschema {
 
         validator_factory_factory() = default;
             
-        std::unique_ptr<schema_validator_factory_base<Json>> operator()(std::unique_ptr<Json>&& root_schema,
+        std::unique_ptr<schema_factory_base<Json>> operator()(std::unique_ptr<Json>&& root_schema,
             const evaluation_options& options, 
             schema_store_type* schema_store_ptr,
             const std::vector<resolve_uri_type<Json>>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary) const
         {
-            std::unique_ptr<schema_validator_factory_base<Json>> factory;
+            std::unique_ptr<schema_factory_base<Json>> factory;
 
             if (root_schema->is_object())
             {
@@ -68,7 +68,7 @@ namespace jsonschema {
             return factory;
         }
 
-        std::unique_ptr<schema_validator_factory_base<Json>> get_default_schema_factory(
+        std::unique_ptr<schema_factory_base<Json>> get_default_schema_factory(
             std::unique_ptr<Json>&& root_schema,
             const evaluation_options& options, 
             schema_store_type* schema_store_ptr,
@@ -77,31 +77,31 @@ namespace jsonschema {
         {
             if (options.default_version() == schema_version::draft202012())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft202012::schema_validator_factory<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft202012::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs, vocabulary);
             }
             else if (options.default_version() == schema_version::draft201909())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft201909::schema_validator_factory<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft201909::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs, vocabulary);
             }
             else if (options.default_version() == schema_version::draft7())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft7::schema_validator_factory<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft7::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
             else if (options.default_version() == schema_version::draft6())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft6::schema_validator_factory<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft6::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
             else if (options.default_version() == schema_version::draft4())
             {
-                return jsoncons::make_unique<jsoncons::jsonschema::draft4::schema_validator_factory<Json>>(std::move(root_schema),
+                return jsoncons::make_unique<jsoncons::jsonschema::draft4::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
@@ -111,41 +111,41 @@ namespace jsonschema {
             }
         }
         
-        std::unique_ptr<schema_validator_factory_base<Json>> get_factory(std::unique_ptr<Json>&& root_schema,
+        std::unique_ptr<schema_factory_base<Json>> get_factory(std::unique_ptr<Json>&& root_schema,
             const jsoncons::string_view& schema_id,
             const evaluation_options& options, schema_store_type* schema_store_ptr,
             const std::vector<resolve_uri_type<Json>>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary) const
         {
-            std::unique_ptr<schema_validator_factory_base<Json>> factory;
+            std::unique_ptr<schema_factory_base<Json>> factory;
 
             if (schema_id == schema_version::draft202012())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft202012::schema_validator_factory<Json>>(std::move(root_schema), 
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft202012::schema_factory<Json>>(std::move(root_schema), 
                     *this, 
                     options, schema_store_ptr, resolve_funcs, vocabulary);
             }
             else if (schema_id == schema_version::draft201909())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft201909::schema_validator_factory<Json>>(std::move(root_schema),
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft201909::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs, vocabulary);
             }
             else if (schema_id == schema_version::draft7())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft7::schema_validator_factory<Json>>(std::move(root_schema),
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft7::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
             else if (schema_id == schema_version::draft6())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft6::schema_validator_factory<Json>>(std::move(root_schema),
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft6::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
             else if (schema_id == schema_version::draft4())
             {
-                factory = jsoncons::make_unique<jsoncons::jsonschema::draft4::schema_validator_factory<Json>>(std::move(root_schema),
+                factory = jsoncons::make_unique<jsoncons::jsonschema::draft4::schema_factory<Json>>(std::move(root_schema),
                     *this, 
                     options, schema_store_ptr, resolve_funcs);
             }
@@ -156,12 +156,12 @@ namespace jsonschema {
             return factory;
         }
         
-        std::unique_ptr<schema_validator_factory_base<Json>> get_factory_from_meta_schema(std::unique_ptr<Json>&& root_schema,
+        std::unique_ptr<schema_factory_base<Json>> get_factory_from_meta_schema(std::unique_ptr<Json>&& root_schema,
             const jsoncons::string_view& schema_id,
             const evaluation_options& options, schema_store_type* schema_store_ptr,
             const std::vector<resolve_uri_type<Json>>& resolve_funcs) const
         {
-            std::unique_ptr<schema_validator_factory_base<Json>> factory;
+            std::unique_ptr<schema_factory_base<Json>> factory;
 
             bool found = false;
             jsoncons::uri uri{ std::string(schema_id) };
@@ -239,10 +239,10 @@ namespace jsonschema {
         
         std::unordered_map<std::string,bool> vocabulary{};
         std::vector<resolve_uri_type<Json>> resolve_funcs = {{meta_resolver<Json>, resolver}};
-        auto schema_validator_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
+        auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
-        schema_validator_factory_base->build_schema(retrieval_uri);
-        return json_schema<Json>(schema_validator_factory_base->get_schema_validator());
+        schema_factory_base->build_schema(retrieval_uri);
+        return json_schema<Json>(schema_factory_base->get_schema_validator());
     }
 
     template <typename Json>
@@ -258,10 +258,10 @@ namespace jsonschema {
 
         std::unordered_map<std::string,bool> vocabulary{};
         std::vector<resolve_uri_type<Json>> resolve_funcs = {{meta_resolver<Json>}};
-        auto schema_validator_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
+        auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
-        schema_validator_factory_base->build_schema(retrieval_uri);
-        return json_schema<Json>(schema_validator_factory_base->get_schema_validator());
+        schema_factory_base->build_schema(retrieval_uri);
+        return json_schema<Json>(schema_factory_base->get_schema_validator());
     }
 
     template <typename Json,typename SchemaResolver>
@@ -278,10 +278,10 @@ namespace jsonschema {
 
         std::unordered_map<std::string,bool> vocabulary{};
         std::vector<resolve_uri_type<Json>> resolve_funcs = {{meta_resolver<Json>, resolver}};
-        auto schema_validator_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
+        auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
-        schema_validator_factory_base->build_schema();
-        return json_schema<Json>(schema_validator_factory_base->get_schema_validator());
+        schema_factory_base->build_schema();
+        return json_schema<Json>(schema_factory_base->get_schema_validator());
     }
  
     template <typename Json>
@@ -297,10 +297,10 @@ namespace jsonschema {
 
         std::unordered_map<std::string,bool> vocabulary{};
         std::vector<resolve_uri_type<Json>> resolve_funcs = {{meta_resolver<Json>}};
-        auto schema_validator_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
+        auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
-        schema_validator_factory_base->build_schema();
-        return json_schema<Json>(schema_validator_factory_base->get_schema_validator());
+        schema_factory_base->build_schema();
+        return json_schema<Json>(schema_factory_base->get_schema_validator());
     }
 
 } // namespace jsonschema

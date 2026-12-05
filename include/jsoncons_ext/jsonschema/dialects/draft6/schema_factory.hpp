@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_JSONSCHEMA_DIALECTS_DRAFT4_SCHEMA_VALIDATOR_FACTORY_HPP
-#define JSONCONS_EXT_JSONSCHEMA_DIALECTS_DRAFT4_SCHEMA_VALIDATOR_FACTORY_HPP
+#ifndef JSONCONS_EXT_JSONSCHEMA_DIALECTS_DRAFT6_SCHEMA_FACTORY_HPP
+#define JSONCONS_EXT_JSONSCHEMA_DIALECTS_DRAFT6_SCHEMA_FACTORY_HPP
 
 #include <cassert>
 #include <set>
@@ -18,10 +18,10 @@
 
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
+#include <jsoncons_ext/jsonschema/common/schema_factory_base.hpp>
 #include <jsoncons_ext/jsonschema/common/keyword_validator_factory.hpp>
 #include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
-#include <jsoncons_ext/jsonschema/dialects/draft4/metaschema.hpp>
+#include <jsoncons_ext/jsonschema/dialects/draft6/metaschema.hpp>
 #include <jsoncons_ext/jsonschema/json_schema.hpp>
 
 #if defined(JSONCONS_HAS_STD_REGEX)
@@ -30,15 +30,15 @@
 
 namespace jsoncons {
 namespace jsonschema {
-namespace draft4 {
+namespace draft6 {
 
     template <typename Json>
-    class schema_validator_factory : public schema_validator_factory_base<Json> 
+    class schema_factory : public schema_factory_base<Json> 
     {
     public:
         using schema_readers_type = schema_readers<Json>;
-        using schema_store_type = typename schema_validator_factory_base<Json>::schema_store_type;
-        using validator_factory_factory_type = typename schema_validator_factory_base<Json>::validator_factory_factory_type;
+        using schema_store_type = typename schema_factory_base<Json>::schema_store_type;
+        using validator_factory_factory_type = typename schema_factory_base<Json>::validator_factory_factory_type;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
@@ -51,20 +51,20 @@ namespace draft4 {
         keyword_validator_factory<Json> factory_;
 
     public:
-        schema_validator_factory(std::unique_ptr<Json>&& root_schema,
+        schema_factory(std::unique_ptr<Json>&& root_schema,
             const validator_factory_factory_type& factory_factory, 
             const evaluation_options& options, schema_store_type* schema_store_ptr,
             const std::vector<resolve_uri_type<Json>>& resolve_funcs) 
-            : schema_validator_factory_base<Json>(schema_version::draft4(), std::move(root_schema), factory_factory, options, schema_store_ptr, resolve_funcs),
+            : schema_factory_base<Json>(schema_version::draft6(), std::move(root_schema), factory_factory, options, schema_store_ptr, resolve_funcs),
               factory_(this)
         {
             init();
         }
 
-        schema_validator_factory(const schema_validator_factory&) = delete;
-        schema_validator_factory& operator=(const schema_validator_factory&) = delete;
-        schema_validator_factory(schema_validator_factory&&) = default;
-        schema_validator_factory& operator=(schema_validator_factory&&) = default;
+        schema_factory(const schema_factory&) = delete;
+        schema_factory& operator=(const schema_factory&) = delete;
+        schema_factory(schema_factory&&) = default;
+        schema_factory& operator=(schema_factory&&) = default;
 
         void init()
         {
@@ -91,6 +91,9 @@ namespace draft4 {
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_max_properties_validator(context, sch, parent);});
             keyword_factory_map_.emplace("minProperties", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_min_properties_validator(context, sch, parent);});
+            keyword_factory_map_.emplace("contains", 
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
+                        {return factory_.make_contains_validator(context, sch, parent, anchor_dict);});
             keyword_factory_map_.emplace("uniqueItems", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_unique_items_validator(context, sch, parent);});
             keyword_factory_map_.emplace("maxLength", 
@@ -100,11 +103,17 @@ namespace draft4 {
             keyword_factory_map_.emplace("not", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_not_validator(context, sch, parent, anchor_dict);});
             keyword_factory_map_.emplace("maximum", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return make_maximum_validator_4(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_maximum_validator(context, sch, parent);});
+            keyword_factory_map_.emplace("exclusiveMaximum", 
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_exclusive_maximum_validator(context, sch, parent);});
             keyword_factory_map_.emplace("minimum", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return make_minimum_validator_4(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_minimum_validator(context, sch, parent);});
+            keyword_factory_map_.emplace("exclusiveMinimum", 
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_exclusive_minimum_validator(context, sch, parent);});
             keyword_factory_map_.emplace("multipleOf", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_multiple_of_validator(context, sch, parent);});
+            keyword_factory_map_.emplace("const", 
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_const_validator(context, sch, parent);});
             keyword_factory_map_.emplace("enum", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_enum_validator(context, sch, parent);});
             keyword_factory_map_.emplace("allOf", 
@@ -115,6 +124,8 @@ namespace draft4 {
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_one_of_validator(context, sch, parent, anchor_dict);});
             keyword_factory_map_.emplace("dependencies", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_dependencies_validator(context, sch, parent, anchor_dict);});
+            keyword_factory_map_.emplace("propertyNames", 
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_property_names_validator(context, sch, parent, anchor_dict);});
             keyword_factory_map_.emplace("required", 
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_required_validator(context, sch, parent);});
         }
@@ -160,7 +171,7 @@ namespace draft4 {
 
                         jsoncons::optional<Json> default_value;
                         uri relative((*it).value().template as<std::string>()); 
-                        auto id = context.get_base_uri().resolve(relative);
+                        auto id = context.get_base_uri().resolve(relative)                   ;
                         validators.push_back(this->get_or_create_reference(sch, schema_uri{id}));
                         schema_validator_ptr = jsoncons::make_unique<object_schema<Json>>(
                             new_context.get_base_uri(), context.id(),
@@ -178,7 +189,7 @@ namespace draft4 {
                         {
                             if (known_keywords().find(item.key().c_str()) == known_keywords().end())
                             {
-                                this->insert_unknown_keyword(uri, std::string(item.name()), item.value()); // save unknown keywords for later reference
+                                this->insert_unknown_keyword(uri, std::string(item.key()), item.value()); // save unknown keywords for later reference
                             }
                         }
                     }          
@@ -280,73 +291,10 @@ namespace draft4 {
                 }
             }
             return jsoncons::make_unique<object_schema<Json>>(context.get_base_uri(), 
-                std::move(id), std::move(validators), std::move(defs), std::move(default_value));
+                std::move(id),
+                std::move(validators), std::move(defs), std::move(default_value));
         }
-
-        std::unique_ptr<keyword_validator<Json>> make_maximum_validator_4(const compilation_context<Json>& context, 
-            const Json& sch, const Json& parent)
-        {
-            uri schema_location = context.make_schema_location("maximum");
-            if (!sch.is_number())
-            {
-                const std::string message("maximum must be a number value");
-                JSONCONS_THROW(schema_error(message));
-            }
-            
-            bool is_exclusive = false;
-
-            if (parent.is_object())
-            {
-                auto it = parent.find("exclusiveMaximum");
-                if (it != parent.object_range().end())
-                {
-                    is_exclusive = (*it).value().as_bool();
-                }
-            }
-            if (is_exclusive)
-            {
-                return jsoncons::make_unique<exclusive_maximum_validator<Json>>(parent, schema_location, 
-                    context.get_custom_message("maximum"), sch);
-            }
-            else
-            {
-                return jsoncons::make_unique<maximum_validator<Json>>(parent, schema_location,
-                    context.get_custom_message("maximum"), sch);
-            }
-        }
-
-        virtual std::unique_ptr<keyword_validator<Json>> make_minimum_validator_4(const compilation_context<Json>& context, 
-            const Json& sch, const Json& parent)
-        {
-            uri schema_location = context.make_schema_location("minimum");
-
-            if (!sch.is_number())
-            {
-                const std::string message("minimum must be an integer");
-                JSONCONS_THROW(schema_error(message));
-            }
-
-            bool is_exclusive = false;
-            if (parent.is_object())
-            {
-                auto it = parent.find("exclusiveMinimum");
-                if (it != parent.object_range().end())
-                {
-                    is_exclusive = (*it).value().as_bool();
-                }
-            }
-            if (is_exclusive)
-            {
-                return jsoncons::make_unique<exclusive_minimum_validator<Json>>(parent, schema_location,
-                    context.get_custom_message("minimum"), sch);
-            }
-            else
-            {
-                return jsoncons::make_unique<minimum_validator<Json>>(parent, schema_location,
-                    context.get_custom_message("minimum"), sch);
-            }
-        }
-
+       
     private:
 
         compilation_context<Json> make_compilation_context(const compilation_context<Json>& parent, 
@@ -376,7 +324,7 @@ namespace draft4 {
             std::string custom_message;
             if (sch.is_object())
             {
-                schema_readers_type::read_id_4(parent, sch, id, new_uris);
+                schema_readers_type::read_id_6_7(parent, sch, id, new_uris);
 
                 if (this->options().enable_custom_error_message())
                 {
@@ -390,7 +338,7 @@ namespace draft4 {
         static const std::unordered_set<std::string>& known_keywords()
         {
             static std::unordered_set<std::string> keywords{
-                "id",                 
+                "$id",                 
                 "$ref",                
                 "additionalItems",     
                 "additionalProperties",
@@ -405,8 +353,6 @@ namespace draft4 {
                 "dependencies",        
                 "enum",                
                 "exclusiveMaximum",
-                "exclusiveMaximum",
-                "exclusiveMinimum",
                 "exclusiveMinimum",
                 "items",               
                 "maximum",             
@@ -434,8 +380,8 @@ namespace draft4 {
         }
     };
 
-} // namespace draft4
+} // namespace draft6
 } // namespace jsonschema
 } // namespace jsoncons
 
-#endif // JSONCONS_EXT_JSONSCHEMA_DRAFT4_KEYWORD_FACTORY_HPP
+#endif // JSONCONS_EXT_JSONSCHEMA_DRAFT7_KEYWORD_FACTORY_HPP

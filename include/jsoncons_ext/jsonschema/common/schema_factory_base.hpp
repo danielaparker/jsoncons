@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_VALIDATOR_FACTORY_BASE_HPP
-#define JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_VALIDATOR_FACTORY_BASE_HPP
+#ifndef JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_FACTORY_BASE_HPP
+#define JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_FACTORY_BASE_HPP
 
 #include <cstddef>
 #include <functional>
@@ -30,16 +30,16 @@ namespace jsonschema {
     using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
 
     template <typename Json>
-    class schema_validator_factory_base
+    class schema_factory_base
     {
     public:
         using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
-        using validator_factory_factory_type = std::function<std::unique_ptr<schema_validator_factory_base<Json>>(std::unique_ptr<Json>&&,
+        using validator_factory_factory_type = std::function<std::unique_ptr<schema_factory_base<Json>>(std::unique_ptr<Json>&&,
             const evaluation_options&,schema_store_type*,const std::vector<resolve_uri_type<Json>>&,
             const std::unordered_map<std::string,bool>&)>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using ref_validator_type = ref_validator<Json>;
-        using ref_type = schema_ref<Json>;
+        using schema_ref_type = schema_ref<Json>;
         using schema_location_type = schema_location<Json>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
@@ -62,7 +62,7 @@ namespace jsonschema {
 
     public:
 
-        schema_validator_factory_base(const std::string& version, 
+        schema_factory_base(const std::string& version, 
             std::unique_ptr<Json>&& root_schema, 
             const validator_factory_factory_type& factory_factory,
             const evaluation_options& options, 
@@ -74,7 +74,7 @@ namespace jsonschema {
             JSONCONS_ASSERT(schema_store_ptr != nullptr);
         }
 
-        schema_validator_factory_base(const std::string& version, 
+        schema_factory_base(const std::string& version, 
             std::unique_ptr<Json>&& root_schema, 
             const validator_factory_factory_type& factory_factory,
             const evaluation_options& options, schema_store_type* schema_store_ptr,
@@ -86,7 +86,7 @@ namespace jsonschema {
             JSONCONS_ASSERT(schema_store_ptr != nullptr);
         }
 
-        virtual ~schema_validator_factory_base() = default;
+        virtual ~schema_factory_base() = default;
 
         const std::unordered_map<std::string,bool>& vocabulary() const {return vocabulary_;}
         
@@ -291,9 +291,9 @@ namespace jsonschema {
                         }
                         else
                         {
-                            auto schema_validator_factory_base = factory_factory_(jsoncons::make_unique<Json>(sch), options_, schema_store_ptr_, resolve_funcs_, vocabulary_);
-                            schema_validator_factory_base->build_schema(context.get_base_uri().string());
-                            schema_val = schema_validator_factory_base->get_schema_validator();
+                            auto schema_factory_base = factory_factory_(jsoncons::make_unique<Json>(sch), options_, schema_store_ptr_, resolve_funcs_, vocabulary_);
+                            schema_factory_base->build_schema(context.get_base_uri().string());
+                            schema_val = schema_factory_base->get_schema_validator();
                         }
                     }
                     else
@@ -316,4 +316,4 @@ namespace jsonschema {
 } // namespace jsonschema
 } // namespace jsoncons
 
-#endif // JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_VALIDATOR_FACTORY_BASE_HPP
+#endif // JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_FACTORY_BASE_HPP
