@@ -16,7 +16,7 @@
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_location.hpp>
 #include <jsoncons_ext/jsonschema/jsonschema_error.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
+#include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
 
 namespace jsoncons {
 namespace jsonschema {
@@ -25,7 +25,7 @@ namespace jsonschema {
     class compilation_context
     {
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
-        using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
 
         schema_uri base_uri_;
         std::vector<schema_uri> uris_;

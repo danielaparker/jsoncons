@@ -243,10 +243,10 @@ namespace jsonschema {
     };
 
     template <typename Json>
-    class validator_base 
+    class validator 
     {
     public:
-        virtual ~validator_base() = default;
+        virtual ~validator() = default;
 
         virtual const uri& schema_location() const = 0;
 

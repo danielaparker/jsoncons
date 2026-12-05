@@ -21,7 +21,7 @@
 #include <jsoncons_ext/jsonschema/policies/anchor_policy.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
 #include <jsoncons_ext/jsonschema/common/keyword_validator_factory.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
+#include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
 #include <jsoncons_ext/jsonschema/dialects/draft202012/metaschema.hpp>
 #include <jsoncons_ext/jsonschema/json_schema.hpp>
 
@@ -41,7 +41,7 @@ namespace draft202012 {
         using schema_store_type = typename schema_validator_factory_base<Json>::schema_store_type;
         using validator_factory_factory_type = typename schema_validator_factory_base<Json>::validator_factory_factory_type;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
-        using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using dynamic_ref_validator_type = dynamic_ref_validator<Json>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
@@ -199,20 +199,20 @@ namespace draft202012 {
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_dependent_required_validator(context, sch, parent);});
         }
 
-        schema_validator_ptr_type make_schema_validator(const compilation_context<Json>& context, 
+        schema_ptr_type make_schema_validator(const compilation_context<Json>& context, 
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys, anchor_uri_map_type& anchor_dict) final
         {
             auto new_context = make_compilation_context(context, sch, keys);
             //std::cout << "this->make_cross_draft_schema_validator " << context.get_base_uri().string() << ", " << new_context.get_base_uri().string() << "\n\n";
 
-            schema_validator_ptr_type schema_validator_ptr;
+            schema_ptr_type schema_validator_ptr;
 
             switch (sch.type())
             {
                 case json_type::boolean:
                 {
                     schema_validator_ptr = this->make_boolean_schema(new_context, sch);
-                    schema_validator<Json>* p = schema_validator_ptr.get();
+                    compiled_schema<Json>* p = schema_validator_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
                         this->insert_schema(uri, p);
@@ -222,7 +222,7 @@ namespace draft202012 {
                 case json_type::object:
                 {
                     schema_validator_ptr = make_object_schema_validator(new_context, sch, anchor_dict);
-                    schema_validator<Json>* p = schema_validator_ptr.get();
+                    compiled_schema<Json>* p = schema_validator_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
                         this->insert_schema(uri, p);
@@ -237,7 +237,7 @@ namespace draft202012 {
             return schema_validator_ptr;
         }
 
-        schema_validator_ptr_type make_object_schema_validator(const compilation_context<Json>& context, 
+        schema_ptr_type make_object_schema_validator(const compilation_context<Json>& context, 
             const Json& sch, anchor_uri_map_type& anchor_dict)
         {
             jsoncons::optional<jsoncons::uri> id = context.id();
@@ -246,7 +246,7 @@ namespace draft202012 {
             std::unique_ptr<unevaluated_properties_validator<Json>> unevaluated_properties_val;
             std::unique_ptr<unevaluated_items_validator<Json>> unevaluated_items_val;
             jsoncons::optional<jsoncons::uri> dynamic_anchor;
-            std::map<std::string,schema_validator_ptr_type,transparent_string_less<std::string>> defs;
+            std::map<std::string,schema_ptr_type,transparent_string_less<std::string>> defs;
             anchor_uri_map_type local_anchor_dict;
 
             auto it = sch.find("$dynamicAnchor"); 
@@ -320,9 +320,9 @@ namespace draft202012 {
                     validators.emplace_back(factory_.make_dependent_schemas_validator(context, (*it).value(), sch, local_anchor_dict));
                 }
 
-                schema_validator_ptr_type if_validator;
-                schema_validator_ptr_type then_validator;
-                schema_validator_ptr_type else_validator;
+                schema_ptr_type if_validator;
+                schema_ptr_type then_validator;
+                schema_ptr_type else_validator;
 
                 it = sch.find("if");
                 if (it != sch.object_range().end()) 
@@ -465,7 +465,7 @@ namespace draft202012 {
             {
                 anchor_schema_map.emplace(member.first, this->get_or_create_reference(sch, member.second));
             }
-            return jsoncons::make_unique<object_schema_validator<Json>>(context.get_base_uri(), 
+            return jsoncons::make_unique<object_schema<Json>>(context.get_base_uri(), 
                 std::move(id),
                 std::move(validators), std::move(unevaluated_properties_val), std::move(unevaluated_items_val), 
                 std::move(defs), std::move(default_value), std::move(dynamic_anchor), std::move(anchor_schema_map));

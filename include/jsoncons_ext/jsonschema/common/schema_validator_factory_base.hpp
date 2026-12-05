@@ -18,7 +18,7 @@
 #include <jsoncons/utility/string_utils.hpp>
 
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
+#include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_readers.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_location.hpp>
 #include <jsoncons_ext/jsonschema/evaluation_options.hpp>
@@ -33,11 +33,11 @@ namespace jsonschema {
     class schema_validator_factory_base
     {
     public:
-        using schema_store_type = std::map<jsoncons::uri, schema_validator<Json>*>;
+        using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         using validator_factory_factory_type = std::function<std::unique_ptr<schema_validator_factory_base<Json>>(std::unique_ptr<Json>&&,
             const evaluation_options&,schema_store_type*,const std::vector<resolve_uri_type<Json>>&,
             const std::unordered_map<std::string,bool>&)>;
-        using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using ref_validator_type = ref_validator<Json>;
         using ref_type = schema_ref<Json>;
         using schema_location_type = schema_location<Json>;
@@ -52,10 +52,10 @@ namespace jsonschema {
         std::vector<resolve_uri_type<Json>> resolve_funcs_;
         std::unordered_map<std::string,bool> vocabulary_;
 
-        schema_validator_ptr_type root_;       
+        schema_ptr_type root_;       
         
         // Owns external schemas
-        std::vector<schema_validator_ptr_type> schema_validators_;
+        std::vector<schema_ptr_type> schema_validators_;
     protected:
         std::vector<schema_location_type> unresolved_refs_; 
         std::map<jsoncons::uri, Json> unknown_keywords_;
@@ -90,7 +90,7 @@ namespace jsonschema {
 
         const std::unordered_map<std::string,bool>& vocabulary() const {return vocabulary_;}
         
-        void save_schema(schema_validator_ptr_type&& schema)
+        void save_schema(schema_ptr_type&& schema)
         {
             schema_validators_.emplace_back(std::move(schema));
         }
@@ -117,16 +117,16 @@ namespace jsonschema {
             return options_;
         }
         
-        schema_validator_ptr_type make_boolean_schema(const compilation_context<Json>& context, const Json& sch)
+        schema_ptr_type make_boolean_schema(const compilation_context<Json>& context, const Json& sch)
         {
             uri schema_location = context.get_base_uri();
-            schema_validator_ptr_type schema_validator_ptr = jsoncons::make_unique<boolean_schema_validator<Json>>( 
+            schema_ptr_type schema_validator_ptr = jsoncons::make_unique<boolean_schema<Json>>( 
                 schema_location, sch.template as<bool>());
 
             return schema_validator_ptr;
         }
         
-        std::unique_ptr<document_schema_validator<Json>> get_schema_validator()
+        std::unique_ptr<document_schema<Json>> get_schema_validator()
         {                        
             //std::cout << "schema_store:\n";
             //for (auto& member : *schema_store_ptr_)
@@ -172,7 +172,7 @@ namespace jsonschema {
 
             resolve_references();
 
-            return jsoncons::make_unique<document_schema_validator<Json>>(std::move(root_schema_), std::move(root_), std::move(schema_validators_));
+            return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(schema_validators_));
         }
 
         void resolve_references()
@@ -192,7 +192,7 @@ namespace jsonschema {
             }
         }
 
-        void insert_schema(const schema_uri& identifier, schema_validator<Json>* s)
+        void insert_schema(const schema_uri& identifier, compiled_schema<Json>* s)
         {
             this->schema_store_ptr_->emplace(identifier.uri(), s);
         }
@@ -271,13 +271,13 @@ namespace jsonschema {
         virtual compilation_context<Json> make_compilation_context(const compilation_context<Json>& parent,
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys) const = 0;
 
-        virtual schema_validator_ptr_type make_schema_validator(const compilation_context<Json>& context, 
+        virtual schema_ptr_type make_schema_validator(const compilation_context<Json>& context, 
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys, anchor_uri_map_type& anchor_dict) = 0;
 
-        schema_validator_ptr_type make_cross_draft_schema_validator(const compilation_context<Json>& context, 
+        schema_ptr_type make_cross_draft_schema_validator(const compilation_context<Json>& context, 
             const Json& sch, jsoncons::span<const jsoncons::string_view> keys, anchor_uri_map_type& anchor_dict)
         {
-            schema_validator_ptr_type schema_val = schema_validator_ptr_type{};
+            schema_ptr_type schema_val = schema_ptr_type{};
             switch (sch.type())
             {
                 case json_type::object:

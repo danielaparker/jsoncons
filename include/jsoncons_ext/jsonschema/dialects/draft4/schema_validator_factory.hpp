@@ -20,7 +20,7 @@
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
 #include <jsoncons_ext/jsonschema/common/keyword_validator_factory.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
+#include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
 #include <jsoncons_ext/jsonschema/dialects/draft4/metaschema.hpp>
 #include <jsoncons_ext/jsonschema/json_schema.hpp>
 
@@ -40,7 +40,7 @@ namespace draft4 {
         using schema_store_type = typename schema_validator_factory_base<Json>::schema_store_type;
         using validator_factory_factory_type = typename schema_validator_factory_base<Json>::validator_factory_factory_type;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
-        using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
     private:
 
@@ -119,21 +119,21 @@ namespace draft4 {
                 [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_required_validator(context, sch, parent);});
         }
 
-        schema_validator_ptr_type make_schema_validator( 
+        schema_ptr_type make_schema_validator( 
             const compilation_context<Json>& context, const Json& sch, jsoncons::span<const jsoncons::string_view> keys, 
             anchor_uri_map_type& anchor_dict) final
         {
             auto new_context = make_compilation_context(context, sch, keys);
             //std::cout << "make_schema_validator " << context.get_base_uri().string() << ", " << new_context.get_base_uri().string() << "\n\n";
 
-            schema_validator_ptr_type schema_validator_ptr;
+            schema_ptr_type schema_validator_ptr;
 
             switch (sch.type())
             {
                 case json_type::boolean:
                 {
                     schema_validator_ptr = this->make_boolean_schema(new_context, sch);
-                    schema_validator<Json>* p = schema_validator_ptr.get();
+                    compiled_schema<Json>* p = schema_validator_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
                         this->insert_schema(uri, p);
@@ -146,7 +146,7 @@ namespace draft4 {
                     if (it != sch.object_range().end()) // this schema is a reference
                     {
                         std::vector<keyword_validator_ptr_type> validators;
-                        std::map<std::string,schema_validator_ptr_type,transparent_string_less<std::string>> defs;
+                        std::map<std::string,schema_ptr_type,transparent_string_less<std::string>> defs;
 
                         auto it2 = sch.find("definitions");
                         if (it2 != sch.object_range().end()) 
@@ -162,7 +162,7 @@ namespace draft4 {
                         uri relative((*it).value().template as<std::string>()); 
                         auto id = context.get_base_uri().resolve(relative);
                         validators.push_back(this->get_or_create_reference(sch, schema_uri{id}));
-                        schema_validator_ptr = jsoncons::make_unique<object_schema_validator<Json>>(
+                        schema_validator_ptr = jsoncons::make_unique<object_schema<Json>>(
                             new_context.get_base_uri(), context.id(),
                             std::move(validators), std::move(defs), std::move(default_value));
                     }
@@ -170,7 +170,7 @@ namespace draft4 {
                     {
                         schema_validator_ptr = make_object_schema_validator(new_context, sch, anchor_dict);
                     }
-                    schema_validator<Json>* p = schema_validator_ptr.get();
+                    compiled_schema<Json>* p = schema_validator_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
                         this->insert_schema(uri, p);
@@ -192,13 +192,13 @@ namespace draft4 {
             return schema_validator_ptr;
         }
 
-        schema_validator_ptr_type make_object_schema_validator(const compilation_context<Json>& context, 
+        schema_ptr_type make_object_schema_validator(const compilation_context<Json>& context, 
             const Json& sch, anchor_uri_map_type& anchor_dict)
         {
             jsoncons::optional<jsoncons::uri> id = context.id();
             jsoncons::optional<Json> default_value;
             std::vector<keyword_validator_ptr_type> validators;
-            std::map<std::string,schema_validator_ptr_type,transparent_string_less<std::string>> defs;
+            std::map<std::string,schema_ptr_type,transparent_string_less<std::string>> defs;
 
             auto it = sch.find("definitions");
             if (it != sch.object_range().end()) 
@@ -279,7 +279,7 @@ namespace draft4 {
                     validators.emplace_back(factory_.make_items_validator("items", context, (*it).value(), sch, anchor_dict));
                 }
             }
-            return jsoncons::make_unique<object_schema_validator<Json>>(context.get_base_uri(), 
+            return jsoncons::make_unique<object_schema<Json>>(context.get_base_uri(), 
                 std::move(id), std::move(validators), std::move(defs), std::move(default_value));
         }
 

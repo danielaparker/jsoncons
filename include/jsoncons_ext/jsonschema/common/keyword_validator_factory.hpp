@@ -18,7 +18,7 @@
 #include <jsoncons/utility/string_utils.hpp>
 
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
+#include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
 #include <jsoncons_ext/jsonschema/evaluation_options.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator_factory_base.hpp>
 
@@ -32,12 +32,12 @@ namespace jsonschema {
     class keyword_validator_factory
     {
     public:
-        using schema_store_type = std::map<jsoncons::uri, schema_validator<Json>*>;
+        using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         using validator_factory_factory_type = std::function<std::unique_ptr<keyword_validator_factory<Json>>(const Json&,
             const evaluation_options&,schema_store_type*,const std::vector<resolve_uri_type<Json>>&,
             const std::unordered_map<std::string,bool>&)>;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
-        using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using ref_validator_type = ref_validator<Json>;
         using ref_type = schema_ref<Json>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
@@ -62,7 +62,7 @@ namespace jsonschema {
             std::string keyword = "properties";
             uri schema_location = context.get_base_uri();
 
-            std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>> properties;
+            std::map<std::string, schema_ptr_type,transparent_string_less<std::string>> properties;
 
             for (const auto& prop : sch.object_range())
             {
@@ -84,7 +84,7 @@ namespace jsonschema {
             uri schema_location = context.get_base_uri();
             std::string custom_message = context.get_custom_message(keyword);
 
-            std::vector<std::pair<std::regex, schema_validator_ptr_type>> pattern_properties;
+            std::vector<std::pair<std::regex, schema_ptr_type>> pattern_properties;
             
             for (const auto& prop : sch.object_range())
             {
@@ -572,7 +572,7 @@ namespace jsonschema {
             const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
         {
             uri schema_location = context.make_schema_location("allOf");
-            std::vector<schema_validator_ptr_type> subschemas;
+            std::vector<schema_ptr_type> subschemas;
 
             std::size_t c = 0;
             for (const auto& subsch : sch.array_range())
@@ -589,7 +589,7 @@ namespace jsonschema {
             const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
         {
             uri schema_location = context.make_schema_location("anyOf");
-            std::vector<schema_validator_ptr_type> subschemas;
+            std::vector<schema_ptr_type> subschemas;
 
             std::size_t c = 0;
             for (const auto& subsch : sch.array_range())
@@ -606,7 +606,7 @@ namespace jsonschema {
             const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
         {
             uri schema_location{ context.make_schema_location("oneOf") };
-            std::vector<schema_validator_ptr_type> subschemas;
+            std::vector<schema_ptr_type> subschemas;
 
             std::size_t c = 0;
             for (const auto& subsch : sch.array_range())
@@ -624,7 +624,7 @@ namespace jsonschema {
         {
             uri schema_location = context.get_base_uri();
             std::map<std::string, keyword_validator_ptr_type,transparent_string_less<std::string>> dependent_required;
-            std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>> dependent_schemas;
+            std::map<std::string, schema_ptr_type,transparent_string_less<std::string>> dependent_schemas;
 
             //std::cout << "dependencies" << "\n" << pretty_print(sch) << "\n";
 
@@ -663,7 +663,7 @@ namespace jsonschema {
             const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
         {
             uri schema_location = context.get_base_uri();
-            schema_validator_ptr_type property_names_schema_validator;
+            schema_ptr_type property_names_schema_validator;
 
             jsoncons::string_view sub_keys[] = { "propertyNames"};
             property_names_schema_validator = factory_->make_cross_draft_schema_validator(context, sch, sub_keys, anchor_dict);
@@ -707,7 +707,7 @@ namespace jsonschema {
             const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
         {
             uri schema_location = context.get_base_uri();
-            std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>> dependent_schemas;
+            std::map<std::string, schema_ptr_type,transparent_string_less<std::string>> dependent_schemas;
 
             for (const auto& dep : sch.object_range())
             {
@@ -736,7 +736,7 @@ namespace jsonschema {
         std::unique_ptr<prefix_items_validator<Json>> make_prefix_items_validator_07(const compilation_context<Json>& context, 
             const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
         {
-            std::vector<schema_validator_ptr_type> prefix_item_validators;
+            std::vector<schema_ptr_type> prefix_item_validators;
             std::unique_ptr<items_keyword<Json>> items_val;
 
             uri schema_location{context.make_schema_location("items")};
@@ -813,7 +813,7 @@ namespace jsonschema {
             uri schema_location = context.get_base_uri();
 
             std::vector<keyword_validator_ptr_type> validators;
-            schema_validator_ptr_type additional_properties;
+            schema_ptr_type additional_properties;
 
             jsoncons::string_view sub_keys[] = {keyword};
             additional_properties = factory_->make_cross_draft_schema_validator(context, sch, sub_keys, anchor_dict);
@@ -828,7 +828,7 @@ namespace jsonschema {
         std::unique_ptr<prefix_items_validator<Json>> make_prefix_items_validator(const compilation_context<Json>& context, 
             const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
         {
-            std::vector<schema_validator_ptr_type> prefix_item_validators;
+            std::vector<schema_ptr_type> prefix_item_validators;
             std::unique_ptr<items_keyword<Json>> items_val;
 
             uri schema_location{context.make_schema_location("prefixItems")};

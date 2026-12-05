@@ -23,13 +23,13 @@ namespace jsoncons {
 namespace jsonschema {
 
     template <typename Json>
-    class schema_validator : public validator_base<Json>
+    class compiled_schema : public validator<Json>
     {
     public:
-        using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
 
     public:
-        schema_validator()
+        compiled_schema()
         {}
 
         virtual jsoncons::optional<Json> get_default_value() const = 0;
@@ -38,31 +38,31 @@ namespace jsonschema {
 
         virtual const jsoncons::optional<jsoncons::uri>& id() const = 0;
 
-        virtual const schema_validator<Json>* get_schema_for_dynamic_anchor(const std::string& anchor) const = 0;
+        virtual const compiled_schema<Json>* get_schema_for_dynamic_anchor(const std::string& anchor) const = 0;
 
         virtual const jsoncons::optional<jsoncons::uri>& dynamic_anchor() const = 0;
     };
 
     template <typename Json>
-    class document_schema_validator : public schema_validator<Json>
+    class document_schema : public compiled_schema<Json>
     {
-        using schema_validator_ptr_type = std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = std::unique_ptr<compiled_schema<Json>>;
 
         std::unique_ptr<Json> root_schema_;
-        schema_validator_ptr_type schema_val_;
-        std::vector<schema_validator_ptr_type> schemas_;
+        schema_ptr_type schema_val_;
+        std::vector<schema_ptr_type> schemas_;
     public:
-        document_schema_validator(std::unique_ptr<Json>&& root_schema, schema_validator_ptr_type&& schema_val, std::vector<schema_validator_ptr_type>&& schemas)
+        document_schema(std::unique_ptr<Json>&& root_schema, schema_ptr_type&& schema_val, std::vector<schema_ptr_type>&& schemas)
             : root_schema_(std::move(root_schema)), schema_val_(std::move(schema_val)), schemas_(std::move(schemas))
         {
             if (schema_val_ == nullptr)
                 JSONCONS_THROW(schema_error("There is no schema to validate an instance against"));
         }
 
-        document_schema_validator(const document_schema_validator&) = delete;
-        document_schema_validator(document_schema_validator&&) = default;
-        document_schema_validator& operator=(const document_schema_validator&) = delete;
-        document_schema_validator& operator=(document_schema_validator&&) = default;      
+        document_schema(const document_schema&) = delete;
+        document_schema(document_schema&&) = default;
+        document_schema& operator=(const document_schema&) = delete;
+        document_schema& operator=(document_schema&&) = default;      
 
         jsoncons::optional<Json> get_default_value() const final
         {
@@ -89,7 +89,7 @@ namespace jsonschema {
             return schema_val_->dynamic_anchor();
         }
 
-        const schema_validator<Json>* get_schema_for_dynamic_anchor(const std::string& anchor) const final
+        const compiled_schema<Json>* get_schema_for_dynamic_anchor(const std::string& anchor) const final
         {
             return schema_val_->get_schema_for_dynamic_anchor(anchor);
         }
@@ -132,10 +132,10 @@ namespace jsonschema {
     };
 
     template <typename Json>
-    class boolean_schema_validator : public schema_validator<Json>
+    class boolean_schema : public compiled_schema<Json>
     {
     public:
-        using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
 
         uri schema_location_;
         bool value_;
@@ -145,11 +145,11 @@ namespace jsonschema {
         jsoncons::optional<jsoncons::uri> dynamic_anchor_;
 
     public:
-        boolean_schema_validator(const boolean_schema_validator&) = delete;
-        boolean_schema_validator& operator=(const boolean_schema_validator&) = delete;
-        boolean_schema_validator(boolean_schema_validator&&) = default;
-        boolean_schema_validator& operator=(boolean_schema_validator&&) = default;
-        boolean_schema_validator(const uri& schema_location, bool value)
+        boolean_schema(const boolean_schema&) = delete;
+        boolean_schema& operator=(const boolean_schema&) = delete;
+        boolean_schema(boolean_schema&&) = default;
+        boolean_schema& operator=(boolean_schema&&) = default;
+        boolean_schema(const uri& schema_location, bool value)
             : schema_location_(schema_location), value_(value)
         {
         }
@@ -179,7 +179,7 @@ namespace jsonschema {
             return dynamic_anchor_;
         }
 
-        const schema_validator<Json>* get_schema_for_dynamic_anchor(const std::string& /*anchor*/) const final
+        const compiled_schema<Json>* get_schema_for_dynamic_anchor(const std::string& /*anchor*/) const final
         {
             return nullptr;
         }
@@ -223,10 +223,10 @@ namespace jsonschema {
     };
  
     template <typename Json>
-    class object_schema_validator : public schema_validator<Json>
+    class object_schema : public compiled_schema<Json>
     {
     public:
-        using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using anchor_schema_map_type = std::unordered_map<std::string,std::unique_ptr<ref_validator<Json>>>;
 
@@ -235,7 +235,7 @@ namespace jsonschema {
         std::vector<keyword_validator_ptr_type> validators_; 
         std::unique_ptr<unevaluated_properties_validator<Json>> unevaluated_properties_val_;
         std::unique_ptr<unevaluated_items_validator<Json>> unevaluated_items_val_;
-        std::map<std::string,schema_validator_ptr_type,transparent_string_less<std::string>> defs_;
+        std::map<std::string,schema_ptr_type,transparent_string_less<std::string>> defs_;
         jsoncons::optional<Json> default_value_;
         bool recursive_anchor_;
         jsoncons::optional<jsoncons::uri> dynamic_anchor_;
@@ -244,14 +244,14 @@ namespace jsonschema {
         bool always_fails_;
 
     public:
-        object_schema_validator(const object_schema_validator&) = delete;
-        object_schema_validator& operator=(const object_schema_validator&) = delete;
-        object_schema_validator(object_schema_validator&&) = default;
-        object_schema_validator& operator=(object_schema_validator&&) = default;
-        object_schema_validator(const uri& schema_location,
+        object_schema(const object_schema&) = delete;
+        object_schema& operator=(const object_schema&) = delete;
+        object_schema(object_schema&&) = default;
+        object_schema& operator=(object_schema&&) = default;
+        object_schema(const uri& schema_location,
             const jsoncons::optional<jsoncons::uri>& id,
             std::vector<keyword_validator_ptr_type>&& validators, 
-            std::map<std::string,schema_validator_ptr_type,transparent_string_less<std::string>>&& defs,
+            std::map<std::string,schema_ptr_type,transparent_string_less<std::string>>&& defs,
             jsoncons::optional<Json>&& default_value)
             : schema_location_(schema_location),
               id_(id),
@@ -263,12 +263,12 @@ namespace jsonschema {
         {
             init();
         }
-        object_schema_validator(const uri& schema_location, 
+        object_schema(const uri& schema_location, 
             const jsoncons::optional<jsoncons::uri>& id,
             std::vector<keyword_validator_ptr_type>&& validators,
             std::unique_ptr<unevaluated_properties_validator<Json>>&& unevaluated_properties_val, 
             std::unique_ptr<unevaluated_items_validator<Json>>&& unevaluated_items_val, 
-            std::map<std::string,schema_validator_ptr_type,transparent_string_less<std::string>>&& defs,
+            std::map<std::string,schema_ptr_type,transparent_string_less<std::string>>&& defs,
             jsoncons::optional<Json>&& default_value, bool recursive_anchor)
             : schema_location_(schema_location),
               id_(id),
@@ -282,12 +282,12 @@ namespace jsonschema {
         {
             init();
         }
-        object_schema_validator(const uri& schema_location, 
+        object_schema(const uri& schema_location, 
             const jsoncons::optional<jsoncons::uri>& id,
             std::vector<keyword_validator_ptr_type>&& validators, 
             std::unique_ptr<unevaluated_properties_validator<Json>>&& unevaluated_properties_val, 
             std::unique_ptr<unevaluated_items_validator<Json>>&& unevaluated_items_val, 
-            std::map<std::string,schema_validator_ptr_type,transparent_string_less<std::string>>&& defs,
+            std::map<std::string,schema_ptr_type,transparent_string_less<std::string>>&& defs,
             jsoncons::optional<Json>&& default_value,
             jsoncons::optional<jsoncons::uri>&& dynamic_anchor,
             anchor_schema_map_type&& anchor_dict)
@@ -326,7 +326,7 @@ namespace jsonschema {
             return id_;
         }
 
-        const schema_validator<Json>* get_schema_for_dynamic_anchor(const std::string& anchor) const final
+        const compiled_schema<Json>* get_schema_for_dynamic_anchor(const std::string& anchor) const final
         {
             auto it = anchor_dict_.find(anchor);
             return (it == anchor_dict_.end()) ? nullptr : (*it).second->referred_schema();
@@ -377,7 +377,7 @@ namespace jsonschema {
             error_reporter<Json>& reporter, 
             jsoncons::optional<Json>& patch) const final
         {
-            //std::cout << "object_schema_validator begin[" << context.eval_path().string() << "," << this->schema_location().string() << "]";
+            //std::cout << "object_schema begin[" << context.eval_path().string() << "," << this->schema_location().string() << "]";
             //std::cout << "results:\n";
             //for (const auto& s : results)
             //{
@@ -439,7 +439,7 @@ namespace jsonschema {
                 results.merge(std::move(local_results.evaluated_items));
             }
             
-            //std::cout << "object_schema_validator end[" << context.eval_path().string() << "," << this->schema_location().string() << "]";
+            //std::cout << "object_schema end[" << context.eval_path().string() << "," << this->schema_location().string() << "]";
             //std::cout << "results:\n";
             //for (const auto& s : results)
             //{

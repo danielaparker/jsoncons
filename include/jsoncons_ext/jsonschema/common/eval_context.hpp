@@ -20,7 +20,7 @@ namespace jsoncons {
 namespace jsonschema {
 
 template <typename Json>
-class schema_validator;
+class compiled_schema;
 
 enum class evaluation_flags : unsigned {require_evaluated_properties=1, require_evaluated_items=2};
 
@@ -60,7 +60,7 @@ template <typename Json>
 class eval_context
 {
 private:
-    std::vector<const schema_validator<Json>*> dynamic_scope_;
+    std::vector<const compiled_schema<Json>*> dynamic_scope_;
     jsonpointer::json_pointer eval_path_;
     evaluation_flags flags_;
 public:
@@ -81,7 +81,7 @@ public:
     {
     }
 
-    eval_context(const eval_context& parent, const schema_validator<Json> *validator)
+    eval_context(const eval_context& parent, const compiled_schema<Json> *validator)
         : dynamic_scope_ { parent.dynamic_scope_ }, eval_path_{ parent.eval_path_ },
           flags_(parent.flags_)
     {
@@ -91,7 +91,7 @@ public:
         }
     }
 
-    eval_context(const eval_context& parent, const schema_validator<Json> *validator,
+    eval_context(const eval_context& parent, const compiled_schema<Json> *validator,
         evaluation_flags flags)
         : dynamic_scope_ { parent.dynamic_scope_ }, eval_path_{ parent.eval_path_ },
           flags_(flags)
@@ -129,7 +129,7 @@ public:
     {
     }
 
-    const std::vector<const schema_validator<Json>*>& dynamic_scope() const
+    const std::vector<const compiled_schema<Json>*>& dynamic_scope() const
     {
         return dynamic_scope_;
     }

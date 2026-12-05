@@ -15,7 +15,7 @@
 #include <jsoncons/config/jsoncons_config.hpp>
 
 #include <jsoncons_ext/jsonpointer/jsonpointer.hpp>
-#include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
+#include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
 #include <jsoncons_ext/jsonschema/jsonschema_error.hpp>
 
 namespace jsoncons {
@@ -201,7 +201,7 @@ class json_schema
         "json_schema requires a polymorphic or always-equal allocator");
 
     using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
-    using document_schema_validator_type = std::unique_ptr<document_schema_validator<Json>>;
+    using document_schema_validator_type = std::unique_ptr<document_schema<Json>>;
 
     document_schema_validator_type root_;
     

@@ -21,14 +21,14 @@ namespace jsoncons {
 namespace jsonschema {
 
 template <typename Json>
-class schema_validator;
+class compiled_schema;
 
 template <typename Json>
 class schema_ref
 {
 public:
     virtual ~schema_ref() = default;
-    virtual void set_referred_schema(const schema_validator<Json>* target) = 0;
+    virtual void set_referred_schema(const compiled_schema<Json>* target) = 0;
 };
 
 class schema_uri

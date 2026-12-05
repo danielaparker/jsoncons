@@ -27,7 +27,7 @@ namespace jsonschema {
     class validator_factory_factory
     {
     public:
-        using schema_store_type = std::map<jsoncons::uri, schema_validator<Json>*>;
+        using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
 
         validator_factory_factory() = default;
             
@@ -233,7 +233,7 @@ namespace jsonschema {
     make_json_schema(Json root_schema, const std::string& retrieval_uri, const SchemaResolver& resolver, 
         const evaluation_options& options = evaluation_options{})
     {
-        using schema_store_type = std::map<jsoncons::uri, schema_validator<Json>*>;
+        using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         schema_store_type schema_store; 
         validator_factory_factory<Json> factory_factory{};
         
@@ -252,7 +252,7 @@ namespace jsonschema {
     make_json_schema(Json root_schema, const std::string& retrieval_uri,
         const evaluation_options& options = evaluation_options{})
     {
-        using schema_store_type = std::map<jsoncons::uri, schema_validator<Json>*>;
+        using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         schema_store_type schema_store; 
         validator_factory_factory<Json> factory_factory{};
 
@@ -272,7 +272,7 @@ namespace jsonschema {
     make_json_schema(Json root_schema, const SchemaResolver& resolver, 
         const evaluation_options& options = evaluation_options{})
     {
-        using schema_store_type = std::map<jsoncons::uri, schema_validator<Json>*>;
+        using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         schema_store_type schema_store; 
         validator_factory_factory<Json> factory_factory{};
 
@@ -291,7 +291,7 @@ namespace jsonschema {
     make_json_schema(Json root_schema,
         const evaluation_options& options = evaluation_options{})
     {
-        using schema_store_type = std::map<jsoncons::uri, schema_validator<Json>*>;
+        using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         schema_store_type schema_store; 
         validator_factory_factory<Json> factory_factory{};
 

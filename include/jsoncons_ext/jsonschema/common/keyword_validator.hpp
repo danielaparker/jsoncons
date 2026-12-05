@@ -41,7 +41,7 @@ namespace jsoncons {
 namespace jsonschema {
     
     template <typename Json>
-    class schema_validator;
+    class compiled_schema;
 
     template <typename Json>
     class keyword_base : public validation_message_factory, public schema_property<Json>
@@ -107,7 +107,7 @@ namespace jsonschema {
     };
 
     template <typename Json>
-    class keyword_validator : public keyword_base<Json>, public virtual validator_base<Json> 
+    class keyword_validator : public keyword_base<Json>, public virtual validator<Json> 
     {
     public:
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
@@ -143,9 +143,9 @@ namespace jsonschema {
     class ref_validator : public keyword_validator<Json>, public virtual schema_ref<Json>
     {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
-        using schema_validator_ptr_type = std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = std::unique_ptr<compiled_schema<Json>>;
 
-        const schema_validator<Json>* referred_schema_;
+        const compiled_schema<Json>* referred_schema_;
 
     public:
         ref_validator(const Json& schema, const ref_validator& other)
@@ -160,16 +160,16 @@ namespace jsonschema {
             //std::cout << "ref_validator: " << this->schema_location().string() << "\n";
         }
 
-        ref_validator(const Json& schema, const uri& schema_location, const schema_validator<Json>* referred_schema, 
+        ref_validator(const Json& schema, const uri& schema_location, const compiled_schema<Json>* referred_schema, 
             const std::string& custom_message = std::string{})
             : keyword_validator<Json>("$ref", schema, schema_location, custom_message), referred_schema_(referred_schema)
         {
             //std::cout << "ref_validator2: " << this->schema_location().string() << "\n";
         }
 
-        const schema_validator<Json>* referred_schema() const {return referred_schema_;}
+        const compiled_schema<Json>* referred_schema() const {return referred_schema_;}
         
-        void set_referred_schema(const schema_validator<Json>* target) final { referred_schema_ = target; }
+        void set_referred_schema(const compiled_schema<Json>* target) final { referred_schema_ = target; }
 
         uri get_base_uri() const
         {
@@ -215,9 +215,9 @@ namespace jsonschema {
     class recursive_ref_validator : public keyword_validator<Json>, public virtual schema_ref<Json>
     {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
-        using schema_validator_ptr_type = std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = std::unique_ptr<compiled_schema<Json>>;
 
-        const schema_validator<Json> *tentative_target_{nullptr}; 
+        const compiled_schema<Json> *tentative_target_{nullptr}; 
 
     public:
         recursive_ref_validator(const Json& schema, const uri& schema_location, const std::string& custom_message) 
@@ -229,7 +229,7 @@ namespace jsonschema {
             return this->schema_location();
         }
 
-        void set_referred_schema(const schema_validator<Json>* target) final { tentative_target_ = target; }
+        void set_referred_schema(const compiled_schema<Json>* target) final { tentative_target_ = target; }
 
     private:
 
@@ -243,7 +243,7 @@ namespace jsonschema {
             auto rit = context.dynamic_scope().rbegin();
             auto rend = context.dynamic_scope().rend();
 
-            const schema_validator<Json>* schema_ptr = tentative_target_; 
+            const compiled_schema<Json>* schema_ptr = tentative_target_; 
  
             JSONCONS_ASSERT(schema_ptr != nullptr);
 
@@ -278,7 +278,7 @@ namespace jsonschema {
             auto rit = context.dynamic_scope().rbegin();
             auto rend = context.dynamic_scope().rend();
 
-            const schema_validator<Json>* schema_ptr = tentative_target_; 
+            const compiled_schema<Json>* schema_ptr = tentative_target_; 
 
             JSONCONS_ASSERT(schema_ptr != nullptr);
 
@@ -309,10 +309,10 @@ namespace jsonschema {
     class dynamic_ref_validator : public keyword_validator<Json>, public virtual schema_ref<Json>
     {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
-        using schema_validator_ptr_type = std::unique_ptr<schema_validator<Json>>;
+        using schema_ptr_type = std::unique_ptr<compiled_schema<Json>>;
 
         schema_uri value_;
-        const schema_validator<Json>* tentative_target_{nullptr};
+        const compiled_schema<Json>* tentative_target_{nullptr};
 
     public:
         dynamic_ref_validator(const Json& schema, const uri& schema_location, const std::string& custom_message, const schema_uri& value) 
@@ -321,7 +321,7 @@ namespace jsonschema {
             //std::cout << "dynamic_ref_validator path: " << schema_location.string() << ", value: " << value.string() << "\n";
         }
 
-        void set_referred_schema(const schema_validator<Json>* target) final { tentative_target_ = target; }
+        void set_referred_schema(const compiled_schema<Json>* target) final { tentative_target_ = target; }
 
         uri get_base_uri() const
         {
@@ -349,7 +349,7 @@ namespace jsonschema {
 
             //std::cout << "dynamic_ref_validator::do_validate " << this->value().string() << "\n";
 
-            const schema_validator<Json> *schema_ptr = tentative_target_;
+            const compiled_schema<Json> *schema_ptr = tentative_target_;
 
             JSONCONS_ASSERT(schema_ptr != nullptr);
 
@@ -384,7 +384,7 @@ namespace jsonschema {
             auto rit = context.dynamic_scope().rbegin();
             auto rend = context.dynamic_scope().rend();
 
-            const schema_validator<Json> *schema_ptr = tentative_target_;
+            const compiled_schema<Json> *schema_ptr = tentative_target_;
 
             JSONCONS_ASSERT(schema_ptr != nullptr);
 
@@ -907,13 +907,13 @@ namespace jsonschema {
     class items_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_validator_ptr_type schema_val_;
+        schema_ptr_type schema_val_;
     public:
         items_validator(const std::string& keyword_name, const Json& schema, const uri& schema_location, 
             const std::string& custom_message, 
-            schema_validator_ptr_type&& schema_val)
+            schema_ptr_type&& schema_val)
             : keyword_validator<Json>(keyword_name, schema, schema_location, custom_message), 
               schema_val_(std::move(schema_val))
         {
@@ -1102,13 +1102,13 @@ namespace jsonschema {
     class not_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_validator_ptr_type schema_val_;
+        schema_ptr_type schema_val_;
 
     public:
         not_validator(const Json& schema, const uri& schema_location, const std::string& custom_message,
-            schema_validator_ptr_type&& schema_val)
+            schema_ptr_type&& schema_val)
             : keyword_validator<Json>("not", schema, schema_location, custom_message), 
               schema_val_(std::move(schema_val))
         {
@@ -1167,13 +1167,13 @@ namespace jsonschema {
     class any_of_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        std::vector<schema_validator_ptr_type> validators_;
+        std::vector<schema_ptr_type> validators_;
 
     public:
         any_of_validator(const Json& schema, const uri& schema_location, const std::string& custom_message,
-             std::vector<schema_validator_ptr_type>&& validators)
+             std::vector<schema_ptr_type>&& validators)
             : keyword_validator<Json>("anyOf", schema, schema_location, custom_message),
               validators_(std::move(validators))
         {
@@ -1278,13 +1278,13 @@ namespace jsonschema {
     class one_of_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        std::vector<schema_validator_ptr_type> validators_;
+        std::vector<schema_ptr_type> validators_;
 
     public:
         one_of_validator(const Json& schema, const uri& schema_location, const std::string& custom_message,
-             std::vector<schema_validator_ptr_type>&& validators)
+             std::vector<schema_ptr_type>&& validators)
             : keyword_validator<Json>("oneOf", schema, schema_location, custom_message),
               validators_(std::move(validators))
         {
@@ -1407,13 +1407,13 @@ namespace jsonschema {
     class all_of_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        std::vector<schema_validator_ptr_type> validators_;
+        std::vector<schema_ptr_type> validators_;
 
     public:
         all_of_validator(const Json& schema, const uri& schema_location, const std::string& custom_message,
-             std::vector<schema_validator_ptr_type>&& validators)
+             std::vector<schema_ptr_type>&& validators)
             : keyword_validator<Json>("allOf", schema, schema_location, custom_message),
               validators_(std::move(validators))
         {
@@ -2116,18 +2116,18 @@ namespace jsonschema {
     class conditional_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_validator_ptr_type if_val_;
-        schema_validator_ptr_type then_val_;
-        schema_validator_ptr_type else_val_;
+        schema_ptr_type if_val_;
+        schema_ptr_type then_val_;
+        schema_ptr_type else_val_;
 
     public:
         conditional_validator(const Json& schema, const uri& schema_location,
             const std::string& custom_message,
-            schema_validator_ptr_type&& if_val,
-            schema_validator_ptr_type&& then_val,
-            schema_validator_ptr_type&& else_val
+            schema_ptr_type&& if_val,
+            schema_ptr_type&& then_val,
+            schema_ptr_type&& else_val
         ) : keyword_validator<Json>("", schema, std::move(schema_location), custom_message), 
               if_val_(std::move(if_val)), 
               then_val_(std::move(then_val)), 
@@ -2539,9 +2539,9 @@ namespace jsonschema {
     class properties_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>> properties_;
+        std::map<std::string, schema_ptr_type,transparent_string_less<std::string>> properties_;
     public:
         properties_validator(const properties_validator&) = delete;
         properties_validator& operator=(const properties_validator&) = delete;
@@ -2549,7 +2549,7 @@ namespace jsonschema {
         properties_validator& operator=(properties_validator&&) = default;
 
         properties_validator(const Json& schema, const uri& schema_location, const std::string& custom_message,
-            std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>>&& properties)
+            std::map<std::string, schema_ptr_type,transparent_string_less<std::string>>&& properties)
             : keyword_validator<Json>("properties", schema, std::move(schema_location), custom_message),
               properties_(std::move(properties))
         {
@@ -2704,13 +2704,13 @@ namespace jsonschema {
     class pattern_properties_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        std::vector<std::pair<std::regex, schema_validator_ptr_type>> pattern_properties_;
+        std::vector<std::pair<std::regex, schema_ptr_type>> pattern_properties_;
 
     public:
         pattern_properties_validator(const Json& schema, const uri& schema_location, const std::string& custom_message,
-            std::vector<std::pair<std::regex, schema_validator_ptr_type>>&& pattern_properties)
+            std::vector<std::pair<std::regex, schema_ptr_type>>&& pattern_properties)
             : keyword_validator<Json>("patternProperties", schema, std::move(schema_location), custom_message),
               pattern_properties_(std::move(pattern_properties))
         {
@@ -2831,11 +2831,11 @@ namespace jsonschema {
     class additional_properties_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
         std::unique_ptr<properties_validator<Json>> properties_; 
         std::unique_ptr<pattern_properties_validator<Json>> pattern_properties_;
-        schema_validator_ptr_type additional_properties_;
+        schema_ptr_type additional_properties_;
 
     public:
         additional_properties_validator(const Json& schema, 
@@ -2843,7 +2843,7 @@ namespace jsonschema {
             const std::string& custom_message,
             std::unique_ptr<properties_validator<Json>>&& properties,
             std::unique_ptr<pattern_properties_validator<Json>>&& pattern_properties,
-            schema_validator_ptr_type&& additional_properties
+            schema_ptr_type&& additional_properties
         )
             : keyword_validator<Json>("additionalProperties", schema, std::move(schema_location),
                 custom_message), 
@@ -3030,7 +3030,7 @@ namespace jsonschema {
     class dependent_required_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
         std::map<std::string, keyword_validator_ptr_type,transparent_string_less<std::string>> dependent_required_;
 
@@ -3115,14 +3115,14 @@ namespace jsonschema {
     class dependent_schemas_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>> dependent_schemas_;
+        std::map<std::string, schema_ptr_type,transparent_string_less<std::string>> dependent_schemas_;
 
     public:
         dependent_schemas_validator(const Json& schema, const uri& schema_location,
             const std::string& custom_message,
-            std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>>&& dependent_schemas
+            std::map<std::string, schema_ptr_type,transparent_string_less<std::string>>&& dependent_schemas
         )
             : keyword_validator<Json>("dependentSchemas", schema, std::move(schema_location),
                 custom_message), 
@@ -3199,13 +3199,13 @@ namespace jsonschema {
     class property_names_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_validator_ptr_type schema_val_;
+        schema_ptr_type schema_val_;
 
     public:
         property_names_validator(const Json& schema, const uri& schema_location, const std::string& custom_message,
-            schema_validator_ptr_type&& schema_val)
+            schema_ptr_type&& schema_val)
             : keyword_validator<Json>("propertyNames", schema, schema_location, custom_message), 
                 schema_val_{ std::move(schema_val) }
         {
@@ -3294,15 +3294,15 @@ namespace jsonschema {
     class dependencies_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
         std::map<std::string, keyword_validator_ptr_type,transparent_string_less<std::string>> dependent_required_;
-        std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>> dependent_schemas_;
+        std::map<std::string, schema_ptr_type,transparent_string_less<std::string>> dependent_schemas_;
 
     public:
         dependencies_validator(const Json& schema, const uri& schema_location,
             std::map<std::string, keyword_validator_ptr_type,transparent_string_less<std::string>>&& dependent_required,
-            std::map<std::string, schema_validator_ptr_type,transparent_string_less<std::string>>&& dependent_schemas,
+            std::map<std::string, schema_ptr_type,transparent_string_less<std::string>>&& dependent_schemas,
             const std::string& custom_message = std::string{}
         )
             : keyword_validator<Json>("dependencies", schema, std::move(schema_location),
@@ -3460,19 +3460,19 @@ namespace jsonschema {
     class contains_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_validator_ptr_type schema_validator_;
+        schema_ptr_type schema_validator_;
         std::unique_ptr<max_contains_keyword<Json>> max_contains_;
         std::unique_ptr<min_contains_keyword<Json>> min_contains_;
 
     public:
         contains_validator(const Json& schema, const uri& schema_location, const std::string& custom_message,
-            schema_validator_ptr_type&& schema_validator,
+            schema_ptr_type&& compiled_schema,
             std::unique_ptr<max_contains_keyword<Json>>&& max_contains,
             std::unique_ptr<min_contains_keyword<Json>>&& min_contains)
             : keyword_validator<Json>("contains", schema, std::move(schema_location), custom_message), 
-              schema_validator_(std::move(schema_validator)),
+              schema_validator_(std::move(compiled_schema)),
               max_contains_(std::move(max_contains)),
               min_contains_(std::move(min_contains))
         {
@@ -3630,13 +3630,13 @@ namespace jsonschema {
     class items_keyword : public keyword_base<Json>
     {
         using keyword_validator_ptr_type = std::unique_ptr<keyword_validator<Json>>;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_validator_ptr_type items_val_;
+        schema_ptr_type items_val_;
     public:
         items_keyword(const std::string& keyword_name, const Json& schema, 
             const uri& schema_location, const std::string& custom_message, 
-            schema_validator_ptr_type&& items_val)
+            schema_ptr_type&& items_val)
             : keyword_base<Json>(keyword_name, schema, schema_location, custom_message), items_val_(std::move(items_val))
         {
         }
@@ -3749,14 +3749,14 @@ namespace jsonschema {
     template <typename Json>
     class prefix_items_validator : public keyword_validator<Json>
     {
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
 
-        std::vector<schema_validator_ptr_type> prefix_item_validators_;
+        std::vector<schema_ptr_type> prefix_item_validators_;
         std::unique_ptr<items_keyword<Json>> items_val_;
     public:
         prefix_items_validator(const std::string& keyword_name, const Json& schema, const uri& schema_location, const std::string& custom_message, 
-            std::vector<schema_validator_ptr_type>&& prefix_item_validators,
+            std::vector<schema_ptr_type>&& prefix_item_validators,
             std::unique_ptr<items_keyword<Json>>&& items_val)
             : keyword_validator<Json>(keyword_name, schema, schema_location, custom_message), 
               prefix_item_validators_(std::move(prefix_item_validators)), 
@@ -3877,15 +3877,15 @@ namespace jsonschema {
     class unevaluated_properties_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_validator_ptr_type schema_val_;
+        schema_ptr_type schema_val_;
 
     public:
         unevaluated_properties_validator(const Json& schema, 
             const uri& schema_location,
             const std::string& custom_message,
-            schema_validator_ptr_type&& schema_val)
+            schema_ptr_type&& schema_val)
             : keyword_validator<Json>("unevaluatedProperties", schema, std::move(schema_location),
                 custom_message), 
               schema_val_(std::move(schema_val))
@@ -3993,14 +3993,14 @@ namespace jsonschema {
     class unevaluated_items_validator : public keyword_validator<Json>
     {
         using keyword_validator_ptr_type = typename keyword_validator<Json>::keyword_validator_ptr_type;
-        using schema_validator_ptr_type = typename schema_validator<Json>::schema_validator_ptr_type;
+        using schema_ptr_type = typename compiled_schema<Json>::schema_ptr_type;
 
-        schema_validator_ptr_type schema_val_;
+        schema_ptr_type schema_val_;
 
     public:
         unevaluated_items_validator(const Json& schema, const uri& schema_location,
             const std::string& custom_message,
-            schema_validator_ptr_type&& schema_val)
+            schema_ptr_type&& schema_val)
             : keyword_validator<Json>("unevaluatedProperties", schema, std::move(schema_location),
                 custom_message), 
               schema_val_(std::move(schema_val))
