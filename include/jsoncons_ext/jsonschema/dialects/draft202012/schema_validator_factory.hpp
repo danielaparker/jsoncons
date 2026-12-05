@@ -302,7 +302,7 @@ namespace draft202012 {
                 auto ref = context.get_base_uri().resolve(relative)                   ;
                 auto orig = jsoncons::make_unique<dynamic_ref_validator_type>(sch, ref.base(), 
                     context.get_custom_message("$dynamicRef"), schema_uri{ref});
-                this->unresolved_refs_.emplace_back(ref, orig.get());
+                this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
                 validators.push_back(std::move(orig));
             }
 

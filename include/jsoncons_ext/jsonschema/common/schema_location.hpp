@@ -193,7 +193,7 @@ private:
 template <typename Json>
 struct schema_location
 {
-    schema_ref<Json> schema;
+    schema_ref<Json>* schema;
     jsoncons::uri base_uri;
 };
 

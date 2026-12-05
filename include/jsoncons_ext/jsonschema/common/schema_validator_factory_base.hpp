@@ -20,6 +20,7 @@
 #include <jsoncons_ext/jsonschema/common/compilation_context.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_validator.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_readers.hpp>
+#include <jsoncons_ext/jsonschema/common/schema_location.hpp>
 #include <jsoncons_ext/jsonschema/evaluation_options.hpp>
 
 namespace jsoncons {
@@ -39,6 +40,7 @@ namespace jsonschema {
         using schema_validator_ptr_type = typename std::unique_ptr<schema_validator<Json>>;
         using ref_validator_type = ref_validator<Json>;
         using ref_type = schema_ref<Json>;
+        using schema_location_type = schema_location<Json>;
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
     private:
@@ -55,7 +57,7 @@ namespace jsonschema {
         // Owns external schemas
         std::vector<schema_validator_ptr_type> schema_validators_;
     protected:
-        std::vector<std::pair<jsoncons::uri, ref_type*>> unresolved_refs_; 
+        std::vector<schema_location_type> unresolved_refs_; 
         std::map<jsoncons::uri, Json> unknown_keywords_;
 
     public:
@@ -136,7 +138,7 @@ namespace jsonschema {
             // new unresolved refs may be added to the end as earlier ones are resolved
             for (std::size_t i = 0; i < unresolved_refs_.size(); ++i)
             {
-                auto loc = unresolved_refs_[i].first;
+                auto loc = unresolved_refs_[i].base_uri;
                 //std::cout << "unresolved: " << loc.string() << "\n";
                 if (schema_store_ptr_->find(loc) == schema_store_ptr_->end()) // registry for this file is empty
                 {
@@ -177,16 +179,16 @@ namespace jsonschema {
         {
             for (auto& ref : unresolved_refs_)
             {
-                auto it = schema_store_ptr_->find(ref.first);
+                auto it = schema_store_ptr_->find(ref.base_uri);
                 if (it == schema_store_ptr_->end())
                 {
-                    JSONCONS_THROW(schema_error("Undefined reference " + ref.first.string()));
+                    JSONCONS_THROW(schema_error("Undefined reference " + ref.base_uri.string()));
                 }
                 if ((*it).second == nullptr)
                 {
-                    JSONCONS_THROW(schema_error("Null referred schema " + ref.first.string()));
+                    JSONCONS_THROW(schema_error("Null referred schema " + ref.base_uri.string()));
                 }
-                ref.second->set_referred_schema((*it).second);
+                ref.schema->set_referred_schema((*it).second);
             }
         }
 
@@ -206,7 +208,7 @@ namespace jsonschema {
             {
                 // is there a reference looking for this unknown-keyword, which is thus no longer a unknown keyword but a schema
                 auto unresolved_refs = std::find_if(this->unresolved_refs_.begin(), this->unresolved_refs_.end(),
-                    [new_uri](const std::pair<jsoncons::uri,schema_ref<Json>*>& pr) {return pr.first == new_uri.uri();});
+                    [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
                 if (unresolved_refs != this->unresolved_refs_.end())
                 {
                     anchor_uri_map_type anchor_dict2;
@@ -262,7 +264,7 @@ namespace jsonschema {
             // get or create a ref_validator
             auto orig = jsoncons::make_unique<ref_validator_type>(schema, identifier.uri());
 
-            this->unresolved_refs_.emplace_back(identifier.uri(), orig.get());
+            this->unresolved_refs_.push_back(schema_location_type{orig.get(), identifier.uri()});
             return orig;
         }
 
