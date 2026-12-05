@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_JSONSCHEMA_JSON_SCHEMA_FACTORY_HPP
-#define JSONCONS_EXT_JSONSCHEMA_JSON_SCHEMA_FACTORY_HPP
+#ifndef JSONCONS_EXT_JSONSCHEMA_SCHEMA_FACTORY_HPP
+#define JSONCONS_EXT_JSONSCHEMA_SCHEMA_FACTORY_HPP
 
 #include <string>
 #include <type_traits>
