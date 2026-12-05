@@ -8,6 +8,7 @@
 #define JSONCONS_UTILITY_NUMBER_READERS_HPP
 
 #include <cctype>
+#include <cmath> // std::ldexp
 #include <cstddef>
 #include <cstdint>
 #include <locale>
@@ -695,6 +696,30 @@ typename std::enable_if<ext_traits::integer_limits<T>::is_specialized,to_number_
 to_integer(const CharT* s, T& n)
 {
     return to_integer<T,CharT>(s, std::char_traits<CharT>::length(s), n);
+}
+
+// double_to_integer
+
+// Converts val to an integer, truncating toward zero, and returns false if
+// the result is not representable in T. A static_cast is undefined in that
+// case (C++ [conv.fpint]), including when val is NaN.
+
+template <typename T>
+typename std::enable_if<ext_traits::integer_limits<T>::is_specialized,bool>::type
+double_to_integer(double val, T& n)
+{
+    // Both bounds are powers of two, so they are exact in a double. They are
+    // computed from the number of value bits rather than from the limits
+    // themselves, which need not be convertible to a double.
+    const double upper = std::ldexp(1.0, ext_traits::integer_limits<T>::digits);
+    const double lower = ext_traits::integer_limits<T>::is_signed ? -upper : 0.0;
+
+    if (!(val >= lower && val < upper))
+    {
+        return false;
+    }
+    n = static_cast<T>(val);
+    return true;
 }
 
 // hex_to_integer

@@ -465,7 +465,15 @@ public:
             case staj_events::half_value:
                 return static_cast<IntegerType>(value_.half_value_);
             case staj_events::double_value:
-                return static_cast<IntegerType>(value_.double_value_);
+            {
+                IntegerType val{0};
+                if (!jsoncons::double_to_integer(value_.double_value_, val))
+                {
+                    ec = conv_errc::not_integer;
+                    return IntegerType();
+                }
+                return val;
+            }
             case staj_events::int64_value:
                 return static_cast<IntegerType>(value_.int64_value_);
             case staj_events::uint64_value:
