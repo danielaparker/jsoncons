@@ -126,7 +126,7 @@ namespace jsonschema {
             return schema_validator_ptr;
         }
         
-        std::unique_ptr<document_schema<Json>> get_schema_validator()
+        std::unique_ptr<document_schema<Json>> get_document_schema()
         {                        
             //std::cout << "schema_store:\n";
             //for (auto& member : *schema_store_ptr_)
@@ -293,7 +293,7 @@ namespace jsonschema {
                         {
                             auto schema_factory_base = factory_factory_(jsoncons::make_unique<Json>(sch), options_, schema_store_ptr_, resolve_funcs_, vocabulary_);
                             schema_factory_base->build_schema(context.get_base_uri().string());
-                            schema_val = schema_factory_base->get_schema_validator();
+                            schema_val = schema_factory_base->get_document_schema();
                         }
                     }
                     else

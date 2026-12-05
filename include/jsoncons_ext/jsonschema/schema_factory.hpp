@@ -242,7 +242,7 @@ namespace jsonschema {
         auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
         schema_factory_base->build_schema(retrieval_uri);
-        return json_schema<Json>(schema_factory_base->get_schema_validator());
+        return json_schema<Json>(schema_factory_base->get_document_schema());
     }
 
     template <typename Json>
@@ -261,7 +261,7 @@ namespace jsonschema {
         auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
         schema_factory_base->build_schema(retrieval_uri);
-        return json_schema<Json>(schema_factory_base->get_schema_validator());
+        return json_schema<Json>(schema_factory_base->get_document_schema());
     }
 
     template <typename Json,typename SchemaResolver>
@@ -281,7 +281,7 @@ namespace jsonschema {
         auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
         schema_factory_base->build_schema();
-        return json_schema<Json>(schema_factory_base->get_schema_validator());
+        return json_schema<Json>(schema_factory_base->get_document_schema());
     }
  
     template <typename Json>
@@ -300,7 +300,7 @@ namespace jsonschema {
         auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
         schema_factory_base->build_schema();
-        return json_schema<Json>(schema_factory_base->get_schema_validator());
+        return json_schema<Json>(schema_factory_base->get_document_schema());
     }
 
 } // namespace jsonschema
