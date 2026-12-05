@@ -309,6 +309,5 @@ jobs:
         run: cmake --build . 
       - name: test
         working-directory: build/
-        run: ctest --output-on-failure
         run: gdb -batch -ex "run" -ex "bt" --args ./ctest --output-on-failure
 
