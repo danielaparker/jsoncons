@@ -124,6 +124,7 @@ add_executable(unit_tests
                corelib/src/nonstd/optional_tests.cpp
                corelib/src/nonstd/span_tests.cpp
                corelib/src/nonstd/string_view_tests.cpp
+               corelib/src/nonstd/uint128_tests.cpp
                corelib/src/ojson_object_tests.cpp
                corelib/src/ojson_tests.cpp
                corelib/src/parse_string_tests.cpp
