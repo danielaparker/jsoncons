@@ -117,34 +117,27 @@ struct uint128
     }
 
     uint128 operator*(uint128 rhs) const {
-        // Split components into 32-bit chunks to avoid 64-bit overflow during multiplication
-        uint64_t a3 = hi_ >> 32;
-        uint64_t a2 = hi_ & 0xFFFFFFFFFFFFFFULL; // lower 32 bits of hi_
-        uint64_t a1 = lo_ >> 32;
+        // lo_ * rhs.lo_ is the only term that contributes to the low 64 bits,
+        // so form that 128-bit product from 32-bit chunks. Keeping the low
+        // halves of the two middle terms in one accumulator and adding its
+        // overflow to the high word means no partial sum is truncated.
         uint64_t a0 = lo_ & 0xFFFFFFFFULL;
-
-        uint64_t b3 = rhs.hi_ >> 32;
-        uint64_t b2 = rhs.hi_ & 0xFFFFFFFFFFFFFFULL;
-        uint64_t b1 = rhs.lo_ >> 32;
+        uint64_t a1 = lo_ >> 32;
         uint64_t b0 = rhs.lo_ & 0xFFFFFFFFULL;
+        uint64_t b1 = rhs.lo_ >> 32;
 
-        // Long multiplication matrix
-        // We only care about terms that fit in the final 128 bits.
-        // Chunks exceeding indices that add up to 3 (e.g., a2*b2, a3*b1) drop out of range.
+        uint64_t p00 = a0 * b0;
+        uint64_t p01 = a0 * b1;
+        uint64_t p10 = a1 * b0;
+        uint64_t p11 = a1 * b1;
 
-        uint64_t c0 = a0 * b0;
-        uint64_t c1 = a0 * b1 + a1 * b0;
-        uint64_t c2 = a0 * b2 + a1 * b1 + a2 * b0;
-        uint64_t c3 = a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0;
+        uint64_t mid = (p00 >> 32) + (p01 & 0xFFFFFFFFULL) + (p10 & 0xFFFFFFFFULL);
 
-        // Carry propagation
-        c1 += (c0 >> 32);
-        c2 += (c1 >> 32);
-        c3 += (c2 >> 32);
-
-        // Reconstruct hi_ and lo_ 64-bit values
-        uint64_t new_low = (c0 & 0xFFFFFFFFULL) | (c1 << 32);
-        uint64_t new_high = (c2 & 0xFFFFFFFFULL) | (c3 << 32);
+        // The remaining terms are weighted by at least 2^64; those weighted by
+        // 2^128 or more drop out of range.
+        uint64_t new_low = (p00 & 0xFFFFFFFFULL) | (mid << 32);
+        uint64_t new_high = p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32)
+                          + lo_ * rhs.hi_ + hi_ * rhs.lo_;
 
         return {new_high, new_low};
     }
