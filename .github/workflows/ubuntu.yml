@@ -300,15 +300,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Get latest CMake and ninja
         uses: lukka/get-cmake@latest
       - name: cmake
-        run: cmake -S . -B build  -DCMAKE_BUILD_TYPE=Debug -DJSONCONS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug -DJSONCONS_BUILD_TESTS=On 
+        run: cmake -S . -B build -DJSONCONS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug -DJSONCONS_BUILD_TESTS=On 
       - name: build
         working-directory: build/
         run: cmake --build . 
       - name: test
         working-directory: build/
-        env:
-          ASAN_OPTIONS: "abort_on_error=1:symbolize=1"
-          UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
         run: ctest --output-on-failure
+
