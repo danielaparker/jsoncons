@@ -2441,9 +2441,14 @@ namespace jsonschema {
                         {
                             is_type_found = true;
                         }
-                        else if (instance.is_double() && static_cast<double>(instance.template as<int64_t>()) == instance.template as<double>())
+                        else if (instance.is_double())
                         {
-                            is_type_found = true;
+                            const double d = instance.template as<double>();
+                            int64_t val{0};
+                            if (jsoncons::double_to_integer(d, val) && static_cast<double>(val) == d)
+                            {
+                                is_type_found = true;
+                            }
                         }
                         else if (instance.is_string() && instance.tag() == semantic_tag::bigint)
                         {
