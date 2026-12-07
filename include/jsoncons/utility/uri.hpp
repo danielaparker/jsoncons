@@ -1452,6 +1452,10 @@ namespace jsoncons {
                         if (!is_unreserved(ch) && !is_punct(ch))
                         {
                             encoded.push_back('%');
+                            if (uint8_t(ch) <= 15)
+                            {
+                                encoded.push_back('0');
+                            }
                             jsoncons::append_to_string_hex((uint8_t)ch, encoded);
                         }
                         else
@@ -1506,6 +1510,10 @@ namespace jsoncons {
                 if (!is_unreserved(ch) && !is_punct(ch))
                 {
                     encoded.push_back('%');
+                    if (uint8_t(ch) <= 15)
+                    {
+                        encoded.push_back('0');
+                    }
                     jsoncons::append_to_string_hex((uint8_t)ch, encoded);
                 }
                 else
@@ -1556,6 +1564,10 @@ namespace jsoncons {
                 if (!is_unreserved(ch) && !is_reserved(ch))
                 {
                     encoded.push_back('%');
+                    if (uint8_t(ch) <= 15)
+                    {
+                        encoded.push_back('0');
+                    }
                     jsoncons::append_to_string_hex((uint8_t)ch, encoded);
                 }
                 else
