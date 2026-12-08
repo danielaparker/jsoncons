@@ -118,3 +118,20 @@ TEST_CASE("email tests")
         CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("te..st@example.com"));
     }
 }
+
+TEST_CASE("hostname tests")
+{
+    SECTION("hostname")
+    {
+        CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("a"));
+        CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("example.com"));
+        CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("a-b.example.com"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_hostname_rfc1034("-a.example.com"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_hostname_rfc1034("example.com."));
+    }
+    SECTION("empty hostname")
+    {
+        CHECK_FALSE(jsoncons::jsonschema::validate_hostname_rfc1034(""));
+        CHECK_FALSE(jsoncons::jsonschema::validate_hostname_rfc1034(jsoncons::string_view{}));
+    }
+}
