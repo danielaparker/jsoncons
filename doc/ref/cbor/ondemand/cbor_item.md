@@ -54,6 +54,11 @@ public:
     access_result<cbor_item> at(StringViewLike key) const noexcept;
     template <typename UnsignedInteger>
     access_result<cbor_item> at(UnsignedInteger key) const noexcept;
+    cbor_item::map_view::iterator find(const char* key) const noexcept;
+    template <typename StringViewLike>
+    cbor_item::map_view::iterator find(StringViewLike key) const noexcept;
+    template <typename UnsignedInteger>
+    cbor_item::map_view::iterator find find(UnsignedInteger key) const noexcept;
 };
 
 class cbor_item::array_view
