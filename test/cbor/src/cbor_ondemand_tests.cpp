@@ -433,7 +433,7 @@ TEST_CASE("cbor ondemand typed accessors")
         CHECK((r.error().code() == cbor::ondemand::access_errc::indefinite));
         std::string buf;
         cbor::ondemand::access_result<void> r2;
-        REQUIRE_FALSE((r2 = text_item.get_string(buf)));
+        REQUIRE_FALSE((r2 = text_item.get(buf)));
         CHECK((r2.error().code() == cbor::ondemand::access_errc::invalid_utf8));
     }
 
@@ -491,11 +491,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
     SECTION("text assembles chunked strings")
     {
         std::string s;
-        REQUIRE(parse({0x63,'a','b','c'}).get_string(s));
+        REQUIRE(parse({0x63,'a','b','c'}).get(s));
         CHECK(s == "abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get_string(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
         CHECK(s == "hello");
-        REQUIRE(parse({0x7f,0xff}).get_string(s));
+        REQUIRE(parse({0x7f,0xff}).get(s));
         CHECK(s.empty());
     }
     SECTION("text assembles chunked strings into custom string of char")
@@ -504,11 +504,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
         using custom_string = std::basic_string<char, std::char_traits<char>, char_allocator_type>;
         char_allocator_type alloc(1);
         custom_string s(alloc);
-        REQUIRE(parse({0x63,'a','b','c'}).get_string(s));
+        REQUIRE(parse({0x63,'a','b','c'}).get(s));
         CHECK(s == "abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get_string(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
         CHECK(s == "hello");
-        REQUIRE(parse({0x7f,0xff}).get_string(s));
+        REQUIRE(parse({0x7f,0xff}).get(s));
         CHECK(s.empty());
     }
 #if JSONCONS_HAS_CHAR8
@@ -518,11 +518,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
         using custom_string = std::basic_string<char8_t, std::char_traits<char8_t>, char_allocator_type>;
         char_allocator_type alloc(1);
         custom_string s(alloc);
-        REQUIRE(parse({0x63,'a','b','c'}).get_string(s));
+        REQUIRE(parse({0x63,'a','b','c'}).get(s));
         CHECK(s == u8"abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get_string(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
         CHECK(s == u8"hello");
-        REQUIRE(parse({0x7f,0xff}).get_string(s));
+        REQUIRE(parse({0x7f,0xff}).get(s));
         CHECK(s.empty());
     }
 #endif
@@ -530,25 +530,25 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
     SECTION("bytes assembles chunked strings")
     {
         std::vector<uint8_t> buffer;
-        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get_byte_string(buffer));
+        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get(buffer));
         CHECK((buffer == std::vector<uint8_t>{0x01,0x02,0x03}));
     }
 #if defined (JSONCONS_HAS_STD_BYTE)
     SECTION("bytes assembles chunked strings into std::vector<std::byte>")
     {
         std::vector<std::byte> buffer;
-        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get_byte_string(buffer));
+        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get(buffer));
         CHECK((buffer == std::vector<std::byte>{std::byte(0x01),std::byte(0x02),std::byte(0x03)}));
     }
 #endif
     SECTION("the destination is untouched on kind mismatch")
     {
         std::string s = "sentinel";
-        CHECK_FALSE(parse({0x41,0x01}).get_string(s));
+        CHECK_FALSE(parse({0x41,0x01}).get(s));
         CHECK(s == "sentinel");
 
         std::vector<uint8_t> buffer = {0xaa};
-        CHECK_FALSE(parse({0x61,'a'}).get_byte_string(buffer));
+        CHECK_FALSE(parse({0x61,'a'}).get(buffer));
         CHECK((buffer == std::vector<uint8_t>{0xaa}));
     }
 }
@@ -774,7 +774,7 @@ TEST_CASE("cbor ondemand item children")
     }
 }
 
-TEST_CASE("cbor ondemand at tests")
+TEST_CASE("cbor ondemand map_view::at tests")
 {
     SECTION("test 1")
     {
@@ -840,7 +840,10 @@ TEST_CASE("cbor ondemand at tests")
         REQUIRE(val);
         CHECK(20 == *val);
     }
+}
 
+TEST_CASE("cbor ondemand array_view::at tests")
+{
     SECTION("array item by unsigned integer index")
     {
         const std::vector<uint8_t> data = {
@@ -858,6 +861,72 @@ TEST_CASE("cbor ondemand at tests")
         auto val = (*u_result).get_uint64();
         REQUIRE(val);
         CHECK(3 == *val);
+    }
+}
+
+TEST_CASE("cbor ondemand map_view::find tests")
+{
+    SECTION("test 1")
+    {
+        const std::vector<uint8_t> data = {
+    0x83,       // Array with 3 elements
+    0x01,       // Value: 1
+    0x02,       // Value: 2
+    0x03        // Value: 3
+        };
+
+        auto result = cbor::ondemand::read_item(data);
+        REQUIRE(result);
+        auto map = (*result).as_map();
+        auto it1 = map.find(jsoncons::string_view("bar"));
+        REQUIRE(it1 == map.end());
+
+        auto it2 = map.find(4u);
+        REQUIRE(it2 == map.end());
+    }
+
+    SECTION("mapped item by string key")
+    {
+        const std::vector<uint8_t> data = {
+    0xA3,                         // Map with 3 key-value pairs
+    0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
+    0x01,                         // Value: 1
+    0x63, 0x62, 0x61, 0x72,       // Key: "bar"
+    0x02,                         // Value: 2
+    0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
+    0x03                          // Value: 3
+        };
+
+        auto result = cbor::ondemand::read_item(data);
+        REQUIRE(result);
+        auto map = (*result).as_map();
+        auto it = map.find("bar");
+        REQUIRE(it != map.end());
+        auto val = (*it).second.get_uint64();
+        REQUIRE(val);
+        CHECK(2 == *val);
+    }
+
+    SECTION("mapped item by unsigned integer key")
+    {
+        const std::vector<uint8_t> data = {
+    0xA3,       // Map with 3 key-value pairs
+    0x01,       // Key: unsigned integer 1
+    0x0A,       // Value: 10
+    0x02,       // Key: unsigned integer 2
+    0x14,       // Value: 20
+    0x03,       // Key: unsigned integer 3
+    0x18, 0x1E  // Value: 30
+        };
+
+        auto result = cbor::ondemand::read_item(data);
+        REQUIRE(result);
+        auto map = (*result).as_map();
+        auto it = map.find(2u);
+        REQUIRE(it != map.end());
+        auto val = (*it).second.get_uint64();
+        REQUIRE(val);
+        CHECK(20 == *val);
     }
 }
 
