@@ -13,7 +13,7 @@ On failure, the return value holds a value of type [access_error](access_error.m
 
 ### Examples
 
-#### Access value with string key
+#### Access mapped value with string key
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -68,7 +68,7 @@ Output:
 (2) Key not found
 ```
 
-#### Access value with unsigned integer key
+#### Access mapped value with unsigned integer key
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>

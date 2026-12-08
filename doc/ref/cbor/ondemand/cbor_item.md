@@ -98,15 +98,6 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Returns the the leading tag numbers, innermost first.</td> 
   </tr>
   <tr>
-    <td><code>child_view children() const noexcept</code></td>
-    <td>Returns the data items an item is made of, as checked items: an
-array's elements, a map's keys and values alternating, or the definite-length
-chunks of an indefinite-length string (RFC 8949 section 3.2.3). It is empty
-for anything else. Each child is measured once as the iteration reaches it;
-the last child of a definite-length container is not measured at all, since
-it ends where its parent does.</td> 
-  </tr>
-  <tr>
     <td><code>access_result&lt;uint64_t&gt; get_uint64() const noexcept</code></td>
     <td>Returns an <a href="access_result.md">access_result&lt;uint64_t&gt;</a>.</td> 
   </tr>
@@ -168,12 +159,16 @@ indefinite-length strings into the provided buffer.</td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
   <tr>
+    <td><a href=chldren.md">children</a></td>
+    <td>Returns a child view of the cbor item.</td> 
+  </tr>
+  <tr>
     <td><a href=as_map.md">as_map</a></td>
     <td>Returns a map view of the cbor item.</td> 
   </tr>
   <tr>
-    <td><code>access_result&lt;cbor_item::array_view> as_array() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;cbor_item::array_view&gt;</a>.</td> 
+    <td><a href=as_array.md">as_array</a></td>
+    <td>Returns an array view of the cbor item.</td> 
   </tr>
 </table>
 
@@ -315,102 +310,3 @@ Output:
 Invalid UTF-8
 ```
 
-#### Access mapped item by string key
-
-```cpp
-    const std::vector<uint8_t> data = {
-        0xA3,                         // Map with 3 key-value pairs
-        0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
-        0x01,                         // Value: 1
-        0x63, 0x62, 0x61, 0x72,       // Key: "bar"
-        0x02,                         // Value: 2
-        0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
-        0x03                          // Value: 3
-    };
-
-    auto item = cbor::ondemand::read_item(data);   
-    if (!item)
-    {
-        return 1;
-    }
-    if (auto bar = (*item).at("bar"); bar)
-    {
-        if (auto val = (*bar).get_uint64(); val)
-        {
-            std::cout << "(1) " << *val << "\n";
-        }
-    }
-    else
-    {
-        std::cout << "(1) " << bar.error().message() << "\n";
-    }
-    if (auto qux = (*item).at("qux"); qux)
-    {
-        if (auto val = (*qux).get_uint64(); val)
-        {
-            std::cout << "(2) " << *val << "\n";
-        }
-    }
-    else
-    {
-        std::cout << "(2) " << qux.error().message() << "\n";
-    }
-    return 0;
-}
-```
-Output:
-
-```
-(1) 2
-(2) Key not found
-```
-
-#### Access mapped item by unsigned integer key
-
-```cpp
-    const std::vector<uint8_t> data = {
-        0xA3,         // Map with 3 key-value pairs
-        0x01,         // Key: unsigned integer 1
-        0x0A,         // Value: 10
-        0x02,         // Key: unsigned integer 2
-        0x14,         // Value: 20
-        0x03,         // Key: unsigned integer 3
-        0x18, 0x1E    // Value: 30
-    };
-
-    auto item = cbor::ondemand::read_item(data);   
-    if (!item)
-    {
-        return 1;
-    }
-    if (auto bar = (*item).at(1u); bar)
-    {
-        if (auto val = (*bar).get_uint64(); val)
-        {
-            std::cout << "(1) " << *val << "\n";
-        }
-    }
-    else
-    {
-        std::cout << "(1) " << bar.error().message() << "\n";
-    }
-    if (auto qux = (*item).at(4u); qux)
-    {
-        if (auto val = (*qux).get_uint64(); val)
-        {
-            std::cout << "(2) " << *val << "\n";
-        }
-    }
-    else
-    {
-        std::cout << "(2) " << qux.error().message() << "\n";
-    }
-    return 0;
-}
-```
-Output:
-
-```
-(1) 2
-(2) Key not found
-```
