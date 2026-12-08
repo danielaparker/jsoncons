@@ -787,9 +787,10 @@ TEST_CASE("cbor ondemand at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto bar = (*result).at(jsoncons::string_view("bar"));
+        auto map = (*result).as_map();
+        auto bar = map.at(jsoncons::string_view("bar"));
         REQUIRE_FALSE(bar);
-        CHECK(cbor::ondemand::access_errc::invalid_type == bar.error().code());
+        CHECK(cbor::ondemand::access_errc::key_not_found == bar.error().code());
 
         auto r = (*result).at(4u);
         REQUIRE_FALSE(r);
@@ -810,7 +811,8 @@ TEST_CASE("cbor ondemand at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto bar = (*result).at("bar");
+        auto map = (*result).as_map();
+        auto bar = map.at("bar");
         REQUIRE(bar);
         auto val = (*bar).get_uint64();
         REQUIRE(val);
@@ -831,9 +833,10 @@ TEST_CASE("cbor ondemand at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto bar = (*result).at(2u);
-        REQUIRE(bar);
-        auto val = (*bar).get_uint64();
+        auto map = (*result).as_map();
+        auto bar_result = map.at(2u);
+        REQUIRE(bar_result);
+        auto val = (*bar_result).get_uint64();
         REQUIRE(val);
         CHECK(20 == *val);
     }
