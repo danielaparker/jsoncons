@@ -1078,7 +1078,6 @@ public:
 
     class child_iterator;
     class child_view;
-
     class map_iterator;
     class map_view;
 
@@ -1381,91 +1380,99 @@ private:
 // definite-length container ends where its parent does, so is not measured.
 class cbor_item::map_iterator
 {
-    const uint8_t* pos_;    // current child's begin, nullptr when exhausted
+    const uint8_t* key_pos_;    // current child's begin, nullptr when exhausted
+    const uint8_t* value_pos_;    // current child's begin, nullptr when exhausted
     const uint8_t* next_;   // current child's end, the next child's begin
     const uint8_t* end_;    // the parent's end
     uint64_t remaining_;    // raw children left; indefinite ends at a break
     ondemand_detail::item_head head_;
     const uint8_t* content_;
+
+    friend class map_view;
 public:
-    using value_type = cbor_item;
-    using reference = cbor_item;
+    using value_type = std::pair<cbor_item,cbor_item>;
+    using reference = value_type;
     using pointer = void;
     using difference_type = std::ptrdiff_t;
     using iterator_category = std::input_iterator_tag;
 
     map_iterator() noexcept
-        : pos_(nullptr), next_(nullptr), end_(nullptr), remaining_(0), content_(nullptr)
+        : key_pos_(nullptr), value_pos_(nullptr), next_(nullptr), end_(nullptr), remaining_(0), content_(nullptr)
     {
     }
 
-    cbor_item operator*() const noexcept
+    reference operator*() const noexcept
     {
-        assert(pos_ != nullptr);
-        return ondemand_detail::item_access::make(
-            span<const uint8_t>(pos_, static_cast<std::size_t>(next_ - pos_)),
-            head_, content_);
+        assert(key_pos_ != nullptr);
+        return reference{ondemand_detail::item_access::make(
+            span<const uint8_t>(key_pos_, static_cast<std::size_t>(value_pos_ - key_pos_)),
+            head_, content_),
+            ondemand_detail::item_access::make(
+                span<const uint8_t>(key_pos_, static_cast<std::size_t>(next_ - value_pos_)),
+                head_, content_)};
     }
 
     map_iterator& operator++()
     {
-        advance();
+        key_pos_ = advance();
+        value_pos_ = advance();
         return *this;
     }
 
     map_iterator operator++(int)
     {
         map_iterator temp = *this;
-        advance();
+        key_pos_ = advance();
+        value_pos_ = advance();
         return temp;
     }
 
     friend bool operator==(const map_iterator& a, const map_iterator& b) noexcept
     {
-        return a.pos_ == b.pos_;
+        return a.key_pos_ == b.key_pos_;
     }
 
     friend bool operator!=(const map_iterator& a, const map_iterator& b) noexcept
     {
-        return a.pos_ != b.pos_;
+        return a.key_pos_ != b.key_pos_;
     }
 
 private:
     friend class map_view;
 
     map_iterator(const uint8_t* first, const uint8_t* end, uint64_t remaining)
-        : pos_(nullptr), next_(first), end_(end), remaining_(remaining), content_(nullptr)
+        : key_pos_(nullptr), next_(first), end_(end), remaining_(remaining), content_(nullptr)
     {
-        advance();
+        key_pos_ = advance();
+        value_pos_ = advance();
     }
 
-    void advance()
+    const uint8_t* advance()
     {
-        pos_ = next_;
+        const uint8_t* pos = next_;
         if (remaining_ == ondemand_detail::indefinite_array_marker)
         {
-            if (*pos_ == 0xff)
+            if (*pos == 0xff)
             {
-                pos_ = nullptr;
-                return;
+                return nullptr;
             }
         }
         else if (remaining_ == 0)
         {
-            pos_ = nullptr;
-            return;
+            return nullptr;
         }
         else
         {
             --remaining_;
         }
 
-        const uint8_t* p = pos_;
+        const uint8_t* p = pos;
         cbor_errc ec = ondemand_detail::read_value_head(p, end_, head_);
         assert(ec == cbor_errc{});
         (void)ec;
         content_ = p;
         next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
+        return pos;
     }
 };
 
@@ -1494,6 +1501,19 @@ public:
             (remaining_ == ondemand_detail::indefinite_array_marker
                 ? *first_ == 0xff : remaining_ == 0);
     }
+
+    access_result<cbor_item> at(const char* key) const noexcept
+    {
+        return at(jsoncons::string_view(key));
+    }
+
+    template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
+        && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
+    access_result<cbor_item> at(StringViewLike key) const noexcept;
+
+    template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
+        int>::type = 0>
+    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
 
 private:
     friend class cbor_item;
@@ -1562,7 +1582,7 @@ inline std::size_t cbor_item::content_size() const noexcept
         return static_cast<std::size_t>(head_.value);
     }
     std::size_t size = 0;
-    for (const cbor_item chunk : children())
+    for (const auto chunk : children())
     {
         size += static_cast<std::size_t>(chunk.head_.value);
     }
@@ -1882,6 +1902,50 @@ access_result<cbor_item> cbor_item::at(UnsignedInteger key) const noexcept
     {
         return result_type(jsoncons::unexpect, access_errc::invalid_type);
     }
+}
+
+template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
+    && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
+access_result<cbor_item> cbor_item::map_view::at(StringViewLike key) const noexcept
+{
+    using result_type = access_result<cbor_item>;
+
+    for (auto child : *this)
+    {
+        auto sv_result = child.first.get_string();
+        if (sv_result && *sv_result == key)
+        {
+            return result_type{child.second};
+        }
+        else
+        { 
+            return result_type(jsoncons::unexpect, access_errc::invalid_type);
+        }
+    }
+
+    return result_type(jsoncons::unexpect, access_errc::key_not_found);
+}
+
+template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
+    int>::type>
+access_result<cbor_item> cbor_item::map_view::at(UnsignedInteger key) const noexcept
+{
+    using result_type = access_result<cbor_item>;
+
+    for (auto child : *this)
+    {
+        auto sv_result = child.first.get_uint64();
+        if (sv_result && *sv_result == key)
+        {
+            return result_type{child.second};
+        }
+        else
+        { 
+            return result_type(jsoncons::unexpect, access_errc::invalid_type);
+        }
+    }
+
+    return result_type(jsoncons::unexpect, access_errc::key_not_found);
 }
 
 access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noexcept

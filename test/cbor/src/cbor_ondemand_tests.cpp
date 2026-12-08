@@ -1148,7 +1148,7 @@ TEST_CASE("cbor::ondemand map_view tests")
         cbor::ondemand::cbor_item item = *item_result;
         for (auto member : item.as_map())
         {
-            auto str_result = member.get_string();
+            auto str_result = member.second.get_string();
             if (str_result)
             {
                 //std::cout << *str_result << "\n";
