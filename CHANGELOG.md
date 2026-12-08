@@ -87,6 +87,14 @@ master
 
   - Git PR #831: cbor ondemand: bound the tag-skipping loop in read_value_head
 
+  - Git PR #832: range-check double to integer conversions in try_as_integer
+
+  - Git PR #833: uint128: correct the limb split and carries in operator*
+
+  - Git PR #834: uri: zero-pad one-digit percent escapes in the part encoders
+
+  - Git PR #835: bigint: correct the zero-fill length when operator&= shrinks a value
+
 - Changes:
 
   - Until 1.11.0, the CBOR parser converted bigfloats to a hexadecimal 
