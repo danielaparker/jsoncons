@@ -35,41 +35,6 @@ struct cbor_item::cbor_bigfloat_int64_exp
     cbor_item mantissa;
 };
 
-class cbor_item::child_view
-{
-public:
-    map_iterator begin() const;
-    map_iterator end() const noexcept;
-    bool empty() const noexcept;
-};
-
-class cbor_item::map_view
-{
-public:
-    map_iterator begin() const;
-    map_iterator end() const noexcept;
-    bool empty() const noexcept;
-    access_result<cbor_item> at(const char* key) const noexcept;
-    template <typename StringViewLike>
-    access_result<cbor_item> at(StringViewLike key) const noexcept;
-    template <typename UnsignedInteger>
-    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
-    cbor_item::map_view::iterator find(const char* key) const noexcept;
-    template <typename StringViewLike>
-    cbor_item::map_view::iterator find(StringViewLike key) const noexcept;
-    template <typename UnsignedInteger>
-    cbor_item::map_view::iterator find find(UnsignedInteger key) const noexcept;
-};
-
-class cbor_item::array_view
-{
-public:
-    map_iterator begin() const;
-    map_iterator end() const noexcept;
-    bool empty() const noexcept;
-    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
-};
-
 #### Accessors
 
 <table border="0">

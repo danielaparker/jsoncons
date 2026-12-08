@@ -1080,8 +1080,6 @@ public:
     class child_view;
     class map_iterator;
     class map_view;
-    class array_iterator;
-    class array_view;
 
     // The item's leading tag numbers, outermost first.
     tag_view tags() const noexcept;
@@ -1096,11 +1094,6 @@ public:
     // keys and values alternating, or the definite-length chunks of an
     // indefinite-length string (RFC 8949 3.2.3). Empty for anything else.
     map_view as_map() const noexcept;
-
-    // The data items this item is made of: an array's elements, a map's
-    // keys and values alternating, or the definite-length chunks of an
-    // indefinite-length string (RFC 8949 3.2.3). Empty for anything else.
-    array_view as_array() const noexcept;
 
     // The typed accessors return false, leaving `value` unchanged, if the
     // item is not of that kind or range.
@@ -1516,18 +1509,31 @@ public:
         int>::type = 0>
     access_result<cbor_item> at(UnsignedInteger key) const noexcept;
 
-    cbor_item::map_iterator find(const char* key) const noexcept
+    cbor_item::map_view::iterator find(const char* key) const noexcept
     {
         return find(jsoncons::string_view(key));
     }
 
     template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
         && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
-    cbor_item::map_iterator find(StringViewLike key) const noexcept;
+    cbor_item::map_view::iterator find(StringViewLike key) const noexcept;
 
     template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
         int>::type = 0>
-    cbor_item::map_iterator find(UnsignedInteger key) const noexcept;
+    cbor_item::map_view::iterator find(UnsignedInteger key) const noexcept;
+
+    cbor_item::map_view::iterator find(cbor_item::map_view::iterator hint, const char* key) const noexcept
+    {
+        return find(hint, jsoncons::string_view(key));
+    }
+
+    template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
+        && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
+    cbor_item::map_view::iterator find(cbor_item::map_view::iterator hint, StringViewLike key) const noexcept;
+
+    template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
+        int>::type = 0>
+    cbor_item::map_view::iterator find(cbor_item::map_view::iterator hint, UnsignedInteger key) const noexcept;
 
 private:
     friend class cbor_item;
@@ -1536,154 +1542,6 @@ private:
     {
     }
 };
-
-// Iterates an item's children, measuring each once. The last child of a
-// definite-length container ends where its parent does, so is not measured.
-class cbor_item::array_iterator
-{
-    const uint8_t* pos_;    // current child's begin, nullptr when exhausted
-    const uint8_t* next_;   // current child's end, the next child's begin
-    const uint8_t* end_;    // the parent's end
-    uint64_t remaining_;    // raw children left; indefinite ends at a break
-    ondemand_detail::item_head head_;
-    const uint8_t* content_;
-public:
-    using value_type = cbor_item;
-    using reference = cbor_item;
-    using pointer = void;
-    using difference_type = std::ptrdiff_t;
-    using iterator_category = std::input_iterator_tag;
-
-    array_iterator() noexcept
-        : pos_(nullptr), next_(nullptr), end_(nullptr), remaining_(0), content_(nullptr)
-    {
-    }
-
-    cbor_item operator*() const noexcept
-    {
-        assert(pos_ != nullptr);
-        return ondemand_detail::item_access::make(
-            span<const uint8_t>(pos_, static_cast<std::size_t>(next_ - pos_)),
-            head_, content_);
-    }
-
-    array_iterator& operator++()
-    {
-        advance();
-        return *this;
-    }
-
-    array_iterator operator++(int)
-    {
-        array_iterator temp = *this;
-        advance();
-        return temp;
-    }
-
-    friend bool operator==(const array_iterator& a, const array_iterator& b) noexcept
-    {
-        return a.pos_ == b.pos_;
-    }
-
-    friend bool operator!=(const array_iterator& a, const array_iterator& b) noexcept
-    {
-        return a.pos_ != b.pos_;
-    }
-
-private:
-    friend class array_view;
-
-    array_iterator(const uint8_t* first, const uint8_t* end, uint64_t remaining)
-        : pos_(nullptr), next_(first), end_(end), remaining_(remaining), content_(nullptr)
-    {
-        advance();
-    }
-
-    void advance()
-    {
-        pos_ = next_;
-        if (remaining_ == ondemand_detail::indefinite_array_marker)
-        {
-            if (*pos_ == 0xff)
-            {
-                pos_ = nullptr;
-                return;
-            }
-        }
-        else if (remaining_ == 0)
-        {
-            pos_ = nullptr;
-            return;
-        }
-        else
-        {
-            --remaining_;
-        }
-
-        const uint8_t* p = pos_;
-        cbor_errc ec = ondemand_detail::read_value_head(p, end_, head_);
-        assert(ec == cbor_errc{});
-        (void)ec;
-        content_ = p;
-        next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
-    }
-};
-
-class cbor_item::array_view
-{
-    const uint8_t* first_{nullptr};
-    const uint8_t* end_{nullptr};
-    uint64_t remaining_{0};
-public:
-    using iterator = array_iterator;
-    using const_iterator = array_iterator;
-
-    array_iterator begin() const
-    {
-        return first_ == nullptr ? array_iterator() : array_iterator(first_, end_, remaining_);
-    }
-
-    array_iterator end() const noexcept
-    {
-        return array_iterator();
-    }
-
-    bool empty() const noexcept
-    {
-        return first_ == nullptr ||
-            (remaining_ == ondemand_detail::indefinite_array_marker
-                ? *first_ == 0xff : remaining_ == 0);
-    }
-
-    template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
-        int>::type = 0>
-    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
-
-private:
-    friend class cbor_item;
-    array_view(const uint8_t* first, const uint8_t* end, uint64_t remaining) noexcept
-        : first_(first), end_(end), remaining_(remaining)
-    {
-    }
-};
-
-template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
-    int>::type>
-access_result<cbor_item> cbor_item::array_view::at(UnsignedInteger index) const noexcept
-{
-    using result_type = access_result<cbor_item>;
-
-    std::size_t i = 0;
-    for (auto child : *this)
-    {
-        if (i++ == index)
-        {
-            return result_type{child};
-        }
-    }
-
-    return result_type(jsoncons::unexpect, access_errc::result_out_of_range);
-}
 
 inline cbor_item::child_view cbor_item::children() const noexcept
 {
@@ -1724,21 +1582,6 @@ inline cbor_item::map_view cbor_item::as_map() const noexcept
         return map_view(content_, end, ondemand_detail::indefinite_array_marker);
     }
     return map_view(nullptr, nullptr, 0);
-}
-
-inline cbor_item::array_view cbor_item::as_array() const noexcept
-{
-    const uint8_t* const end = bytes_.data() + bytes_.size();
-    if (head_.major_type == cbor::cbor_major_type::array)
-    {
-        if (!head_.indefinite())
-        {
-            const bool is_map = head_.major_type == cbor::cbor_major_type::map;
-            return array_view(content_, end, is_map ? 2 * head_.value : head_.value);
-        }
-        return array_view(content_, end, ondemand_detail::indefinite_array_marker);
-    }
-    return array_view(nullptr, nullptr, 0);
 }
 
 inline std::size_t cbor_item::content_size() const noexcept
@@ -2037,7 +1880,7 @@ access_result<cbor_item> cbor_item::map_view::at(UnsignedInteger key) const noex
 
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
     && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
-cbor_item::map_iterator cbor_item::map_view::find(StringViewLike key) const noexcept
+cbor_item::map_view::iterator cbor_item::map_view::find(StringViewLike key) const noexcept
 {
     const auto last = end();
     for (auto it = begin(); it != last; ++it)
@@ -2057,10 +1900,72 @@ cbor_item::map_iterator cbor_item::map_view::find(StringViewLike key) const noex
 
 template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
     int>::type>
-cbor_item::map_iterator cbor_item::map_view::find(UnsignedInteger key) const noexcept
+cbor_item::map_view::iterator cbor_item::map_view::find(UnsignedInteger key) const noexcept
 {
     const auto last = end();
     for (auto it = begin(); it != last; ++it)
+    {
+        auto u_result = (*it).first.get_uint64();
+        if (u_result)
+        {
+            if (*u_result == key)
+            {
+                return it;
+            }
+        }
+    }
+
+    return last;
+}
+
+template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
+    && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
+cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::iterator hint, StringViewLike key) const noexcept
+{
+    const auto last = end();
+    for (auto it = hint; it != last; ++it)
+    {
+        auto sv_result = (*it).first.get_string();
+        if (sv_result)
+        {
+            if (*sv_result == key)
+            { 
+                return it;
+            }
+        }
+    }
+    for (auto it = begin(); it != hint; ++it)
+    {
+        auto sv_result = (*it).first.get_string();
+        if (sv_result)
+        {
+            if (*sv_result == key)
+            { 
+                return it;
+            }
+        }
+    }
+
+    return last;
+}
+
+template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
+    int>::type>
+cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::iterator hint, UnsignedInteger key) const noexcept
+{
+    const auto last = end();
+    for (auto it = hint; it != last; ++it)
+    {
+        auto u_result = (*it).first.get_uint64();
+        if (u_result)
+        {
+            if (*u_result == key)
+            {
+                return it;
+            }
+        }
+    }
+    for (auto it = begin(); it != hint; ++it)
     {
         auto u_result = (*it).first.get_uint64();
         if (u_result)

@@ -231,47 +231,6 @@ int access_mapped_value_with_unsigned_integer_key()
     return 0;
 }
 
-int access_indexed_value()
-{
-    const std::vector<uint8_t> data = {
-0x83,       // Array with 3 elements
-0x01,       // Value: 1
-0x02,       // Value: 2
-0x03        // Value: 3
-    };
-
-    auto item_result = cbor::ondemand::read_item(data);
-    if (!item_result)
-    {
-        return 1;
-    }
-    auto array_view = (*item_result).as_array();
-    if (auto index_result = array_view.at(2u); index_result)
-    {
-        if (auto val_result = (*index_result).get_uint64(); val_result)
-        {
-            std::cout << "(1) " << *val_result << "\n";
-        }
-    }
-    else
-    {
-        std::cout << "(1) " << index_result.error().message() << "\n";
-    }
-    if (auto index_result = array_view.at(4u); index_result)
-    {
-        if (auto val_result = (*index_result).get_uint64(); val_result)
-        {
-            std::cout << "(2) " << *val_result << "\n";
-        }
-    }
-    else
-    {
-        std::cout << "(2) " << index_result.error().message() << "\n";
-    }
-
-    return 0;
-}
-
 int indefinite_length_string_chunks()
 {
     const std::vector<uint8_t> data = {
@@ -647,8 +606,6 @@ int main()
     access_mapped_value_with_string_key();
     std::cout << "\n";
     access_mapped_value_with_unsigned_integer_key();
-    std::cout << "\n";
-    access_indexed_value();
     std::cout << "\n";
     indefinite_length_string_chunks();
     std::cout << "\n";

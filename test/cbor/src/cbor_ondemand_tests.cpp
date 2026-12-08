@@ -842,28 +842,6 @@ TEST_CASE("cbor ondemand map_view::at tests")
     }
 }
 
-TEST_CASE("cbor ondemand array_view::at tests")
-{
-    SECTION("array item by unsigned integer index")
-    {
-        const std::vector<uint8_t> data = {
-    0x83,       // Array with 3 elements
-    0x01,       // Value: 1
-    0x02,       // Value: 2
-    0x03        // Value: 3
-        };
-
-        auto result = cbor::ondemand::read_item(data);
-        REQUIRE(result);
-        auto array_view = (*result).as_array();
-        auto u_result = array_view.at(2u);
-        REQUIRE(u_result);
-        auto val = (*u_result).get_uint64();
-        REQUIRE(val);
-        CHECK(3 == *val);
-    }
-}
-
 TEST_CASE("cbor ondemand map_view::find tests")
 {
     SECTION("test 1")
