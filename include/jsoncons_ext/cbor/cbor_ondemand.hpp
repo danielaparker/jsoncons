@@ -2039,8 +2039,6 @@ template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_
     && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
 cbor_item::map_iterator cbor_item::map_view::find(StringViewLike key) const noexcept
 {
-    using result_type = access_result<cbor_item>;
-
     const auto last = end();
     for (auto it = begin(); it != last; ++it)
     {
@@ -2061,8 +2059,6 @@ template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsign
     int>::type>
 cbor_item::map_iterator cbor_item::map_view::find(UnsignedInteger key) const noexcept
 {
-    using result_type = access_result<cbor_item>;
-
     const auto last = end();
     for (auto it = begin(); it != last; ++it)
     {
