@@ -145,7 +145,7 @@ int indefinite_length_string_invalid_utf8()
     return 0;
 }
 
-int mapped_item_by_string_key()
+int access_value_with_string_key()
 {
     const std::vector<uint8_t> data = {
         0xA3,                         // Map with 3 key-value pairs
@@ -162,32 +162,33 @@ int mapped_item_by_string_key()
     {
         return 1;
     }
-    if (auto bar = (*item_result).at("bar"); bar)
+    auto map_view = (*item_result).as_map();
+    if (auto key_result = map_view.at("bar"); key_result)
     {
-        if (auto val = (*bar).get_uint64(); val)
+        if (auto val_result = (*key_result).get_uint64(); val_result)
         {
-            std::cout << "(1) " << *val << "\n";
+            std::cout << "(1) " << *val_result << "\n";
         }
     }
     else
     {
-        std::cout << "(1) " << bar.error().message() << "\n";
+        std::cout << "(1) " << key_result.error().message() << "\n";
     }
-    if (auto qux = (*item_result).at("qux"); qux)
+    if (auto key_result = map_view.at("qux"); key_result)
     {
-        if (auto val = (*qux).get_uint64(); val)
+        if (auto val_result = (*key_result).get_uint64(); val_result)
         {
-            std::cout << "(2) " << *val << "\n";
+            std::cout << "(2) " << *val_result << "\n";
         }
     }
     else
     {
-        std::cout << "(2) " << qux.error().message() << "\n";
+        std::cout << "(2) " << key_result.error().message() << "\n";
     }
     return 0;
 }
 
-int mapped_item_by_unsigned_integer_key()
+int access_value_with_unsigned_integer_key()
 {
     const std::vector<uint8_t> data = {
         0xA3,       // Map with 3 key-value pairs
@@ -204,27 +205,28 @@ int mapped_item_by_unsigned_integer_key()
     {
         return 1;
     }
-    if (auto bar = (*item_result).at(1u); bar)
+    auto map_view = (*item_result).as_map();
+    if (auto key_result = map_view.at(1u); key_result)
     {
-        if (auto val = (*bar).get_uint64(); val)
+        if (auto val_result = (*key_result).get_uint64(); val_result)
         {
-            std::cout << "(1) " << *val << "\n";
+            std::cout << "(1) " << *val_result << "\n";
         }
     }
     else
     {
-        std::cout << "(1) " << bar.error().message() << "\n";
+        std::cout << "(1) " << key_result.error().message() << "\n";
     }
-    if (auto qux = (*item_result).at(4u); qux)
+    if (auto key_result = map_view.at(4u); key_result)
     {
-        if (auto val = (*qux).get_uint64(); val)
+        if (auto val_result = (*key_result).get_uint64(); val_result)
         {
-            std::cout << "(2) " << *val << "\n";
+            std::cout << "(2) " << *val_result << "\n";
         }
     }
     else
     {
-        std::cout << "(2) " << qux.error().message() << "\n";
+        std::cout << "(2) " << key_result.error().message() << "\n";
     }
     return 0;
 }
@@ -469,9 +471,7 @@ int main()
     std::cout << "\n";
     indefinite_length_string_invalid_utf8();
     std::cout << "\n";
-    mapped_item_by_string_key();
-    std::cout << "\n";
-    mapped_item_by_unsigned_integer_key();
+    access_value_with_unsigned_integer_key();
     std::cout << "\n";
     access_bignum();
     std::cout << "\n";
@@ -484,5 +484,9 @@ int main()
     access_bigdecimal_cbor_exp();
     std::cout << "\n";
     access_bigfloat_cbor_exp();
+    std::cout << "\n";
+    access_value_with_string_key();
+    std::cout << "\n";
+    access_value_with_unsigned_integer_key();
 }
 

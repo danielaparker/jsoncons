@@ -37,6 +37,7 @@ struct cbor_item::cbor_bigfloat_int64_exp
 
 class cbor_item::child_view
 {
+public:
     map_iterator begin() const;
     map_iterator end() const noexcept;
     bool empty() const noexcept;
@@ -44,6 +45,7 @@ class cbor_item::child_view
 
 class cbor_item::map_view
 {
+public:
     map_iterator begin() const;
     map_iterator end() const noexcept;
     bool empty() const noexcept;
@@ -56,6 +58,7 @@ class cbor_item::map_view
 
 class cbor_item::array_view
 {
+public:
     map_iterator begin() const;
     map_iterator end() const noexcept;
     bool empty() const noexcept;
@@ -165,8 +168,8 @@ indefinite-length strings into the provided buffer.</td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><code>access_result&lt;cbor_item::map_view> as_map() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;cbor_item::map_view&gt;</a>.</td> 
+    <td><a href=as_map.md">as_map</a></td>
+    <td>Returns a map view of the cbor item.</td> 
   </tr>
   <tr>
     <td><code>access_result&lt;cbor_item::array_view> as_array() const noexcept</code></td>
