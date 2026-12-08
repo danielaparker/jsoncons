@@ -787,13 +787,14 @@ TEST_CASE("cbor ondemand at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto bar = (*result).at(jsoncons::string_view("bar"));
+        auto map = (*result).as_map();
+        auto bar = map.at(jsoncons::string_view("bar"));
         REQUIRE_FALSE(bar);
-        CHECK(cbor::ondemand::access_errc::invalid_type == bar.error().code());
+        CHECK(cbor::ondemand::access_errc::key_not_found == bar.error().code());
 
-        auto r = (*result).at(4u);
+        auto r = map.at(4u);
         REQUIRE_FALSE(r);
-        CHECK(cbor::ondemand::access_errc::result_out_of_range == r.error().code());
+        CHECK(cbor::ondemand::access_errc::key_not_found == r.error().code());
     }
 
     SECTION("mapped item by string key")
@@ -810,7 +811,8 @@ TEST_CASE("cbor ondemand at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto bar = (*result).at("bar");
+        auto map = (*result).as_map();
+        auto bar = map.at("bar");
         REQUIRE(bar);
         auto val = (*bar).get_uint64();
         REQUIRE(val);
@@ -831,9 +833,10 @@ TEST_CASE("cbor ondemand at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto bar = (*result).at(2u);
-        REQUIRE(bar);
-        auto val = (*bar).get_uint64();
+        auto map = (*result).as_map();
+        auto bar_result = map.at(2u);
+        REQUIRE(bar_result);
+        auto val = (*bar_result).get_uint64();
         REQUIRE(val);
         CHECK(20 == *val);
     }
@@ -849,9 +852,10 @@ TEST_CASE("cbor ondemand at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto r = (*result).at(2u);
-        REQUIRE(r);
-        auto val = (*r).get_uint64();
+        auto array_view = (*result).as_array();
+        auto u_result = array_view.at(2u);
+        REQUIRE(u_result);
+        auto val = (*u_result).get_uint64();
         REQUIRE(val);
         CHECK(3 == *val);
     }
@@ -1148,7 +1152,7 @@ TEST_CASE("cbor::ondemand map_view tests")
         cbor::ondemand::cbor_item item = *item_result;
         for (auto member : item.as_map())
         {
-            auto str_result = member.get_string();
+            auto str_result = member.second.get_string();
             if (str_result)
             {
                 //std::cout << *str_result << "\n";
