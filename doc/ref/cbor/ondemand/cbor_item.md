@@ -168,6 +168,10 @@ indefinite-length strings into the provided buffer.</td>
     <td><code>access_result&lt;cbor_item::map_view> as_map() const noexcept</code></td>
     <td>Returns an <a href="access_result.md">access_result&lt;cbor_item::map_view&gt;</a>.</td> 
   </tr>
+  <tr>
+    <td><code>access_result&lt;cbor_item::array_view> as_array() const noexcept</code></td>
+    <td>Returns an <a href="access_result.md">access_result&lt;cbor_item::array_view&gt;</a>.</td> 
+  </tr>
 </table>
 
 ### Examples

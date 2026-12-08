@@ -1158,19 +1158,6 @@ public:
 
     template <typename ByteBuffer,typename std::enable_if<ext_traits::is_byte_buffer<ByteBuffer>::value, int>::type = 0>
     access_result<void> get_byte_string(ByteBuffer& buf) const;
-/*
-    access_result<cbor_item> at(const char* key) const noexcept
-    {
-        return at(jsoncons::string_view(key));
-    }
-
-    template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
-        && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
-    access_result<cbor_item> at(StringViewLike key) const noexcept;
-*/
-    template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
-        int>::type = 0>
-    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
 
     access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
 
@@ -1655,6 +1642,10 @@ public:
                 ? *first_ == 0xff : remaining_ == 0);
     }
 
+    template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
+        int>::type = 0>
+    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
+
 private:
     friend class cbor_item;
     array_view(const uint8_t* first, const uint8_t* end, uint64_t remaining) noexcept
@@ -1662,6 +1653,24 @@ private:
     {
     }
 };
+
+template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
+    int>::type>
+access_result<cbor_item> cbor_item::array_view::at(UnsignedInteger index) const noexcept
+{
+    using result_type = access_result<cbor_item>;
+
+    std::size_t i = 0;
+    for (auto child : *this)
+    {
+        if (i++ == index)
+        {
+            return result_type{child};
+        }
+    }
+
+    return result_type(jsoncons::unexpect, access_errc::result_out_of_range);
+}
 
 inline cbor_item::child_view cbor_item::children() const noexcept
 {
@@ -1692,25 +1701,14 @@ inline cbor_item::child_view cbor_item::children() const noexcept
 inline cbor_item::map_view cbor_item::as_map() const noexcept
 {
     const uint8_t* const end = bytes_.data() + bytes_.size();
-    switch (head_.major_type)
+    if (head_.major_type == cbor::cbor_major_type::map)
     {
-        case cbor::cbor_major_type::array:
-        case cbor::cbor_major_type::map:
-            if (!head_.indefinite())
-            {
-                const bool is_map = head_.major_type == cbor::cbor_major_type::map;
-                return map_view(content_, end, is_map ? 2 * head_.value : head_.value);
-            }
-            return map_view(content_, end, ondemand_detail::indefinite_array_marker);
-        case cbor::cbor_major_type::byte_string:
-        case cbor::cbor_major_type::text_string:
-            if (head_.indefinite())
-            {
-                return map_view(content_, end, ondemand_detail::indefinite_array_marker);
-            }
-            break;
-        default:
-            break;
+        if (!head_.indefinite())
+        {
+            const bool is_map = head_.major_type == cbor::cbor_major_type::map;
+            return map_view(content_, end, is_map ? 2 * head_.value : head_.value);
+        }
+        return map_view(content_, end, ondemand_detail::indefinite_array_marker);
     }
     return map_view(nullptr, nullptr, 0);
 }
@@ -1718,25 +1716,14 @@ inline cbor_item::map_view cbor_item::as_map() const noexcept
 inline cbor_item::array_view cbor_item::as_array() const noexcept
 {
     const uint8_t* const end = bytes_.data() + bytes_.size();
-    switch (head_.major_type)
+    if (head_.major_type == cbor::cbor_major_type::array)
     {
-        case cbor::cbor_major_type::array:
-        case cbor::cbor_major_type::map:
-            if (!head_.indefinite())
-            {
-                const bool is_map = head_.major_type == cbor::cbor_major_type::map;
-                return array_view(content_, end, is_map ? 2 * head_.value : head_.value);
-            }
-            return array_view(content_, end, ondemand_detail::indefinite_array_marker);
-        case cbor::cbor_major_type::byte_string:
-        case cbor::cbor_major_type::text_string:
-            if (head_.indefinite())
-            {
-                return array_view(content_, end, ondemand_detail::indefinite_array_marker);
-            }
-            break;
-        default:
-            break;
+        if (!head_.indefinite())
+        {
+            const bool is_map = head_.major_type == cbor::cbor_major_type::map;
+            return array_view(content_, end, is_map ? 2 * head_.value : head_.value);
+        }
+        return array_view(content_, end, ondemand_detail::indefinite_array_marker);
     }
     return array_view(nullptr, nullptr, 0);
 }
@@ -1990,84 +1977,6 @@ access_result<void> cbor_item::get_byte_string(ByteBuffer& buf) const
     }
 
     return result_type{};
-}
-
-/*template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
-    && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
-access_result<cbor_item> cbor_item::at(StringViewLike key) const noexcept
-{
-    using result_type = access_result<cbor_item>;
-
-    if (head_.major_type != cbor::cbor_major_type::map)
-    {
-        return result_type(jsoncons::unexpect, access_errc::invalid_type);
-    }
-    bool is_key = true;
-    access_result<jsoncons::string_view> k;
-    for (auto child : children())
-    {
-        if (is_key)
-        {
-            k = child.get_string();
-        }
-        else 
-        {
-            if (k && *k == key)
-            {
-                return result_type{child};
-            }
-        }
-        is_key = !is_key;
-    }
-
-    return result_type(jsoncons::unexpect, access_errc::key_not_found);
-}*/
-
-template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
-    int>::type>
-access_result<cbor_item> cbor_item::at(UnsignedInteger key) const noexcept
-{
-    using result_type = access_result<cbor_item>;
-
-    if (head_.major_type == cbor::cbor_major_type::map)
-    {
-        bool is_key = true;
-        access_result<uint64_t> k;
-        for (auto child : children())
-        {
-            if (is_key)
-            {
-                k = child.get_uint64();
-            }
-            else 
-            {
-                if (k && *k == key)
-                {
-                    return result_type{child};
-                }
-            }
-            is_key = !is_key;
-        }
-
-        return result_type(jsoncons::unexpect, access_errc::key_not_found);
-    }
-    else if (head_.major_type == cbor::cbor_major_type::array)
-    {
-        std::size_t index = 0;
-        for (auto child : children())
-        {
-            if (index++ == key)
-            {
-                return result_type{child};
-            }
-        }
-
-        return result_type(jsoncons::unexpect, access_errc::result_out_of_range);
-    }
-    else
-    {
-        return result_type(jsoncons::unexpect, access_errc::invalid_type);
-    }
 }
 
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value

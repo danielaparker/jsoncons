@@ -792,9 +792,9 @@ TEST_CASE("cbor ondemand at tests")
         REQUIRE_FALSE(bar);
         CHECK(cbor::ondemand::access_errc::key_not_found == bar.error().code());
 
-        auto r = (*result).at(4u);
+        auto r = map.at(4u);
         REQUIRE_FALSE(r);
-        CHECK(cbor::ondemand::access_errc::result_out_of_range == r.error().code());
+        CHECK(cbor::ondemand::access_errc::key_not_found == r.error().code());
     }
 
     SECTION("mapped item by string key")
@@ -852,9 +852,10 @@ TEST_CASE("cbor ondemand at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto r = (*result).at(2u);
-        REQUIRE(r);
-        auto val = (*r).get_uint64();
+        auto array_view = (*result).as_array();
+        auto u_result = array_view.at(2u);
+        REQUIRE(u_result);
+        auto val = (*u_result).get_uint64();
         REQUIRE(val);
         CHECK(3 == *val);
     }
