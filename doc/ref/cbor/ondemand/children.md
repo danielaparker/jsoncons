@@ -12,7 +12,7 @@ it ends where its parent does.
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_item::child_view`.
+On success, the return value holds a value of type [cbor_item::child_view](./child_view.md).
 
 On failure, the return value holds a value of type [access_error](access_error.md). 
 

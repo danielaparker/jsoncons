@@ -1,30 +1,10 @@
-### jsoncons::cbor::ondemand::cbor_item
+### jsoncons::cbor::ondemand::cbor_item::map_view
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 ```
 
-An `cbor_item` is one complete, structurally valid encoding. 
-
-#### Helper types
-
-class cbor_item::map_view
-{
-public:
-    map_iterator begin() const;
-    map_iterator end() const noexcept;
-    bool empty() const noexcept;
-    access_result<cbor_item> at(const char* key) const noexcept;
-    template <typename StringViewLike>
-    access_result<cbor_item> at(StringViewLike key) const noexcept;
-    template <typename UnsignedInteger>
-    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
-    cbor_item::map_view::iterator find(const char* key) const noexcept;
-    template <typename StringViewLike>
-    cbor_item::map_view::iterator find(StringViewLike key) const noexcept;
-    template <typename UnsignedInteger>
-    cbor_item::map_view::iterator find find(UnsignedInteger key) const noexcept;
-};
+A `map_view` provides a view of a `cbor_item` as a map. 
 
 Member type                         |Definition
 ------------------------------------|------------------------------
@@ -37,8 +17,40 @@ Member type                         |Definition
 
 <table border="0">
   <tr>
-    <td><code>cbor_major_type major_type() const noexcept</code></td>
-    <td>Returns a <a href="../cbor_major_type.md">cbor_major_type</></td> 
+    <td><code>iterator begin() const noexcept</code></td>
+    <td>Returns an iterator to the beginning.</td> 
+  </tr>
+  <tr>
+    <td><code>iterator end() const noexcept</code></td>
+    <td>Returns an iterator to the end.</td> 
+  </tr>
+  <tr>
+    <td><code>bool empty() const noexcept</code></td>
+    <td>Checks whether the map is empty.</td> 
+  </tr>
+  <tr>
+    <td><code>access_result<cbor_item> at(const char* key) const noexcept</code></td>
+    <td>Access a cbor_item by string key.</td> 
+  </tr>
+  <tr>
+    <td><code>template <typename StringViewLike&lt;<br>access_result<cbor_item> at(StringViewLike key) const noexcept</code></td>
+    <td>Access a cbor_item by string key.</td> 
+  </tr>
+  <tr>
+    <td><code>template <typename UnsignedInteger><br>access_result<cbor_item> at(UnsignedInteger key) const noexcept</code></td>
+    <td>Access a cbor_item by unsigned integer key.</td> 
+  </tr>
+  <tr>
+    <td><code>iterator find(iterator  hint, const char* key) const noexcept</code></td>
+    <td>Access a cbor_item by string key starting from `hint` position, checking earlier fields if not found.</td> 
+  </tr>
+  <tr>
+    <td><code>template <typename StringViewLike&lt;<br>iterator find(iterator hint, StringViewLike key) const noexcept</code></td>
+    <td>Access a cbor_item by string key starting from `hint` position, checking earlier fields if not found.</td> 
+  </tr>
+  <tr>
+    <td><code>template <typename UnsignedInteger><br>iterator find(iterator hint, UnsignedInteger key) const noexcept</code></td>
+    <td>Access a cbor_item by unsigned integer key starting from `hint` position, checking earlier fields if not found.</td> 
   </tr>
 </table>
 

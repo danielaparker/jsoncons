@@ -855,12 +855,12 @@ TEST_CASE("cbor ondemand map_view::find tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto map = (*result).as_map();
-        auto it1 = map.find(jsoncons::string_view("bar"));
-        REQUIRE(it1 == map.end());
+        auto map_view = (*result).as_map();
+        auto it1 = map_view.find(map_view.begin(), jsoncons::string_view("bar"));
+        REQUIRE(it1 == map_view.end());
 
-        auto it2 = map.find(4u);
-        REQUIRE(it2 == map.end());
+        auto it2 = map_view.find(map_view.begin(), 4u);
+        REQUIRE(it2 == map_view.end());
     }
 
     SECTION("mapped item by string key")
@@ -877,9 +877,9 @@ TEST_CASE("cbor ondemand map_view::find tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto map = (*result).as_map();
-        auto it = map.find("bar");
-        REQUIRE(it != map.end());
+        auto map_view = (*result).as_map();
+        auto it = map_view.find(map_view.begin(), "bar");
+        REQUIRE(it != map_view.end());
         auto val = (*it).second.get_uint64();
         REQUIRE(val);
         CHECK(2 == *val);
@@ -899,9 +899,9 @@ TEST_CASE("cbor ondemand map_view::find tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto map = (*result).as_map();
-        auto it = map.find(2u);
-        REQUIRE(it != map.end());
+        auto map_view = (*result).as_map();
+        auto it = map_view.find(map_view.begin(), 2u);
+        REQUIRE(it != map_view.end());
         auto val = (*it).second.get_uint64();
         REQUIRE(val);
         CHECK(20 == *val);

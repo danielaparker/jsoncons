@@ -7,7 +7,7 @@ Returns a map view of a cbor item.
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_item::map_view`.
+On success, the return value holds a value of type [cbor_item::map_view](./map_view.md).
 
 On failure, the return value holds a value of type [access_error](access_error.md). 
 

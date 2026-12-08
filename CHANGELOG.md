@@ -95,6 +95,10 @@ master
 
   - Git PR #835: bigint: correct the zero-fill length when operator&= shrinks a value
 
+  - Git PR #836: jsonschema: reject an empty hostname in validate_hostname_rfc1034
+
+  - Git PR #837: cbor::ondemand: bound the tag loop in read_value_head to the input
+
 - Changes:
 
   - Until 1.11.0, the CBOR parser converted bigfloats to a hexadecimal 

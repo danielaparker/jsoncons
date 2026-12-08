@@ -1335,8 +1335,10 @@ class cbor_item::child_view
     const uint8_t* end_{nullptr};
     uint64_t remaining_{0};
 public:
+    using value_type = cbor_item;
+    using reference = value_type;
     using iterator = child_iterator;
-    using const_iterator = child_iterator;
+    using const_iterator = iterator;
 
     child_iterator begin() const
     {
@@ -1476,6 +1478,8 @@ class cbor_item::map_view
     const uint8_t* end_{nullptr};
     uint64_t remaining_{0};
 public:
+    using value_type = std::pair<cbor_item,cbor_item>;
+    using reference = value_type;
     using iterator = map_iterator;
     using const_iterator = map_iterator;
 
@@ -1508,19 +1512,6 @@ public:
     template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
         int>::type = 0>
     access_result<cbor_item> at(UnsignedInteger key) const noexcept;
-
-    cbor_item::map_view::iterator find(const char* key) const noexcept
-    {
-        return find(jsoncons::string_view(key));
-    }
-
-    template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
-        && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
-    cbor_item::map_view::iterator find(StringViewLike key) const noexcept;
-
-    template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
-        int>::type = 0>
-    cbor_item::map_view::iterator find(UnsignedInteger key) const noexcept;
 
     cbor_item::map_view::iterator find(cbor_item::map_view::iterator hint, const char* key) const noexcept
     {
@@ -1876,46 +1867,6 @@ access_result<cbor_item> cbor_item::map_view::at(UnsignedInteger key) const noex
     }
 
     return result_type(jsoncons::unexpect, access_errc::key_not_found);
-}
-
-template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
-    && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
-cbor_item::map_view::iterator cbor_item::map_view::find(StringViewLike key) const noexcept
-{
-    const auto last = end();
-    for (auto it = begin(); it != last; ++it)
-    {
-        auto sv_result = (*it).first.get_string();
-        if (sv_result)
-        {
-            if (*sv_result == key)
-            { 
-                return it;
-            }
-        }
-    }
-
-    return last;
-}
-
-template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
-    int>::type>
-cbor_item::map_view::iterator cbor_item::map_view::find(UnsignedInteger key) const noexcept
-{
-    const auto last = end();
-    for (auto it = begin(); it != last; ++it)
-    {
-        auto u_result = (*it).first.get_uint64();
-        if (u_result)
-        {
-            if (*u_result == key)
-            {
-                return it;
-            }
-        }
-    }
-
-    return last;
 }
 
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value

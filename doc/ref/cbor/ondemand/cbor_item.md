@@ -132,10 +132,6 @@ indefinite-length strings into the provided byte string buffer.</td>
     <td><a href=as_map.md">as_map</a></td>
     <td>Returns a map view of the cbor item.</td> 
   </tr>
-  <tr>
-    <td><a href=as_array.md">as_array</a></td>
-    <td>Returns an array view of the cbor item.</td> 
-  </tr>
 </table>
 
 ### Examples
