@@ -1,7 +1,7 @@
-### jsoncons::cbor::ondemand::children
+### jsoncons::cbor::ondemand::cbor_item::children
 
 ```cpp
-access_result<cbor_item::child_view> children() const noexcept;
+child_view children() const noexcept;
 ```
 Returns the data items an item is made of, as checked items: an
 array's elements, a map's keys and values alternating, or the definite-length
@@ -12,9 +12,7 @@ it ends where its parent does.
 
 #### Return value
 
-On success, the return value holds a value of type [cbor_item::child_view](./child_view.md).
-
-On failure, the return value holds a value of type [access_error](access_error.md). 
+The return value is a value of type [child_view](./child_view.md).
 
 ### Examples
 

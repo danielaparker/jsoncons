@@ -1,15 +1,13 @@
-### jsoncons::cbor::ondemand::as_map
+### jsoncons::cbor::ondemand::cbor_item::as_map
 
 ```cpp
-access_result<cbor_item::map_view> as_map() const noexcept;
+map_view as_map() const noexcept;
 ```
 Returns a map view of a cbor item.
 
 #### Return value
 
-On success, the return value holds a value of type [cbor_item::map_view](./map_view.md).
-
-On failure, the return value holds a value of type [access_error](access_error.md). 
+The return value is a value of type [map_view](./map_view.md).
 
 ### Examples
 

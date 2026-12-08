@@ -35,6 +35,13 @@ struct cbor_item::cbor_bigfloat_int64_exp
     cbor_item mantissa;
 };
 
+####
+
+Member type    |Definition
+---------------|------------------------------
+[child_view](./child_view.md)) | A view of a cbor_item as a list of child items  
+[map_view](./map_view.md)      | A view of a cbor_item as a list of key-value pairs
+
 #### Accessors
 
 <table border="0">
