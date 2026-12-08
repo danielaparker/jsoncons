@@ -133,14 +133,14 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Returns an <a href="access_result.md">access_result&lt;jsoncons::span&lt;const uint8_t&gt;&gt;</a>.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename CharBuffer&gt;<br/> access_result&lt;void> get_string(CharBuffer& buffer) const</code></td>
+    <td><code>template &lt;typename String&gt;<br/> access_result&lt;void> get(String& buffer) const</code></td>
     <td>Copying get_string overload guaranteed to produce valid UTF-8, assembles
-indefinite-length strings into the provided buffer.</td> 
+indefinite-length strings into the provided string buffer.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename ByteBuffer&gt;<br/>access_result&lt;void> get_byte_string(ByteBuffer& buffer) const</code></td>
+    <td><code>template &lt;typename ByteString&gt;<br/>access_result&lt;void> get_byte_string(ByteString& buffer) const</code></td>
     <td>Copying get_byte_string overload, assembles
-indefinite-length strings into the provided buffer.</td> 
+indefinite-length strings into the provided byte string buffer.</td> 
   </tr>
   <tr>
     <td><code>template &lt;typename UnsignedInteger&gt;<br/>access_result&lt;cbor_item> at(UnsignedInteger key) const noexcept</code></td>
