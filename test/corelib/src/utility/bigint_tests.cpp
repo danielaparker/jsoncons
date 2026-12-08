@@ -173,6 +173,43 @@ TEST_CASE("test_logical_operations")
     CHECK(test);
 }
 
+TEST_CASE("bigint operator&= tests")
+{
+    SECTION("three words &= one word")
+    {
+        jsoncons::bigint a("6277101735386680763835789423207666416102355444464034512895"); // 2^192-1
+        jsoncons::bigint b(255);
+        jsoncons::bigint expected(255);
+        a &= b;
+        CHECK(expected == a);
+    }
+
+    SECTION("three words &= two words")
+    {
+        jsoncons::bigint a("6277101735386680763835789423207666416102355444464034512895"); // 2^192-1
+        jsoncons::bigint b("340282366920938463463374607431768211455");                    // 2^128-1
+        a &= b;
+        CHECK(b == a);
+    }
+
+    SECTION("four words &= two words")
+    {
+        jsoncons::bigint a("12345678901234567890123456789012345678901234567890123456789");
+        jsoncons::bigint b("1267650600228229401496703205383"); // 2^100+7
+        jsoncons::bigint expected("1267650600228229401496703205381");
+        a &= b;
+        CHECK(expected == a);
+    }
+
+    SECTION("three words &= 0")
+    {
+        jsoncons::bigint a("6277101735386680763835789423207666416102355444464034512895"); // 2^192-1
+        jsoncons::bigint b(0);
+        a &= b;
+        CHECK(b == a);
+    }
+}
+
 TEST_CASE("test_addition")
 {
     jsoncons::bigint x( "4444444444444444444444444444444" );

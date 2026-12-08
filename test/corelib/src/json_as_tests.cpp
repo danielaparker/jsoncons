@@ -2,6 +2,7 @@
 // Distributed under Boost license
 
 #include <ctime>
+#include <limits>
 #include <map>
 #include <sstream>
 #include <utility>
@@ -147,6 +148,34 @@ TEST_CASE("json::as<unsigned __int128>()")
 }
 #pragma GCC diagnostic pop
 #endif
+
+TEST_CASE("as integer from double tests")
+{
+    SECTION("in range")
+    {
+        CHECK(jsoncons::json::parse("1.5").as<int64_t>() == 1);
+        CHECK(jsoncons::json::parse("-1.5").as<int64_t>() == -1);
+        CHECK(jsoncons::json::parse("255.9").as<uint8_t>() == 255);
+        CHECK(jsoncons::json::parse("-9223372036854775808.0").as<int64_t>() ==
+            (std::numeric_limits<int64_t>::lowest)());
+    }
+    SECTION("out of range")
+    {
+        CHECK_FALSE(jsoncons::json::parse("1e30").try_as<int64_t>());
+        CHECK_FALSE(jsoncons::json::parse("1e30").try_as<int32_t>());
+        CHECK_FALSE(jsoncons::json::parse("-1.5").try_as<uint64_t>());
+        CHECK_FALSE(jsoncons::json::parse("300.0").try_as<uint8_t>());
+        CHECK_FALSE(jsoncons::json::parse("9223372036854775808.0").try_as<int64_t>());
+        CHECK_FALSE(jsoncons::json::parse("18446744073709551616.0").try_as<uint64_t>());
+    }
+    SECTION("not a number")
+    {
+        jsoncons::json doc(std::numeric_limits<double>::quiet_NaN());
+        REQUIRE(doc.is_double());
+        CHECK_FALSE(doc.try_as<int64_t>());
+        CHECK_FALSE(doc.try_as<uint64_t>());
+    }
+}
 
 TEST_CASE("as byte string tests")
 {

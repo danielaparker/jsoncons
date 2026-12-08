@@ -3685,7 +3685,14 @@ namespace jsoncons {
                 case json_storage_kind::half_float:
                     return result_type(static_cast<T>(cast<half_storage>().value()));
                 case json_storage_kind::float64:
-                    return result_type(static_cast<T>(cast<double_storage>().value()));
+                {
+                    T val{0};
+                    if (!jsoncons::double_to_integer(cast<double_storage>().value(), val))
+                    {
+                        return result_type(jsoncons::unexpect, conv_errc::not_integer);
+                    }
+                    return val;
+                }
                 case json_storage_kind::int64:
                     return result_type(static_cast<T>(cast<int64_storage>().value()));
                 case json_storage_kind::uint64:

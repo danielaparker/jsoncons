@@ -105,6 +105,32 @@ TEST_CASE("json_cursor string_value as<unsigned> test")
     CHECK(cursor.done());
 }
 
+TEST_CASE("json_cursor double_value get<int64_t> test")
+{
+    SECTION("in range")
+    {
+        std::string s = "1.5";
+        json_string_cursor cursor(s);
+
+        REQUIRE_FALSE(cursor.done());
+        CHECK(jsoncons::staj_events::double_value == cursor.current().event_type());
+        std::error_code ec;
+        CHECK(1 == cursor.current().get<int64_t>(ec));
+        CHECK_FALSE(ec);
+    }
+    SECTION("out of range")
+    {
+        std::string s = "1e30";
+        json_string_cursor cursor(s);
+
+        REQUIRE_FALSE(cursor.done());
+        CHECK(jsoncons::staj_events::double_value == cursor.current().event_type());
+        std::error_code ec;
+        cursor.current().get<int64_t>(ec);
+        CHECK(ec == conv_errc::not_integer);
+    }
+}
+
 TEST_CASE("json_cursor null_value test")
 {
     std::string s = "null";
