@@ -51,7 +51,7 @@ TEST_CASE("decode_traits std::string")
 {
     SECTION("is_string")
     {
-        CHECK(ext_traits::is_string<std::string>::value);
+        CHECK(ext_traits::is_string_like<std::string>::value);
     }
     SECTION("string")
     {

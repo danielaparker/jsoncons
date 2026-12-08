@@ -145,12 +145,12 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename String&gt;<br/> access_result&lt;void> get(String& buffer) const</code></td>
+    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> get(StringLike& buffer) const</code></td>
     <td>Copying get_string overload guaranteed to produce valid UTF-8, assembles
 indefinite-length strings into the provided string buffer.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename ByteString&gt;<br/>access_result&lt;void> get(ByteString& buffer) const</code></td>
+    <td><code>template &lt;typename ByteContainer&gt;<br/>access_result&lt;void> get(ByteContainer& buffer) const</code></td>
     <td>Copying get_byte_string overload, assembles
 indefinite-length strings into the provided byte string buffer.</td> 
   </tr>

@@ -451,7 +451,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
     template <typename Json,typename T>
     struct json_traits<Json, T, 
         typename std::enable_if<!is_json_traits_declared<T>::value && 
-                                ext_traits::is_string<T>::value &&
+                                ext_traits::is_string_like<T>::value &&
                                 std::is_same<typename Json::char_type,typename T::value_type>::value>::type>
     {
         using result_type = conversion_result<T>;
@@ -478,7 +478,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
     template <typename Json,typename T>
     struct json_traits<Json, T, 
                             typename std::enable_if<!is_json_traits_declared<T>::value && 
-                                                    ext_traits::is_string<T>::value &&
+                                                    ext_traits::is_string_like<T>::value &&
                                                     !std::is_same<typename Json::char_type,typename T::value_type>::value>::type>
     {
         using char_type = typename Json::char_type;
@@ -878,7 +878,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
     struct json_traits<Json, T, 
         typename std::enable_if<!is_json_traits_declared<T>::value && 
                                 ext_traits::is_map_like<T>::value &&
-                                ext_traits::is_string<typename T::key_type>::value &&
+                                ext_traits::is_string_like<typename T::key_type>::value &&
                                 is_json_traits_specialized<Json,typename T::mapped_type>::value>::type
     >
     {
@@ -943,7 +943,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
     struct json_traits<Json, T, 
         typename std::enable_if<!is_json_traits_declared<T>::value && 
                                 ext_traits::is_map_like<T>::value &&
-                                !ext_traits::is_string<typename T::key_type>::value &&
+                                !ext_traits::is_string_like<typename T::key_type>::value &&
                                 is_json_traits_specialized<Json,typename T::key_type>::value &&
                                 is_json_traits_specialized<Json,typename T::mapped_type>::value>::type
     >

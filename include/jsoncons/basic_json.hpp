@@ -3593,8 +3593,8 @@ namespace jsoncons {
         }
 
         template <typename T>
-        typename std::enable_if<(!ext_traits::is_string<T>::value && 
-                                 ext_traits::is_byte_buffer<T>::value) ||
+        typename std::enable_if<(!ext_traits::is_string_like<T>::value && 
+                                 ext_traits::is_byte_string_like<T>::value) ||
                                  ext_traits::is_basic_byte_string<T>::value,T>::type
         as(byte_string_arg_t, semantic_tag hint) const
         {
@@ -3876,7 +3876,7 @@ namespace jsoncons {
         }
 
         template <typename T,typename Alloc, typename TempAlloc>
-        typename std::enable_if<ext_traits::is_string<T>::value &&
+        typename std::enable_if<ext_traits::is_string_like<T>::value &&
                                std::is_same<char_type,typename T::value_type>::value,conversion_result<T>>::type
         try_as_string(const allocator_set<Alloc,TempAlloc>& aset) const
         {

@@ -515,13 +515,13 @@ namespace ext_traits {
                                              is_detected<container_npos_t,T>::value
     >::type> : std::true_type {};
 
-    // is_string
+    // is_string_like
 
     template <typename T,typename Enable=void>
-    struct is_string : std::false_type {};
+    struct is_string_like : std::false_type {};
 
     template <typename T>
-    struct is_string<T, 
+    struct is_string_like<T, 
                      typename std::enable_if<is_string_or_string_view<T>::value &&
                                              has_allocator_type<T>::value
     >::type> : std::true_type {};
@@ -717,13 +717,13 @@ namespace ext_traits {
                                    std::is_same<typename Container::value_type,ValueT>::value
     >::type> : std::true_type {};
 
-    // is_byte_buffer
+    // is_byte_string_like
 
     template <typename Container,typename Enable=void>
-    struct is_byte_buffer : std::false_type {};
+    struct is_byte_string_like : std::false_type {};
 
     template <typename Container>
-    struct is_byte_buffer<Container, 
+    struct is_byte_string_like<Container, 
            typename std::enable_if<is_back_insertable<Container>::value &&
                                    is_byte<typename Container::value_type>::value
     >::type> : std::true_type {};

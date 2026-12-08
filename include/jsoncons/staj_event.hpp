@@ -319,7 +319,7 @@ public:
     }
 
     template <typename T,typename Allocator,typename CharT_ = CharT>
-    typename std::enable_if<ext_traits::is_string<T>::value && std::is_same<typename T::value_type, CharT_>::value, T>::type
+    typename std::enable_if<ext_traits::is_string_like<T>::value && std::is_same<typename T::value_type, CharT_>::value, T>::type
     get_(Allocator alloc,std::error_code& ec) const
     {
         constexpr const char_type* true_literal = JSONCONS_CSTRING_CONSTANT(char_type,"true"); 

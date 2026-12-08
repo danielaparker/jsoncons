@@ -1153,11 +1153,11 @@ public:
     // Copies string content, assembling chunked strings. `value` is replaced
     // on success, unchanged on failure, and may alias the item's bytes.
 
-    template <typename String,typename std::enable_if<ext_traits::is_string<String>::value && ext_traits::is_narrow_char<typename String::value_type>::value, int>::type = 0>
-    access_result<void> get(String& buf) const;
+    template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type = 0>
+    access_result<void> get(StringLike& buf) const;
 
-    template <typename ByteString,typename std::enable_if<!ext_traits::is_string<ByteString>::value && ext_traits::is_byte_buffer<ByteString>::value, int>::type = 0>
-    access_result<void> get(ByteString& buf) const;
+    template <typename ByteContainer,typename std::enable_if<!ext_traits::is_string_like<ByteContainer>::value && ext_traits::is_byte_string_like<ByteContainer>::value, int>::type = 0>
+    access_result<void> get(ByteContainer& buf) const;
 
     access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
 
@@ -1863,10 +1863,10 @@ inline bool validate_text(const cbor_item& text_item) noexcept
     return true; // not text
 }
 
-template <typename String,typename std::enable_if<ext_traits::is_string<String>::value && ext_traits::is_narrow_char<typename String::value_type>::value, int>::type>
-access_result<void> cbor_item::get(String& buf) const
+template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
+access_result<void> cbor_item::get(StringLike& buf) const
 {
-    using char_type = typename String::value_type;
+    using char_type = typename StringLike::value_type;
     using result_type = access_result<void>;
     if (head_.major_type != cbor::cbor_major_type::text_string)
     {
@@ -1922,10 +1922,10 @@ access_result<void> cbor_item::get(String& buf) const
     return result_type{};
 }
 
-template <typename ByteString,typename std::enable_if<!ext_traits::is_string<ByteString>::value && ext_traits::is_byte_buffer<ByteString>::value, int>::type>
-access_result<void> cbor_item::get(ByteString& buf) const
+template <typename ByteContainer,typename std::enable_if<!ext_traits::is_string_like<ByteContainer>::value && ext_traits::is_byte_string_like<ByteContainer>::value, int>::type>
+access_result<void> cbor_item::get(ByteContainer& buf) const
 {
-    using byte_type = typename ByteString::value_type;
+    using byte_type = typename ByteContainer::value_type;
     using result_type = access_result<void>;
     if (head_.major_type != cbor::cbor_major_type::byte_string)
     {

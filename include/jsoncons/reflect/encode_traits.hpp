@@ -127,7 +127,7 @@ struct encode_traits<T,
 // string
 template <typename T>
 struct encode_traits<T,
-    typename std::enable_if<ext_traits::is_string<T>::value /*&&
+    typename std::enable_if<ext_traits::is_string_like<T>::value /*&&
                             std::is_same<typename T::value_type,CharT>::value*/ 
 >::type>
 {
