@@ -35,6 +35,33 @@ struct cbor_item::cbor_bigfloat_int64_exp
     cbor_item mantissa;
 };
 
+class cbor_item::child_view
+{
+    map_iterator begin() const;
+    map_iterator end() const noexcept;
+    bool empty() const noexcept;
+};
+
+class cbor_item::map_view
+{
+    map_iterator begin() const;
+    map_iterator end() const noexcept;
+    bool empty() const noexcept;
+    access_result<cbor_item> at(const char* key) const noexcept;
+    template <typename StringViewLike>
+    access_result<cbor_item> at(StringViewLike key) const noexcept;
+    template <typename UnsignedInteger>
+    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
+};
+
+class cbor_item::array_view
+{
+    map_iterator begin() const;
+    map_iterator end() const noexcept;
+    bool empty() const noexcept;
+    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
+};
+
 #### Accessors
 
 <table border="0">
@@ -122,14 +149,6 @@ indefinite-length strings into the provided buffer.</td>
 indefinite-length strings into the provided buffer.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename StringViewLike&gt;<br/>access_result&lt;cbor_item> at(StringViewLike key) const noexcept</code></td>
-    <td>Returns item if found, otherwise error.</td> 
-  </tr>
-  <tr>
-    <td><code>access_result&lt;cbor_item> at(const char* key) const noexcept</code></td>
-    <td>Returns item if found, otherwise error.</td> 
-  </tr>
-  <tr>
     <td><code>template &lt;typename UnsignedInteger&gt;<br/>access_result&lt;cbor_item> at(UnsignedInteger key) const noexcept</code></td>
     <td>Returns mapped item from map or indexed item from array if found, otherwise error.</td> 
   </tr>
@@ -144,6 +163,10 @@ indefinite-length strings into the provided buffer.</td>
   <tr>
     <td><a href=get_bigfloat.md">get_bigfloat<br/>get_bigfloat_int64_exp</a></td>
     <td>Acceses a CBOR big float value.</td> 
+  </tr>
+  <tr>
+    <td><code>access_result&lt;cbor_item::map_view> as_map() const noexcept</code></td>
+    <td>Returns an <a href="access_result.md">access_result&lt;cbor_item::map_view&gt;</a>.</td> 
   </tr>
 </table>
 
