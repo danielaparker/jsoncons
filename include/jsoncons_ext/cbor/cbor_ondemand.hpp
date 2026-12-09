@@ -1258,8 +1258,8 @@ public:
     using iterator_category = std::input_iterator_tag;
 
     child_iterator() noexcept = default;
-    child_iterator(const child_iterator& other) noexcept = default;
-    child_iterator& operator=(const child_iterator& other) noexcept = default;
+    child_iterator(const child_iterator& other) = default;
+    child_iterator& operator=(const child_iterator& other) = default;
 
     cbor_item operator*() const noexcept
     {
@@ -1389,8 +1389,8 @@ public:
     using iterator_category = std::input_iterator_tag;
 
     map_iterator() noexcept = default;
-    map_iterator(const map_iterator& other) noexcept = default;
-    map_iterator& operator=(const map_iterator& other) noexcept = default;
+    map_iterator(const map_iterator& other) = default;
+    map_iterator& operator=(const map_iterator& other) = default;
 
     reference operator*() const noexcept
     {
