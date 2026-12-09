@@ -574,6 +574,53 @@ TEST_CASE("basic_json number compare")
     }
 }
 
+TEST_CASE("basic_json half precision compare")
+{
+    // half precision values, e.g. decoded from CBOR 0xf9, compare by the value they hold
+    jsoncons::json one(jsoncons::half_arg, 0x3c00); // 1.0
+    jsoncons::json five_and_a_half(jsoncons::half_arg, 0x4580); // 5.5
+
+    SECTION("half and double")
+    {
+        CHECK(one == jsoncons::json(1.0));
+        CHECK(jsoncons::json(1.0) == one);
+        CHECK(five_and_a_half == jsoncons::json(5.5));
+        CHECK(jsoncons::json(5.5) == five_and_a_half);
+        CHECK(one < jsoncons::json(1.5));
+        CHECK(jsoncons::json(1.5) > one);
+        CHECK(five_and_a_half > jsoncons::json(5.0));
+        CHECK(jsoncons::json(5.0) < five_and_a_half);
+    }
+
+    SECTION("half and integer")
+    {
+        CHECK(one == jsoncons::json(1));
+        CHECK(jsoncons::json(1) == one);
+        CHECK(one == jsoncons::json(uint64_t(1)));
+        CHECK(jsoncons::json(uint64_t(1)) == one);
+        CHECK(five_and_a_half < jsoncons::json(6));
+        CHECK(jsoncons::json(6) > five_and_a_half);
+    }
+
+    SECTION("half and half")
+    {
+        CHECK(one == jsoncons::json(jsoncons::half_arg, 0x3c00));
+        CHECK(one != five_and_a_half);
+        CHECK(one < five_and_a_half);
+        CHECK(five_and_a_half > one);
+    }
+
+    SECTION("half and non-numeric")
+    {
+        jsoncons::json s{"Hello world"};
+
+        CHECK(one != s);
+        CHECK(s != one);
+        CHECK(one < s);
+        CHECK(s > one);
+    }
+}
+
 TEST_CASE("basic_json bool comparator")
 {
     SECTION("bool")
