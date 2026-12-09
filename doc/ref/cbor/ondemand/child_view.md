@@ -10,8 +10,8 @@ An `cbor_item` is one complete, structurally valid encoding.
 
 Member type                         |Definition
 ------------------------------------|------------------------------
-`value_type`                        | cbor_item
-`reference_type`                    | value_type
+`value_type`                        | `cbor_item`
+`reference_type`                    | `value_type`
 `iterator`|A [LegacyInputIterator](https://en.cppreference.com/cpp/named_req/InputIterator) to `value_type`
 `const_iterator`|`iterator`
 

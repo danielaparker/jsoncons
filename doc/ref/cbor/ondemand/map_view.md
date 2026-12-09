@@ -8,8 +8,8 @@ A `map_view` provides a view of a `cbor_item` as a map.
 
 Member type                         |Definition
 ------------------------------------|------------------------------
-`value_type`                        | std::pair<cbor_item,cbor_item>
-`reference_type`                    | value_type
+`value_type`                        | `std::pair<cbor_item,cbor_item>`
+`reference_type`                    | `value_type`
 `iterator`|A [LegacyInputIterator](https://en.cppreference.com/cpp/named_req/InputIterator) to `value_type`
 `const_iterator`|`iterator`
 
