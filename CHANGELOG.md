@@ -125,6 +125,8 @@ master
 
   - Added checks to detect invalid CBOR multi-dimensional arrays
 
+  - Added `value_or` function to `jsoncons::expected`
+
 Release 1.10.0
 --------------
 

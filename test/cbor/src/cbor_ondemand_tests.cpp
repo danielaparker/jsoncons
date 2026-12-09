@@ -787,12 +787,12 @@ TEST_CASE("cbor ondemand map_view::at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto map = (*result).as_map();
-        auto bar = map.at(jsoncons::string_view("bar"));
+        auto map_view = (*result).as_map();
+        auto bar = map_view.at(jsoncons::string_view("bar"));
         REQUIRE_FALSE(bar);
         CHECK(cbor::ondemand::access_errc::key_not_found == bar.error().code());
 
-        auto r = map.at(4u);
+        auto r = map_view.at(4u);
         REQUIRE_FALSE(r);
         CHECK(cbor::ondemand::access_errc::key_not_found == r.error().code());
     }
@@ -811,8 +811,8 @@ TEST_CASE("cbor ondemand map_view::at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto map = (*result).as_map();
-        auto bar = map.at("bar");
+        auto map_view = (*result).as_map();
+        auto bar = map_view.at("bar");
         REQUIRE(bar);
         auto val = (*bar).get_uint64();
         REQUIRE(val);
@@ -833,8 +833,8 @@ TEST_CASE("cbor ondemand map_view::at tests")
 
         auto result = cbor::ondemand::read_item(data);
         REQUIRE(result);
-        auto map = (*result).as_map();
-        auto bar_result = map.at(2u);
+        auto map_view = (*result).as_map();
+        auto bar_result = map_view.at(2u);
         REQUIRE(bar_result);
         auto val = (*bar_result).get_uint64();
         REQUIRE(val);
@@ -883,6 +883,38 @@ TEST_CASE("cbor ondemand map_view::find tests")
         auto val = (*it).second.get_uint64();
         REQUIRE(val);
         CHECK(2 == *val);
+    }
+
+    SECTION("mapped item by string key with hint")
+    {
+        const std::vector<uint8_t> data = {
+    0xA3,                         // Map with 3 key-value pairs
+    0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
+    0x01,                         // Value: 1
+    0x63, 0x62, 0x61, 0x72,       // Key: "bar"
+    0x02,                         // Value: 2
+    0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
+    0x03                          // Value: 3
+        };
+
+        auto result = cbor::ondemand::read_item(data);
+        REQUIRE(result);
+        auto map_view = (*result).as_map();
+        auto it = map_view.find("bar");
+        REQUIRE(it != map_view.end());
+        auto val = (*it).second.get_uint64();
+        REQUIRE(val);
+        CHECK(2 == *val);
+        it = map_view.find(it, "baz");
+        REQUIRE(it != map_view.end());
+        val = (*it).second.get_uint64();
+        REQUIRE(val);
+        CHECK(3 == *val);
+        it = map_view.find(it, "foo");
+        REQUIRE(it != map_view.end());
+        val = (*it).second.get_uint64();
+        REQUIRE(val);
+        CHECK(1 == *val);
     }
 
     SECTION("mapped item by unsigned integer key")

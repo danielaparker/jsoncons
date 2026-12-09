@@ -1042,6 +1042,9 @@ public:
     struct cbor_bigfloat;
     struct cbor_bigfloat_int64_exp;
 
+    cbor_item(const cbor_item& other) noexcept = default;
+    cbor_item& operator=(const cbor_item& other) noexcept = default;
+
     // The item's complete encoding, including leading tags.
     span<const uint8_t> encoded_bytes() const noexcept
     {
@@ -1368,6 +1371,7 @@ private:
 // definite-length container ends where its parent does, so is not measured.
 class cbor_item::map_iterator
 {
+public:
     const uint8_t* pos_{nullptr};    // current child's begin, nullptr when exhausted
     const uint8_t* next_{nullptr};   // current child's end, the next child's begin
     const uint8_t* end_{nullptr};    // the parent's end
@@ -1843,14 +1847,15 @@ access_result<cbor_item> cbor_item::map_view::at(StringViewLike key) const noexc
 {
     using result_type = access_result<cbor_item>;
 
-    for (auto child : *this)
+    const auto last = end();
+    for (auto it = begin(); it != last; ++it)
     {
-        auto sv_result = child.first.get_string();
+        auto sv_result = (*it).first.get_string();
         if (sv_result)
         {
             if (*sv_result == key)
             { 
-                return result_type{child.second};
+                return result_type{(*it).second};
             }
         }
     }

@@ -58,21 +58,21 @@ int main()
     {
         if (is_key)
         {
-            key = child.get_string().value();
+            key = child.get_string().value_or("");
         }
         else if (child.type() == cbor::ondemand::cbor_type::array)
         {
             std::cout << key << ":";
             for (const cbor::ondemand::cbor_item element : child.children())
             {
-                uint64_t value = element.get_uint64().value();
+                uint64_t value = element.get_uint64().value_or(0);
                 std::cout << " " << value;
             }
             std::cout << "\n";
         }
         else
         {
-            uint64_t value = child.get_uint64().value();
+            uint64_t value = child.get_uint64().value_or(0);
             std::cout << key << ": " << value << "\n";
         }
         is_key = !is_key;

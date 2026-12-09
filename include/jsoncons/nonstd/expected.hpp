@@ -190,6 +190,26 @@ public:
         JSONCONS_THROW(std::runtime_error("Bad expected access"));
     }
 
+    template< class U = typename std::remove_cv<T>::type> 
+    JSONCONS_CPP14_CONSTEXPR T value_or( U&& default_value ) const&
+    {
+        if (has_value_)
+        {
+            return std::move(this->value_);
+        }
+        return std::move(default_value);
+    }
+
+    template< class U = typename std::remove_cv<T>::type > 
+    constexpr T value_or( U&& default_value ) &&
+    {
+        if (has_value_)
+        {
+            return std::move(this->value_);
+        }
+        return std::move(default_value);
+    }
+
     JSONCONS_CPP14_CONSTEXPR E& error() & noexcept
     {
         assert(!has_value_);

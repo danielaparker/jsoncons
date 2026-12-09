@@ -121,3 +121,47 @@ Output:
 (2) Key not found
 ```
 
+#### Find by string key using hint
+
+```cpp
+#include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <iostream>
+
+int main()
+{
+    const std::vector<uint8_t> data = {
+        0xA3,                         // Map with 3 key-value pairs
+        0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
+        0x01,                         // Value: 1
+        0x63, 0x62, 0x61, 0x72,       // Key: "bar"
+        0x02,                         // Value: 2
+        0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
+        0x03                          // Value: 3
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);   
+    if (!item_result)
+    {
+        return 1;
+    }
+    auto map_view = (*item_result).as_map();
+    auto it = map_view.find("foo");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    it = map_view.find(it, "bar");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    it = map_view.find(it, "baz");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+
+    return 0;
+}
+```
+Output:
+```
+foo: 1
+bar: 2
+baz: 3
+```
+
