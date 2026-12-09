@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <map>
 #include <system_error>
 
 #include <jsoncons/config/jsoncons_config.hpp>

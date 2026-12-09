@@ -308,7 +308,8 @@ namespace draft201909 {
                 uri relative((*it).value().template as<std::string>());
                 auto ref = context.get_base_uri().resolve(relative);
                 auto orig = jsoncons::make_unique<recursive_ref_validator_type>(sch, ref.base(), custom_message); 
-                this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
+                //this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
+                this->add_unresolved_ref(schema_location<Json>{orig.get(), ref});
                 validators.push_back(std::move(orig));
             }
             

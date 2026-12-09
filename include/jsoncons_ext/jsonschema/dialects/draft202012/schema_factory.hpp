@@ -306,7 +306,8 @@ namespace draft202012 {
                 auto orig = jsoncons::make_unique<dynamic_ref_type>(sch, ref.base(), 
                     context.get_custom_message("$dynamicRef"), schema_uri{ref});
                 //std::cout << "292912 schema_factory new unresolved_rev " << ref.string() << "\n";
-                this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
+                //this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
+                this->add_unresolved_ref(schema_location<Json>{orig.get(), ref});
                 validators.push_back(std::move(orig));
             }
 

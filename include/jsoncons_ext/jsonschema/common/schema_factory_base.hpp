@@ -22,12 +22,10 @@
 #include <jsoncons_ext/jsonschema/common/schema_readers.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_location.hpp>
 #include <jsoncons_ext/jsonschema/evaluation_options.hpp>
+#include <jsoncons_ext/jsonschema/common/schema_registry.hpp>
 
 namespace jsoncons {
 namespace jsonschema {
-
-    template <typename Json>
-    using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
 
     template <typename Json>
     class schema_factory_base
@@ -45,20 +43,20 @@ namespace jsonschema {
 
     private:
         std::string spec_version_;
-        std::unique_ptr<Json> root_schema_{};
+        std::unique_ptr<Json> root_schema_{}; // reg
         validator_factory_factory_type factory_factory_;
         evaluation_options options_;
-        schema_store_type* schema_store_ptr_;
-        std::vector<resolve_uri_type<Json>> resolve_funcs_;
-        std::unordered_map<std::string,bool> vocabulary_;
+        schema_store_type* schema_store_ptr_; // reg
+        std::vector<resolve_uri_type<Json>> resolve_funcs_; // reg
+        std::unordered_map<std::string,bool> vocabulary_;  // reg
 
-        schema_ptr_type root_;       
+        schema_ptr_type root_; // reg      
         
         // Owns external schemas
-        std::vector<schema_ptr_type> schema_validators_;
-    protected:
-        std::vector<schema_location_type> unresolved_refs_; 
-        std::map<jsoncons::uri, Json> unknown_keywords_;
+        std::vector<schema_ptr_type> subschemas_; // reg
+        std::map<jsoncons::uri, Json> unknown_keywords_;  // reg 
+        std::vector<schema_location_type> unresolved_refs_; // reg 
+        schema_registry<Json> registry_;
 
     public:
 
@@ -69,8 +67,9 @@ namespace jsonschema {
             schema_store_type* schema_store_ptr,
             const std::vector<resolve_uri_type<Json>>& resolve_funcs)
             : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
-              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs)
-        {
+              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs),
+              registry_{std::move(root_schema), schema_store_ptr, resolve_funcs}
+         {
             JSONCONS_ASSERT(schema_store_ptr != nullptr);
         }
 
@@ -81,7 +80,8 @@ namespace jsonschema {
             const std::vector<resolve_uri_type<Json>>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary)
             : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
-              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs), vocabulary_(vocabulary)
+              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs), vocabulary_(vocabulary),
+              registry_{std::move(root_schema), schema_store_ptr, resolve_funcs}
         {
             JSONCONS_ASSERT(schema_store_ptr != nullptr);
         }
@@ -92,7 +92,7 @@ namespace jsonschema {
         
         void save_schema(schema_ptr_type&& schema)
         {
-            schema_validators_.emplace_back(std::move(schema));
+            subschemas_.emplace_back(std::move(schema));
         }
 
         const std::string& schema() const
@@ -124,6 +124,11 @@ namespace jsonschema {
                 schema_location, sch.template as<bool>());
 
             return schema_ptr;
+        }
+
+        void add_unresolved_ref(schema_location_type&& ref)
+        {
+            this->unresolved_refs_.push_back(std::move(ref));
         }
         
         std::unique_ptr<document_schema<Json>> get_document_schema()
@@ -172,7 +177,7 @@ namespace jsonschema {
 
             resolve_references();
 
-            return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(schema_validators_));
+            return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(subschemas_));
         }
 
         void resolve_references()

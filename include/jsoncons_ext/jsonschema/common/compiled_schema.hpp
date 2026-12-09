@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_VALIDATOR_HPP
-#define JSONCONS_EXT_JSONSCHEMA_COMMON_SCHEMA_VALIDATOR_HPP
+#ifndef JSONCONS_EXT_JSONSCHEMA_COMMON_COMPILED_SCHEMA_HPP
+#define JSONCONS_EXT_JSONSCHEMA_COMMON_COMPILED_SCHEMA_HPP
 
 #include <cstddef>
 #include <unordered_map>
