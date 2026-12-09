@@ -54,9 +54,27 @@ public:
     {
     }
 
+    void insert_schema(const schema_uri& target, compiled_schema<Json>* s)
+    {
+        this->schema_store_ptr_->emplace(target.uri(), s);
+    }
+
+    bool has_unresolved_ref(const schema_uri& new_uri) const
+    {
+        auto it = std::find_if(this->unresolved_refs_.begin(), this->unresolved_refs_.end(),
+                [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
+
+        return it != this->unresolved_refs_.end();
+    }
+
     void add_unresolved_ref(schema_location_type&& ref)
     {
         this->unresolved_refs_.push_back(std::move(ref));
+    }
+
+    void add_unknown_keyword(const jsoncons::uri& uri, const Json& value)
+    {
+        this->unknown_keywords_.emplace(uri, value);
     }
 
     std::unique_ptr<document_schema_type> get_document_schema()
