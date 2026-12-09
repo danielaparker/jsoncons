@@ -1733,6 +1733,11 @@ namespace jsoncons {
                             double r = static_cast<double>(cast<int64_storage>().value()) - rhs.cast<double_storage>().value();
                             return r == 0.0 ? 0 : (r < 0.0 ? -1 : 1);
                         }
+                        case json_storage_kind::half_float:
+                        {
+                            double r = static_cast<double>(cast<int64_storage>().value()) - binary::decode_half(rhs.cast<half_storage>().value());
+                            return r == 0.0 ? 0 : (r < 0.0 ? -1 : 1);
+                        }
                         case json_storage_kind::const_json_ref:
                             return compare(rhs.cast<const_json_ref_storage>().value());
                         case json_storage_kind::json_ref:
@@ -1761,6 +1766,11 @@ namespace jsoncons {
                             auto r = static_cast<double>(cast<uint64_storage>().value()) - rhs.cast<double_storage>().value();
                             return r == 0 ? 0 : (r < 0.0 ? -1 : 1);
                         }
+                        case json_storage_kind::half_float:
+                        {
+                            auto r = static_cast<double>(cast<uint64_storage>().value()) - binary::decode_half(rhs.cast<half_storage>().value());
+                            return r == 0 ? 0 : (r < 0.0 ? -1 : 1);
+                        }
                         case json_storage_kind::const_json_ref:
                             return compare(rhs.cast<const_json_ref_storage>().value());
                         case json_storage_kind::json_ref:
@@ -1769,6 +1779,9 @@ namespace jsoncons {
                             return static_cast<int>(storage_kind()) - static_cast<int>(rhs.storage_kind());
                     }
                     break;
+                case json_storage_kind::half_float:
+                    // compare as the double value it holds
+                    return basic_json(binary::decode_half(cast<half_storage>().value()), semantic_tag::none).compare(rhs);
                 case json_storage_kind::float64:
                     switch (rhs.storage_kind())
                     {
@@ -1785,6 +1798,11 @@ namespace jsoncons {
                         case json_storage_kind::float64:
                         {
                             auto r = cast<double_storage>().value() - rhs.cast<double_storage>().value();
+                            return r == 0 ? 0 : (r < 0.0 ? -1 : 1);
+                        }
+                        case json_storage_kind::half_float:
+                        {
+                            auto r = cast<double_storage>().value() - binary::decode_half(rhs.cast<half_storage>().value());
                             return r == 0 ? 0 : (r < 0.0 ? -1 : 1);
                         }
                         case json_storage_kind::const_json_ref:
@@ -1833,6 +1851,11 @@ namespace jsoncons {
                             case json_storage_kind::float64:
                             {
                                 auto r = val1 - rhs.cast<double_storage>().value();
+                                return r == 0 ? 0 : (r < 0.0 ? -1 : 1);
+                            }
+                            case json_storage_kind::half_float:
+                            {
+                                auto r = val1 - binary::decode_half(rhs.cast<half_storage>().value());
                                 return r == 0 ? 0 : (r < 0.0 ? -1 : 1);
                             }
                             case json_storage_kind::const_json_ref:
