@@ -1241,12 +1241,12 @@ inline reverse_tag_view cbor_item::reverse_tags() const noexcept
 // definite-length container ends where its parent does, so is not measured.
 class cbor_item::child_iterator
 {
-    const uint8_t* pos_;    // current child's begin, nullptr when exhausted
-    const uint8_t* next_;   // current child's end, the next child's begin
-    const uint8_t* end_;    // the parent's end
-    uint64_t remaining_;    // raw children left; indefinite ends at a break
+    const uint8_t* pos_{nullptr};    // current child's begin, nullptr when exhausted
+    const uint8_t* next_{nullptr};   // current child's end, the next child's begin
+    const uint8_t* end_{nullptr};    // the parent's end
+    uint64_t remaining_{0};    // raw children left; indefinite ends at a break
     ondemand_detail::item_head head_;
-    const uint8_t* content_;
+    const uint8_t* content_{nullptr};
 public:
     using value_type = cbor_item;
     using reference = cbor_item;
@@ -1254,10 +1254,9 @@ public:
     using difference_type = std::ptrdiff_t;
     using iterator_category = std::input_iterator_tag;
 
-    child_iterator() noexcept
-        : pos_(nullptr), next_(nullptr), end_(nullptr), remaining_(0), content_(nullptr)
-    {
-    }
+    child_iterator() noexcept = default;
+    child_iterator(const child_iterator& other) noexcept = default;
+    child_iterator& operator=(const child_iterator& other) noexcept = default;
 
     cbor_item operator*() const noexcept
     {
@@ -1369,12 +1368,12 @@ private:
 // definite-length container ends where its parent does, so is not measured.
 class cbor_item::map_iterator
 {
-    const uint8_t* pos_;    // current child's begin, nullptr when exhausted
-    const uint8_t* next_;   // current child's end, the next child's begin
-    const uint8_t* end_;    // the parent's end
-    uint64_t remaining_;    // raw children left; indefinite ends at a break
+    const uint8_t* pos_{nullptr};    // current child's begin, nullptr when exhausted
+    const uint8_t* next_{nullptr};   // current child's end, the next child's begin
+    const uint8_t* end_{nullptr};    // the parent's end
+    uint64_t remaining_{0};    // raw children left; indefinite ends at a break
     ondemand_detail::item_head head_;
-    const uint8_t* content_;
+    const uint8_t* content_{nullptr};
     cbor_item key_;
 
     friend class map_view;
@@ -1385,10 +1384,9 @@ public:
     using difference_type = std::ptrdiff_t;
     using iterator_category = std::input_iterator_tag;
 
-    map_iterator() noexcept
-        : pos_(nullptr), next_(nullptr), end_(nullptr), remaining_(0), content_(nullptr)
-    {
-    }
+    map_iterator() noexcept = default;
+    map_iterator(const map_iterator& other) noexcept = default;
+    map_iterator& operator=(const map_iterator& other) noexcept = default;
 
     reference operator*() const noexcept
     {
@@ -1513,18 +1511,31 @@ public:
         int>::type = 0>
     access_result<cbor_item> at(UnsignedInteger key) const noexcept;
 
-    cbor_item::map_view::iterator find(cbor_item::map_view::iterator hint, const char* key) const noexcept
+    iterator find(const char* key) const noexcept
+    {
+        return find(jsoncons::string_view(key));
+    }
+
+    iterator find(iterator hint, const char* key) const noexcept
     {
         return find(hint, jsoncons::string_view(key));
     }
 
     template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
         && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
-    cbor_item::map_view::iterator find(cbor_item::map_view::iterator hint, StringViewLike key) const noexcept;
+    iterator find(StringViewLike key) const noexcept;
+
+    template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
+        && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
+    iterator find(iterator hint, StringViewLike key) const noexcept;
 
     template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
         int>::type = 0>
-    cbor_item::map_view::iterator find(cbor_item::map_view::iterator hint, UnsignedInteger key) const noexcept;
+    iterator find(UnsignedInteger key) const noexcept;
+
+    template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
+        int>::type = 0>
+    iterator find(iterator hint, UnsignedInteger key) const noexcept;
 
 private:
     friend class cbor_item;
@@ -1867,6 +1878,46 @@ access_result<cbor_item> cbor_item::map_view::at(UnsignedInteger key) const noex
     }
 
     return result_type(jsoncons::unexpect, access_errc::key_not_found);
+}
+
+template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
+    && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
+cbor_item::map_view::iterator cbor_item::map_view::find(StringViewLike key) const noexcept
+{
+    const auto last = end();
+    for (auto it = begin(); it != last; ++it)
+    {
+        auto sv_result = (*it).first.get_string();
+        if (sv_result)
+        {
+            if (*sv_result == key)
+            { 
+                return it;
+            }
+        }
+    }
+
+    return last;
+}
+
+template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
+    int>::type>
+cbor_item::map_view::iterator cbor_item::map_view::find(UnsignedInteger key) const noexcept
+{
+    const auto last = end();
+    for (auto it = begin(); it != last; ++it)
+    {
+        auto u_result = (*it).first.get_uint64();
+        if (u_result)
+        {
+            if (*u_result == key)
+            {
+                return it;
+            }
+        }
+    }
+
+    return last;
 }
 
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value

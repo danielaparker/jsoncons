@@ -8,6 +8,7 @@ An `cbor_item` is one complete, structurally valid encoding.
 
 #### Helper types
 
+```cpp
 template <typename T>
 using access_result = jsoncons::expected<T,jsoncons::cbor::access_error>;
 
@@ -34,12 +35,13 @@ struct cbor_item::cbor_bigfloat_int64_exp
     std::int64_t exponent{};
     cbor_item mantissa;
 };
+```
 
 ####
 
 Member type    |Definition
 ---------------|------------------------------
-[child_view](./child_view.md)) | A view of a cbor_item as a list of child items  
+[child_view](./child_view.md)  | A view of a cbor_item as a list of child items  
 [map_view](./map_view.md)      | A view of a cbor_item as a list of key-value pairs
 
 #### Accessors
@@ -59,7 +61,7 @@ Member type    |Definition
   </tr>
   <tr>
     <td><code>uint64_t argument() const noexcept</code></td>
-    <td>Returns integer's value, a string's length, a container's count,
+    <td>Returns an integer's value, a string's length, a container's count,
 or a simple value's number (the bit pattern of a float).</td> 
   </tr>
   <tr>

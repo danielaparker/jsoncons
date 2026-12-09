@@ -541,6 +541,7 @@ int access_bigdecimal_cbor_exp()
     cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
+    std::cout << std::noboolalpha;
 
     return 0;
 }
@@ -573,6 +574,38 @@ int access_bigfloat_cbor_exp()
     cbor::ondemand::cbor_item mantissa = (*bigfloat_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
+    std::cout << std::noboolalpha;
+
+    return 0;
+}
+
+int find_by_string_key_with_hint()
+{
+    const std::vector<uint8_t> data = {
+        0xA3,                         // Map with 3 key-value pairs
+        0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
+        0x01,                         // Value: 1
+        0x63, 0x62, 0x61, 0x72,       // Key: "bar"
+        0x02,                         // Value: 2
+        0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
+        0x03                          // Value: 3
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);   
+    if (!item_result)
+    {
+        return 1;
+    }
+    auto map_view = (*item_result).as_map();
+    auto it = map_view.find("foo");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string() << ": " << (*it).second.get_int64() << "\n";
+    it = map_view.find(it, "bar");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string() << ": " << (*it).second.get_int64() << "\n";
+    it = map_view.find(it, "baz");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string() << ": " << (*it).second.get_int64() << "\n";
 
     return 0;
 }
@@ -614,5 +647,7 @@ int main()
     definite_length_map_children();
     std::cout << "\n";
     indefinite_length_map_children();
+    std::cout << "\n";
+    find_by_string_key_with_hint();
 }
 

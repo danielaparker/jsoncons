@@ -33,23 +33,35 @@ Member type                         |Definition
     <td>Access a cbor_item by string key.</td> 
   </tr>
   <tr>
-    <td><code>template <typename StringViewLike&lt;<br>access_result<cbor_item> at(StringViewLike key) const noexcept</code></td>
+    <td><code>template &lt;typename StringViewLike&lt;<br>access_result<cbor_item> at(StringViewLike key) const noexcept</code></td>
     <td>Access a cbor_item by string key.</td> 
   </tr>
   <tr>
-    <td><code>template <typename UnsignedInteger><br>access_result<cbor_item> at(UnsignedInteger key) const noexcept</code></td>
+    <td><code>template &lt;typename UnsignedInteger><br>access_result<cbor_item> at(UnsignedInteger key) const noexcept</code></td>
     <td>Access a cbor_item by unsigned integer key.</td> 
+  </tr>
+  <tr>
+    <td><code>iterator find(const char* key) const noexcept</code></td>
+    <td>Access a <code>cbor_item</code> by string key starting from the beginning.</td> 
+  </tr>
+  <tr>
+    <td><code>template &lt;typename StringViewLike&lt;<br>iterator find(StringViewLike key) const noexcept</code></td>
+    <td>Access a <code>cbor_item</code> by string key starting from the beginning.</td> 
+  </tr>
+  <tr>
+    <td><code>template &lt;typename UnsignedInteger><br>iterator find(UnsignedInteger key) const noexcept</code></td>
+    <td>Access a <code>cbor_item</code> by unsigned integer key starting from the beginning.</td> 
   </tr>
   <tr>
     <td><code>iterator find(iterator  hint, const char* key) const noexcept</code></td>
     <td>Access a cbor_item by string key starting from `hint` position, checking earlier fields if not found.</td> 
   </tr>
   <tr>
-    <td><code>template <typename StringViewLike&lt;<br>iterator find(iterator hint, StringViewLike key) const noexcept</code></td>
+    <td><code>template &lt;typename StringViewLike&lt;<br>iterator find(iterator hint, StringViewLike key) const noexcept</code></td>
     <td>Access a cbor_item by string key starting from `hint` position, checking earlier fields if not found.</td> 
   </tr>
   <tr>
-    <td><code>template <typename UnsignedInteger><br>iterator find(iterator hint, UnsignedInteger key) const noexcept</code></td>
+    <td><code>template &lt;typename UnsignedInteger><br>iterator find(iterator hint, UnsignedInteger key) const noexcept</code></td>
     <td>Access a cbor_item by unsigned integer key starting from `hint` position, checking earlier fields if not found.</td> 
   </tr>
 </table>
