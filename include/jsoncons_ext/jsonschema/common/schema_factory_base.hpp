@@ -202,9 +202,20 @@ namespace jsonschema {
             this->schema_store_ptr_->emplace(target.uri(), s);
         }
 
-        void insert_unknown_keyword(const schema_uri& uri, 
-                                    const std::string& key, 
-                                    const Json& value)
+        bool has_unresolved_ref(const schema_uri& new_uri) const
+        {
+            auto it = std::find_if(this->unresolved_refs_.begin(), this->unresolved_refs_.end(),
+                    [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
+
+            return it != this->unresolved_refs_.end();
+        }
+
+        void add_unknown_keyword(const jsoncons::uri& uri, const Json& value)
+        {
+            this->unknown_keywords_.emplace(uri, value);
+        }
+
+        void insert_unknown_keyword(const schema_uri& uri, const std::string& key, const Json& value)
         {
             auto new_u = uri.append(key);
             schema_uri new_uri(new_u);
@@ -212,9 +223,9 @@ namespace jsonschema {
             if (new_uri.has_fragment() && !new_uri.has_plain_name()) 
             {
                 // is there a reference looking for this unknown-keyword, which is thus no longer a unknown keyword but a schema
-                auto unresolved_refs = std::find_if(this->unresolved_refs_.begin(), this->unresolved_refs_.end(),
-                    [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
-                if (unresolved_refs != this->unresolved_refs_.end())
+                //auto unresolved_ref = std::find_if(this->unresolved_refs_.begin(), this->unresolved_refs_.end(),
+                //    [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
+                if (has_unresolved_ref(new_uri))
                 {
                     anchor_uri_map_type anchor_dict2;
                     this->save_schema(make_cross_draft_schema(compilation_context<Json>(new_uri), value, {}, anchor_dict2));
@@ -222,7 +233,8 @@ namespace jsonschema {
                 else // no, nothing ref'd it, keep for later
                 {
                     //file.unknown_keywords.emplace(fragment, value);
-                    this->unknown_keywords_.emplace(new_uri.uri(), value);
+                    //this->unknown_keywords_.emplace(new_uri.uri(), value);
+                    add_unknown_keyword(new_uri.uri(), value);
                 }
 
                 // recursively add possible subschemas of unknown keywords
