@@ -1042,8 +1042,8 @@ public:
     struct cbor_bigfloat;
     struct cbor_bigfloat_int64_exp;
 
-    cbor_item(const cbor_item& other) noexcept = default;
-    cbor_item& operator=(const cbor_item& other) noexcept = default;
+    cbor_item(const cbor_item& other) = default;
+    cbor_item& operator=(const cbor_item& other) = default;
 
     // The item's complete encoding, including leading tags.
     span<const uint8_t> encoded_bytes() const noexcept
