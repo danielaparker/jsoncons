@@ -1,6 +1,7 @@
 // Copyright 2013-2026 Daniel Parker
 // Distributed under the Boost license, Version 1.0.
 // (See accompanying file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+// Original contribution by ky438 via PR #754
 
 // See https://github.com/danielaparker/jsoncons for latest versionskip_string_chunks
 
@@ -48,6 +49,7 @@ enum class access_errc
     invalid_utf8,
     result_out_of_range,
     key_not_found, 
+    invalid_argument
 };
 
 class access_error_category_impl
@@ -74,6 +76,8 @@ public:
                 return "Invalid UTF-8";
             case access_errc::key_not_found:
                 return "Key not found";
+            case access_errc::invalid_argument:
+                return "Invalid argument";
             default:
                 return "Unknown access error";
         }
@@ -133,7 +137,8 @@ constexpr int default_max_nesting_depth = 1024;
 // major type 7: simple values and floats, told apart by the argument.
 enum class cbor_type : uint8_t
 {
-    integer          = 0,
+    unsigned_integer = 0,
+    negative_integer = 0x20,
     byte_string      = 0x40,
     text_string      = 0x60,
     array            = 0x80,
@@ -147,8 +152,7 @@ enum class cbor_type : uint8_t
     bignum           = 0xfc,
     bigdecimal       = 0xfd,
     bigfloat         = 0xfe,
-    simple           = 0xe0,
-    typed_array      = 0x01
+    simple           = 0xe0
 };                   
 
 struct read_error
@@ -703,14 +707,7 @@ namespace ondemand_detail {
 
         if (head.major_type != cbor_major_type::simple)
         {
-            if (head.major_type == cbor_major_type::negative_integer)
-            {
-                head.type = cbor_type::integer; 
-            }
-            else
-            {
-                head.type = static_cast<cbor_type>(static_cast<uint8_t>(head.major_type) << 5); 
-            }
+            head.type = static_cast<cbor_type>(static_cast<uint8_t>(head.major_type) << 5); 
             if (tag == 2 || tag == 3)
             {
                 head.type = cbor_type::bignum; 
@@ -722,10 +719,6 @@ namespace ondemand_detail {
             else if (tag == 5)
             {
                 head.type = cbor_type::bigfloat; 
-            }
-            else if (tag >= 0x40 && tag <= 0x57)
-            {
-                head.type = cbor_type::typed_array;
             }
         }
         else
@@ -1092,6 +1085,66 @@ public:
         return ondemand_detail::type(head_);
     }
 
+    bool is_typed_array() const noexcept
+    {
+        if (reverse_tags().empty())
+        {
+            return false;
+        }
+        uint64_t tag = *(reverse_tags().begin());
+        return (tag >= 0x40 && tag <= 0x57) ? true :false;
+    }
+
+    typed_array_element_type element_type() const noexcept
+    {
+        if (reverse_tags().empty())
+        {
+            return typed_array_element_type{};
+        }
+        uint64_t tag = *(reverse_tags().begin());
+        switch (tag)
+        {
+            case 0x40: // uint8_t
+                return typed_array_element_type::uint8;
+            case 0x44: // uint8_t, little endian
+                return typed_array_element_type::uint8_clamped;
+            case 0x41: // uint16_t, big endian
+            case 0x45: // uint16_t, little endian
+                return typed_array_element_type::uint16;
+            case 0x42: // uint32_t, big endian
+            case 0x46: // uint32_t, little endian
+                return typed_array_element_type::uint32;
+            case 0x43: // uint64_t, big endian
+            case 0x47: // uint64_t, little endian
+                return typed_array_element_type::uint64;
+            case 0x48:
+                return typed_array_element_type::int8;
+            case 0x49:
+            case 0x4d:
+                return typed_array_element_type::int16;
+            case 0x4a:
+            case 0x4e:
+                return typed_array_element_type::int32;
+            case 0x4b:
+            case 0x4f:
+                return typed_array_element_type::int64;
+            case 0x50:  // half float
+            case 0x54:
+                return typed_array_element_type::float16;
+            case 0x51:
+            case 0x55:
+                return typed_array_element_type::float32;
+            case 0x52:
+            case 0x56:
+                return typed_array_element_type::float64;
+            case 0x53:
+            case 0x57:
+                return typed_array_element_type::float128;
+            default:
+                return typed_array_element_type{};
+        }
+    }
+
     // The head's argument (RFC 8949 3): an integer's value, a string's
     // length, a container's count, or a simple value's number (a float's
     // bit pattern). Zero when indefinite.
@@ -1179,13 +1232,13 @@ public:
     // on success, unchanged on failure, and may alias the item's bytes.
 
     template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type = 0>
-    access_result<void> get_string(StringLike& buf) const;
+    access_result<void> copy_string(StringLike& buf) const;
 
     template <typename ByteStringLike,typename std::enable_if<!ext_traits::is_string_like<ByteStringLike>::value && ext_traits::is_byte_string_like<ByteStringLike>::value, int>::type = 0>
-    access_result<void> get_byte_string(ByteStringLike& buf) const;
+    access_result<void> copy_byte_string(ByteStringLike& buf) const;
 
     template <typename VectorLike,typename std::enable_if<ext_traits::is_back_insertable<VectorLike>::value, int>::type = 0>
-    access_result<void> get_typed_array(VectorLike& vec) const;
+    access_result<void> copy_typed_array(VectorLike& vec) const;
 
     access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
 
@@ -1758,7 +1811,7 @@ inline bool validate_text(const cbor_item& text_item) noexcept
 }
 
 template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
-access_result<void> cbor_item::get_string(StringLike& buf) const
+access_result<void> cbor_item::copy_string(StringLike& buf) const
 {
     using char_type = typename StringLike::value_type;
     using result_type = access_result<void>;
@@ -1817,7 +1870,7 @@ access_result<void> cbor_item::get_string(StringLike& buf) const
 }
 
 template <typename ByteStringLike,typename std::enable_if<!ext_traits::is_string_like<ByteStringLike>::value && ext_traits::is_byte_string_like<ByteStringLike>::value, int>::type>
-access_result<void> cbor_item::get_byte_string(ByteStringLike& buf) const
+access_result<void> cbor_item::copy_byte_string(ByteStringLike& buf) const
 {
     using byte_type = typename ByteStringLike::value_type;
     using result_type = access_result<void>;
@@ -1874,19 +1927,125 @@ access_result<void> cbor_item::get_byte_string(ByteStringLike& buf) const
 }
 
 template <typename VectorLike,typename std::enable_if<ext_traits::is_back_insertable<VectorLike>::value, int>::type>
-access_result<void> cbor_item::get_typed_array(VectorLike& vec) const
+access_result<void> cbor_item::copy_typed_array(VectorLike& vec) const
 {
     using value_type = typename VectorLike::value_type;
     using result_type = access_result<void>;
-    if (head_.type != cbor_type::typed_array)
-    {
-        return result_type(jsoncons::unexpect, access_errc::invalid_type);
-    }
     if (reverse_tags().empty())
     {
         return result_type(jsoncons::unexpect, access_errc::invalid_type);
     }
     uint64_t tag = *(reverse_tags().begin());
+    jsoncons::endian e = (tag & 0x04) != 0 ? jsoncons::endian::little : jsoncons::endian::big; 
+    switch (tag)
+    {
+        case 0x40: // uint8_t, big endian
+        case 0x44: // uint8_t, little endian
+        {    
+            if (!std::is_same<value_type, uint8_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x41: // uint16_t, big endian
+        case 0x45: // uint16_t, little endian
+        {    
+            if (!std::is_same<value_type, uint16_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x42: // uint32_t, big endian
+        case 0x46: // uint32_t, little endian
+        {    
+            if (!std::is_same<value_type, uint32_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x43: // uint64_t, big endian
+        case 0x47: // uint64_t, little endian
+        {    
+            if (!std::is_same<value_type, uint64_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x48:
+        {    
+            if (!std::is_same<value_type, int8_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x49:
+        case 0x4d:
+        {
+            if (!std::is_same<value_type, int16_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x4a:
+        case 0x4e:
+        {
+            if (!std::is_same<value_type, int32_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x4b:
+        case 0x4f:
+        {
+            if (!std::is_same<value_type, int64_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x50:  // half float
+        case 0x54:
+        {
+            break;
+        }
+        case 0x51:
+        case 0x55:
+        {
+            if (!(std::is_floating_point<value_type>::value && sizeof(value_type) == 32))
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x52:
+        case 0x56:
+        {
+            if (!(std::is_floating_point<value_type>::value && sizeof(value_type) == 64))
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        case 0x53:
+        case 0x57:
+        {
+            if (!(std::is_floating_point<value_type>::value && sizeof(value_type) == 128))
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_argument);
+            }
+            break;
+        }
+        default:
+            return result_type(jsoncons::unexpect, access_errc::invalid_type);
+            break;
+    }
 
     if (head_.indefinite())
     {
@@ -1900,6 +2059,34 @@ access_result<void> cbor_item::get_typed_array(VectorLike& vec) const
             }
             byte_length += (*r).size();
         }
+        if (byte_length % sizeof(value_type) != 0)
+        {
+            return result_type(jsoncons::unexpect, access_errc::invalid_type);
+        }
+        std::size_t size = byte_length/sizeof(value_type); 
+        vec.resize(size);
+        if (size > 0)
+        {
+            std::size_t pos = 0;
+            for (const cbor_item chunk : children())
+            {
+                auto r = chunk.get_byte_string();
+                if (!r)
+                {
+                    return result_type(jsoncons::unexpect, r.error().code());
+                }
+                auto bstr = *r;
+                std::memcpy((reinterpret_cast<char*>(vec.data()) + pos), bstr.data(), bstr.size());
+                pos += bstr.size();
+            }
+            if (e != jsoncons::endian::native)
+            {
+                for (std::size_t i = 0; i < vec.size(); ++i)
+                {
+                    vec[i] = binary::byte_swap<value_type>(vec[i]);
+                }
+            }
+        }
     }
     else
     {
@@ -1909,34 +2096,20 @@ access_result<void> cbor_item::get_typed_array(VectorLike& vec) const
             return result_type(jsoncons::unexpect, r.error().code());
         }
         std::size_t byte_length = (*r).size();
-        switch (tag)
+
+        if (byte_length % sizeof(value_type) != 0)
         {
-            case 0x43: // uint64_t, big endian
-            case 0x47: // uint64_t, little endian
-            {    
-                if (!std::is_same<value_type, uint64_t>::value)
-                {
-                    return result_type(jsoncons::unexpect, access_errc::invalid_type);
-                }
-                jsoncons::endian e = (tag & 0x04) != 0 ? jsoncons::endian::little : jsoncons::endian::big; 
-                if (byte_length % sizeof(value_type) != 0)
-                {
-                    return result_type(jsoncons::unexpect, access_errc::invalid_type);
-                }
-                std::size_t size = byte_length/sizeof(value_type); 
-                vec.resize(size);
-                memcpy(reinterpret_cast<char*>(vec.data()), (*r).data(), byte_length);
-                if (e != jsoncons::endian::native)
-                {
-                    for (std::size_t i = 0; i < vec.size(); ++i)
-                    {
-                        vec[i] = binary::byte_swap<value_type>(vec[i]);
-                    }
-                }
-                break;
+            return result_type(jsoncons::unexpect, access_errc::invalid_type);
+        }
+        std::size_t size = byte_length/sizeof(value_type); 
+        vec.resize(size);
+        memcpy(reinterpret_cast<char*>(vec.data()), (*r).data(), byte_length);
+        if (e != jsoncons::endian::native)
+        {
+            for (std::size_t i = 0; i < vec.size(); ++i)
+            {
+                vec[i] = binary::byte_swap<value_type>(vec[i]);
             }
-            default:
-                break;
         }
     }
 

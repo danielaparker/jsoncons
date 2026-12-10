@@ -60,6 +60,14 @@ Member type    |Definition
     <td>Returns a <a href="cbor_type.md">cbor_type</a>.</td> 
   </tr>
   <tr>
+    <td><code>bool is_typed_array() const noexcept</code></td>
+    <td>Returns true if the innermost tag is in the range 0x40-0x57, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>typed_array_element_type element_type() const noexcept</code></td>
+    <td>Returns a <a href="../typed_array_element_type.md">typed_array_element_type</a>.</td> 
+  </tr>
+  <tr>
     <td><code>uint64_t argument() const noexcept</code></td>
     <td>Returns an integer's value, a string's length, a container's count,
 or a simple value's number (the bit pattern of a float).</td> 
@@ -124,14 +132,18 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> get_string(StringLike& buffer) const</code></td>
-    <td>Copying get_string overload guaranteed to produce valid UTF-8, assembles
-indefinite-length strings into the provided string buffer.</td> 
+    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> copy_string(StringLike& buffer) const</code></td>
+    <td>Copies definite and indefinite-length strings into the provided string buffer,
+    guaranteed to produce valid UTF-8.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> get_byte_string(ByteStringLike& buffer) const</code></td>
-    <td>Copying get_byte_string overload, assembles
-indefinite-length strings into the provided byte string buffer.</td> 
+    <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> copy_byte_string(ByteStringLike& buffer) const</code></td>
+    <td>Copies definite and indefinite-length byte strings into the provided byte string buffer.</td> 
+  </tr>
+  <tr>
+    <td><code>template &lt;typename VectorLike&gt;<br/>access_result&lt;void> copy_typed_array(VectorLike& vec) const</code></td>
+    <td>Copies definite and indefinite-length byte arrays into the provided vector. The value type of the provided
+    vector must conform to the element type of the typed array.</td> 
   </tr>
   <tr>
     <td><a href=chldren.md">children</a></td>

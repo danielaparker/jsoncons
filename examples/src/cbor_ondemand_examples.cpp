@@ -82,7 +82,7 @@ int indefinite_length_byte_string()
     std::cout << "\n";
 
     std::vector<uint8_t> buf;
-    if (auto bstr = (*item_result).get_buffer(buf); bstr)
+    if (auto bstr = (*item_result).copy_byte_string(buf); bstr)
     {
         std::cout << "(2) ";
         jsoncons::print_bytes(buf, std::cout);
@@ -108,7 +108,7 @@ int definite_length_string_invalid_utf8()
         return 1;
     }
     std::string buf;
-    if (auto str = (*item_result).get_string(buf); str)
+    if (auto str = (*item_result).copy_string(buf); str)
     {
         std::cout << buf << "\n";
     }
@@ -134,7 +134,7 @@ int indefinite_length_string_invalid_utf8()
         return 1;
     }
     std::string buf;
-    if (auto str = (*item_result).get_string(buf); str)
+    if (auto str = (*item_result).copy_string(buf); str)
     {
         std::cout << buf << "\n";
     }
@@ -282,7 +282,7 @@ int array_children()
     }
     assert(children.size() == 3);
     assert(children[0].major_type() == cbor::cbor_major_type::unsigned_integer);
-    assert(children[0].type() == cbor::ondemand::cbor_type::integer);
+    assert(children[0].type() == cbor::ondemand::cbor_type::unsigned_integer);
     assert(children[0].argument() == 1);
     assert(children[1].type() == cbor::ondemand::cbor_type::array);
     assert(children[1].encoded_bytes().data() == data.data() + 2);
