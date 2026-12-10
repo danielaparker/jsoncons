@@ -1,9 +1,9 @@
-### jsoncons::cbor::typed_array_element_type
+### jsoncons::cbor::typed_array_type
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_common.hpp>
 
-enum class typed_array_element_type : uint8_t
+enum class typed_array_type : uint8_t
 {
     uint8         = 0x40,
     uint8_clamped = 0x44,

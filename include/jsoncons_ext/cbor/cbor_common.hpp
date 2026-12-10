@@ -35,7 +35,7 @@ enum class cbor_major_type : uint8_t
     simple = 0x7
 };
 
-enum class typed_array_element_type : uint8_t
+enum class typed_array_type : uint8_t
 {
     uint8         = 0x40,
     uint8_clamped = 0x44,

@@ -1095,18 +1095,18 @@ public:
         return ((tag >= 0x40 && tag <= 0x57) && !(tag == 0x4c)) ? true :false;
     }
 
-    typed_array_element_type element_type() const noexcept
+    typed_array_type element_type() const noexcept
     {
         if (reverse_tags().empty())
         {
-            return typed_array_element_type{};
+            return typed_array_type{};
         }
         uint64_t tag = *(reverse_tags().begin());
         if ((tag >= 0x40 && tag <= 0x57) && !(tag == 0x4c))
         {
-            return static_cast<typed_array_element_type>(tag & ~0x04);
+            return static_cast<typed_array_type>(tag & ~0x04);
         }
-        return typed_array_element_type{};
+        return typed_array_type{};
     }
 
     // The head's argument (RFC 8949 3): an integer's value, a string's
@@ -1976,13 +1976,14 @@ access_result<void> cbor_item::copy_typed_array(VectorLike& vec) const
         }
         case 0x50:  // half float
         case 0x54:
-        {
-            break;
-        }
+            if (!std::is_same<value_type, int16_t>::value)
+            {
+                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+            }
         case 0x51:
         case 0x55:
         {
-            if (!(std::is_floating_point<value_type>::value && sizeof(value_type) == 32))
+            if (!std::is_same<value_type, float>::value)
             {
                 return result_type(jsoncons::unexpect, access_errc::type_mismatch);
             }
@@ -1991,7 +1992,7 @@ access_result<void> cbor_item::copy_typed_array(VectorLike& vec) const
         case 0x52:
         case 0x56:
         {
-            if (!(std::is_floating_point<value_type>::value && sizeof(value_type) == 64))
+            if (!std::is_same<value_type,double>::value)
             {
                 return result_type(jsoncons::unexpect, access_errc::type_mismatch);
             }
@@ -2000,7 +2001,7 @@ access_result<void> cbor_item::copy_typed_array(VectorLike& vec) const
         case 0x53:
         case 0x57:
         {
-            if (!(std::is_floating_point<value_type>::value && sizeof(value_type) == 128))
+            if (!(sizeof(value_type) == sizeof(double)*2))
             {
                 return result_type(jsoncons::unexpect, access_errc::type_mismatch);
             }

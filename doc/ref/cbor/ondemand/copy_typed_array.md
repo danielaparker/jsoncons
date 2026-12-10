@@ -7,7 +7,7 @@ access_result<void> copy_typed_array(VectorLike& vec) const;
 
 #### Return value
 
-On success, the typed array is copied into the provided vector. 
+On success, the typed array is copied into the caller provided container. 
 
 On failure, the return value holds a value of type [access_error](access_error.md). 
 

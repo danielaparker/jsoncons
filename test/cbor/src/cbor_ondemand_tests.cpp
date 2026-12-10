@@ -1303,7 +1303,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         REQUIRE(item_result);
         auto item = *item_result;
         REQUIRE(item.is_typed_array());
-        REQUIRE(cbor::typed_array_element_type::uint64 == item.element_type());
+        REQUIRE(cbor::typed_array_type::uint64 == item.element_type());
         std::vector<uint64_t> vec;
         auto r = item.copy_typed_array(vec);
         REQUIRE(r);
@@ -1338,7 +1338,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         REQUIRE(item_result);
         auto item = *item_result;
         REQUIRE(item.is_typed_array());
-        REQUIRE(cbor::typed_array_element_type::uint32 == item.element_type());
+        REQUIRE(cbor::typed_array_type::uint32 == item.element_type());
         std::vector<uint32_t> vec;
         auto r = item.copy_typed_array(vec);
         REQUIRE(r);
@@ -1347,6 +1347,90 @@ TEST_CASE("cbor::ondemand typed_array tests")
             287454020,  
             1432778632,  
             2578103244   
+        };
+
+        CHECK(expected == vec);
+    }
+    SECTION("tag  0x52 (big-endian IEEE 754 64-bit floating-point, double), encoded as an indefinite-length byte string with three chunks.")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x52,             // Tag 82: float64 big-endian
+    0x5F,                   // Indefinite-length byte string
+
+    0x4C,                   // Chunk 1: 12 bytes
+    0x3F, 0xF8, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, // First value: 1.5
+    0xC0, 0x02, 0x00, 0x00, // Second value (first half)
+
+    0x44,                   // Chunk 2: 4 bytes
+    0x00, 0x00, 0x00, 0x00, // Second value (second half)
+
+    0x48,                   // Chunk 3: 8 bytes
+    0x40, 0x09, 0x21, 0xFB,
+    0x54, 0x44, 0x2D, 0x18, // Third value: pi
+
+    0xFF                    // Break
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::typed_array_type::float64 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<double> expected = {
+    1.5,
+    -2.25,
+    3.141592653589793
+        };
+
+        CHECK(expected == vec);
+    }
+    SECTION("tag  0x56 (little-endian IEEE 754 64-bit floating-point, double), encoded as an indefinite-length byte string with three chunks.")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x56,             // Tag 86: float64 little-endian
+    0x5F,                   // Indefinite-length byte string
+
+    0x4C,                   // Chunk 1: 12 bytes
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0xF8, 0x3F, // First value: 1.5
+    0x00, 0x00, 0x00, 0x00, // Second value (first half)
+
+    0x44,                   // Chunk 2: 4 bytes
+    0x00, 0x00, 0x02, 0xC0, // Second value (second half)
+
+    0x48,                   // Chunk 3: 8 bytes
+    0x18, 0x2D, 0x44, 0x54,
+    0xFB, 0x21, 0x09, 0x40, // Third value: pi
+
+    0xFF                    // Break
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::typed_array_type::float64 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<double> expected = {
+    1.5,
+    -2.25,
+    3.141592653589793
         };
 
         CHECK(expected == vec);

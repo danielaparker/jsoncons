@@ -64,8 +64,8 @@ Member type    |Definition
     <td>Returns true if the innermost tag is in the range 0x40-0x57, otherwise false.</td> 
   </tr>
   <tr>
-    <td><code>typed_array_element_type element_type() const noexcept</code></td>
-    <td>Returns a <a href="../typed_array_element_type.md">typed_array_element_type</a>.</td> 
+    <td><code>typed_array_type element_type() const noexcept</code></td>
+    <td>Returns a <a href="../typed_array_type.md">typed_array_type</a>.</td> 
   </tr>
   <tr>
     <td><code>uint64_t argument() const noexcept</code></td>
@@ -142,7 +142,7 @@ or a simple value's number (the bit pattern of a float).</td>
   </tr>
   <tr>
     <td><a href=copy_typed_array.md">copy_typed_array</a></td>
-    <td>Copies a CBOR typed array into a provided container.</td> 
+    <td>Copies a CBOR typed array into a caller provided container.</td> 
   </tr>
   <tr>
     <td><a href=chldren.md">children</a></td>
