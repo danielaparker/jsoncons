@@ -15,8 +15,8 @@
 #include <iterator>
 #include <limits>
 #include <string>
-#include <vector>
 #include <atomic>
+#include <memory>
 
 #include <jsoncons/config/jsoncons_config.hpp>
 #include <jsoncons/utility/unicode_traits.hpp>
@@ -841,12 +841,27 @@ namespace ondemand_detail {
 
     class pending_stack
     {
+        using allocator_type = std::allocator<uint64_t>;
         static constexpr std::size_t local_capacity = 32;
 
         uint64_t local_[local_capacity];   // only [0, size_) is ever read
-        std::vector<uint64_t> spill_;
+        bool is_allocated_{false};
         std::size_t size_{0};
+        std::size_t capacity_{local_capacity};
+        uint64_t* data_{local_};
     public:
+        ~pending_stack()
+        {
+            if (is_allocated_)
+            {
+                if (data_ != nullptr)
+                {
+                    allocator_type alloc{};
+                    std::allocator_traits<allocator_type>::deallocate(alloc, data_, capacity_);
+                }
+            }
+        }
+
         bool empty() const noexcept
         {
             return size_ == 0;
@@ -859,27 +874,33 @@ namespace ondemand_detail {
 
         void push(uint64_t value)
         {
-            if (size_ < local_capacity)
+            if (size_ >= capacity_)
             {
-                local_[size_] = value;
+                std::size_t new_capacity = capacity_*2;
+                allocator_type alloc{};
+                uint64_t* new_data = std::allocator_traits<allocator_type>::allocate(alloc, new_capacity);
+                assert(new_data != nullptr);
+                if (size_ > 0)
+                {
+                    std::memcpy(new_data, data_, std::size_t(size_ * sizeof(uint64_t)));
+                }
+                if (is_allocated_)
+                {
+                    std::allocator_traits<allocator_type>::deallocate(alloc, data_, capacity_);
+                }
+                is_allocated_ = true;
+                capacity_ = new_capacity;
+                data_ = new_data;
             }
-            else
-            {
-                spill_.push_back(value);
-            }
-            ++size_;
+            assert(size_ < capacity_);
+            data_[size_++] = value;
         }
 
         uint64_t pop() noexcept
         {
+            assert(size_ > 0);
             --size_;
-            if (size_ >= local_capacity)
-            {
-                const uint64_t value = spill_.back();
-                spill_.pop_back();
-                return value;
-            }
-            return local_[size_];
+            return data_[size_];
         }
     };
 
