@@ -1351,7 +1351,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
 
         CHECK(expected == vec);
     }
-    SECTION("tag  0x52 (big-endian IEEE 754 64-bit floating-point, double), encoded as an indefinite-length byte string with three chunks.")
+    SECTION("tag 0x52 (big-endian IEEE 754 64-bit floating-point, double), encoded as an indefinite-length byte string with three chunks.")
     {
         const std::vector<uint8_t> data = {
     0xD8, 0x52,             // Tag 82: float64 big-endian
@@ -1393,7 +1393,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
 
         CHECK(expected == vec);
     }
-    SECTION("tag  0x56 (little-endian IEEE 754 64-bit floating-point, double), encoded as an indefinite-length byte string with three chunks.")
+    SECTION("tag 0x56 (little-endian IEEE 754 64-bit floating-point), encoded as an indefinite-length byte string with three chunks.")
     {
         const std::vector<uint8_t> data = {
     0xD8, 0x56,             // Tag 86: float64 little-endian
@@ -1435,4 +1435,44 @@ TEST_CASE("cbor::ondemand typed_array tests")
 
         CHECK(expected == vec);
     }
+    /*SECTION("tag 0x50 (big-endian IEEE 754 16-bit floating-point (binary16)), encoded as an indefinite-length byte string with three chunks.")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x50, // Tag 80: float16 big-endian
+    0x5F,       // Indefinite-length byte string
+
+    0x43,       // Chunk 1: 3 bytes
+    0x3E, 0x00, // First value: 1.5
+    0xC0,       // Second value (first byte)
+
+    0x41,       // Chunk 2: 1 byte
+    0x80,       // Second value (second byte)
+
+    0x42,       // Chunk 3: 2 bytes
+    0x42, 0x48, // Third value: pi (rounded)
+
+    0xFF        // Break
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::typed_array_type::float16 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<double> expected = {
+    1.5,
+    -2.25,
+    3.140625
+        };
+
+        CHECK(expected == vec);
+    }*/
 }
