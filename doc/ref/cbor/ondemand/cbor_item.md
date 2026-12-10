@@ -4,7 +4,7 @@
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 ```
 
-An `cbor_item` is one complete, structurally valid encoding. 
+A `cbor_item` is one complete, structurally valid encoding. 
 
 #### Helper types
 
@@ -124,12 +124,12 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> get(StringLike& buffer) const</code></td>
+    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> get_string(StringLike& buffer) const</code></td>
     <td>Copying get_string overload guaranteed to produce valid UTF-8, assembles
 indefinite-length strings into the provided string buffer.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename ByteContainer&gt;<br/>access_result&lt;void> get(ByteContainer& buffer) const</code></td>
+    <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> get_byte_string(ByteStringLike& buffer) const</code></td>
     <td>Copying get_byte_string overload, assembles
 indefinite-length strings into the provided byte string buffer.</td> 
   </tr>

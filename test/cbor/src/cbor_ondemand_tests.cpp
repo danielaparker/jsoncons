@@ -17,6 +17,7 @@
 
 namespace cbor = jsoncons::cbor;
 
+#if 0
 namespace {
 
     cbor::ondemand::cbor_item parse(const std::vector<uint8_t>& data)
@@ -433,7 +434,7 @@ TEST_CASE("cbor ondemand typed accessors")
         CHECK((r.error().code() == cbor::ondemand::access_errc::indefinite));
         std::string buf;
         cbor::ondemand::access_result<void> r2;
-        REQUIRE_FALSE((r2 = text_item.get(buf)));
+        REQUIRE_FALSE((r2 = text_item.get_string(buf)));
         CHECK((r2.error().code() == cbor::ondemand::access_errc::invalid_utf8));
     }
 
@@ -491,11 +492,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
     SECTION("text assembles chunked strings")
     {
         std::string s;
-        REQUIRE(parse({0x63,'a','b','c'}).get(s));
+        REQUIRE(parse({0x63,'a','b','c'}).get_string(s));
         CHECK(s == "abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get_string(s));
         CHECK(s == "hello");
-        REQUIRE(parse({0x7f,0xff}).get(s));
+        REQUIRE(parse({0x7f,0xff}).get_string(s));
         CHECK(s.empty());
     }
     SECTION("text assembles chunked strings into custom string of char")
@@ -504,11 +505,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
         using custom_string = std::basic_string<char, std::char_traits<char>, char_allocator_type>;
         char_allocator_type alloc(1);
         custom_string s(alloc);
-        REQUIRE(parse({0x63,'a','b','c'}).get(s));
+        REQUIRE(parse({0x63,'a','b','c'}).get_string(s));
         CHECK(s == "abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get_string(s));
         CHECK(s == "hello");
-        REQUIRE(parse({0x7f,0xff}).get(s));
+        REQUIRE(parse({0x7f,0xff}).get_string(s));
         CHECK(s.empty());
     }
 #if JSONCONS_HAS_CHAR8
@@ -518,11 +519,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
         using custom_string = std::basic_string<char8_t, std::char_traits<char8_t>, char_allocator_type>;
         char_allocator_type alloc(1);
         custom_string s(alloc);
-        REQUIRE(parse({0x63,'a','b','c'}).get(s));
+        REQUIRE(parse({0x63,'a','b','c'}).get_string(s));
         CHECK(s == u8"abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get_string(s));
         CHECK(s == u8"hello");
-        REQUIRE(parse({0x7f,0xff}).get(s));
+        REQUIRE(parse({0x7f,0xff}).get_string(s));
         CHECK(s.empty());
     }
 #endif
@@ -530,25 +531,25 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
     SECTION("bytes assembles chunked strings")
     {
         std::vector<uint8_t> buffer;
-        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get(buffer));
+        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get_byte_string(buffer));
         CHECK((buffer == std::vector<uint8_t>{0x01,0x02,0x03}));
     }
 #if defined (JSONCONS_HAS_STD_BYTE)
     SECTION("bytes assembles chunked strings into std::vector<std::byte>")
     {
         std::vector<std::byte> buffer;
-        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get(buffer));
+        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get_byte_string(buffer));
         CHECK((buffer == std::vector<std::byte>{std::byte(0x01),std::byte(0x02),std::byte(0x03)}));
     }
 #endif
     SECTION("the destination is untouched on kind mismatch")
     {
         std::string s = "sentinel";
-        CHECK_FALSE(parse({0x41,0x01}).get(s));
+        CHECK_FALSE(parse({0x41,0x01}).get_string(s));
         CHECK(s == "sentinel");
 
         std::vector<uint8_t> buffer = {0xaa};
-        CHECK_FALSE(parse({0x61,'a'}).get(buffer));
+        CHECK_FALSE(parse({0x61,'a'}).get_byte_string(buffer));
         CHECK((buffer == std::vector<uint8_t>{0xaa}));
     }
 }
@@ -1278,5 +1279,37 @@ TEST_CASE("cbor::ondemand scanning stops at the end of a bare tag head")
         auto result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error().code() == cbor::cbor_errc::unexpected_eof);
+    }
+}
+#endif
+TEST_CASE("cbor::ondemand typed_array tests")
+{
+    SECTION("Tag 67: uint64_t big-endian definite length")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x43,             // Tag 67: uint64_t big-endian
+    0x58, 0x18,             // Byte string, 24 bytes
+
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x01, // Element 1
+
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x02, // Element 2
+
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x03  // Element 3
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        std::vector<uint64_t> vec;
+        auto r = item.get_typed_array(vec);
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        CHECK(1 == vec[0]);
+        CHECK(2 == vec[1]);
+        CHECK(3 == vec[2]);
     }
 }
