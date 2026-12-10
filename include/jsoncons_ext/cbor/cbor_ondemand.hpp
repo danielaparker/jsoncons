@@ -1092,7 +1092,7 @@ public:
             return false;
         }
         uint64_t tag = *(reverse_tags().begin());
-        return (tag >= 0x40 && tag <= 0x57) ? true :false;
+        return ((tag >= 0x40 && tag <= 0x57) && !(tag == 0x4c)) ? true :false;
     }
 
     typed_array_element_type element_type() const noexcept
@@ -1102,47 +1102,11 @@ public:
             return typed_array_element_type{};
         }
         uint64_t tag = *(reverse_tags().begin());
-        switch (tag)
+        if ((tag >= 0x40 && tag <= 0x57) && !(tag == 0x4c))
         {
-            case 0x40: // uint8_t
-                return typed_array_element_type::uint8;
-            case 0x44: // uint8_t, little endian
-                return typed_array_element_type::uint8_clamped;
-            case 0x41: // uint16_t, big endian
-            case 0x45: // uint16_t, little endian
-                return typed_array_element_type::uint16;
-            case 0x42: // uint32_t, big endian
-            case 0x46: // uint32_t, little endian
-                return typed_array_element_type::uint32;
-            case 0x43: // uint64_t, big endian
-            case 0x47: // uint64_t, little endian
-                return typed_array_element_type::uint64;
-            case 0x48:
-                return typed_array_element_type::int8;
-            case 0x49:
-            case 0x4d:
-                return typed_array_element_type::int16;
-            case 0x4a:
-            case 0x4e:
-                return typed_array_element_type::int32;
-            case 0x4b:
-            case 0x4f:
-                return typed_array_element_type::int64;
-            case 0x50:  // half float
-            case 0x54:
-                return typed_array_element_type::float16;
-            case 0x51:
-            case 0x55:
-                return typed_array_element_type::float32;
-            case 0x52:
-            case 0x56:
-                return typed_array_element_type::float64;
-            case 0x53:
-            case 0x57:
-                return typed_array_element_type::float128;
-            default:
-                return typed_array_element_type{};
+            return static_cast<typed_array_element_type>(tag & ~0x04);
         }
+        return typed_array_element_type{};
     }
 
     // The head's argument (RFC 8949 3): an integer's value, a string's

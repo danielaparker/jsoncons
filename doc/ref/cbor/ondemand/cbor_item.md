@@ -141,9 +141,8 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Copies definite and indefinite-length byte strings into the provided byte string buffer.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename VectorLike&gt;<br/>access_result&lt;void> copy_typed_array(VectorLike& vec) const</code></td>
-    <td>Copies definite and indefinite-length byte arrays into the provided vector. The value type of the provided
-    vector must conform to the element type of the typed array.</td> 
+    <td><a href=copy_typed_array.md">copy_typed_array</a></td>
+    <td>Copies a CBOR typed array into a provided container.</td> 
   </tr>
   <tr>
     <td><a href=chldren.md">children</a></td>
