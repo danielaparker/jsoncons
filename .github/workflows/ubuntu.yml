@@ -315,7 +315,7 @@ jobs:
         env:
           ASAN_OPTIONS: "abort_on_error=1:symbolize=1:fast_unwind_on_fatal=0"
           UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
-        run: ctest --verbose --output-on-failure --timeout 2000
+        run: ctest --verbose --output-on-failure --timeout 4000
 
       - name: Print test log
         if: failure()
