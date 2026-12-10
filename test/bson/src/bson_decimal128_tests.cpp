@@ -282,6 +282,44 @@ TEST_CASE("test_decimal128_to_string__scientific")
     }
 }
 
+TEST_CASE("test_decimal128_to_string__exactly_buf_size")
+{
+    /* A sign, 34 significand digits, a radix point, 'E' and a signed four digit
+       exponent come to buf_size characters, the size basic_bson_parser uses. */
+    char buf[bson::decimal128_limits::buf_size];
+
+    bson::decimal128_t neg_huge(0xdffe314dc6448d93, 0x38c15b0a00000000); /* -1.000000000000000000000000000000000E+6144 */
+    bson::decimal128_t neg_largest(0xdfffed09bead87c0, 0x378d8e63ffffffff); /* -9.999999999999999999999999999999999E+6144 */
+    bson::decimal128_t neg_tiniest(0x8001ed09bead87c0, 0x378d8e63ffffffff); /* -9.999999999999999999999999999999999E-6143 */
+
+    {
+        auto rc = bson::decimal128_to_chars(buf, buf+sizeof(buf), neg_huge);
+        CHECK(rc.ec == std::errc{});
+        std::string expected = "-1.000000000000000000000000000000000E+6144";
+        CHECK(static_cast<std::size_t>(rc.ptr - buf) == expected.size());
+        CHECK(std::equal(buf, rc.ptr, expected.begin()));
+    }
+    {
+        auto rc = bson::decimal128_to_chars(buf, buf+sizeof(buf), neg_largest);
+        CHECK(rc.ec == std::errc{});
+        std::string expected = "-9.999999999999999999999999999999999E+6144";
+        CHECK(static_cast<std::size_t>(rc.ptr - buf) == expected.size());
+        CHECK(std::equal(buf, rc.ptr, expected.begin()));
+    }
+    {
+        auto rc = bson::decimal128_to_chars(buf, buf+sizeof(buf), neg_tiniest);
+        CHECK(rc.ec == std::errc{});
+        std::string expected = "-9.999999999999999999999999999999999E-6143";
+        CHECK(static_cast<std::size_t>(rc.ptr - buf) == expected.size());
+        CHECK(std::equal(buf, rc.ptr, expected.begin()));
+    }
+    {
+        /* One character short, so the exponent does not fit */
+        auto rc = bson::decimal128_to_chars(buf, buf+sizeof(buf)-1, neg_huge);
+        CHECK(rc.ec == std::errc::value_too_large);
+    }
+}
+
 TEST_CASE("test_decimal128_to_string__zeros")
 {
     char buf[bson::decimal128_limits::buf_size+1];

@@ -641,6 +641,12 @@ private:
                 text_buffer_.clear();
                 text_buffer_.resize(bson::decimal128_limits::buf_size);
                 auto r = bson::decimal128_to_chars(&text_buffer_[0], &text_buffer_[0]+text_buffer_.size(), dec);
+                if (JSONCONS_UNLIKELY(r.ec != std::errc{}))
+                {
+                    ec = bson_errc::invalid_decimal128_string;
+                    more_ = false;
+                    return;
+                }
                 visitor.string_value(string_view(text_buffer_.data(),static_cast<std::size_t>(r.ptr-text_buffer_.data())), semantic_tag::float128, *this, ec);
                 more_ = !cursor_mode_;
                 break;

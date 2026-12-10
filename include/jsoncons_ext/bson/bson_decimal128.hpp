@@ -495,7 +495,7 @@ namespace bson {
                s.push_back('+');
            }
            jsoncons::append_to_string(scientific_exponent, s);
-           if (str_out + s.size() < last) 
+           if (str_out + s.size() <= last) 
            {
                std::memcpy(str_out, s.data(), s.size());
            }
