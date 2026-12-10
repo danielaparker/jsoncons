@@ -268,8 +268,8 @@ TEST_CASE("cbor ondemand item exposes wire structure")
     {
         CHECK(parse({0x00}).major_type() == cbor::cbor_major_type::unsigned_integer);
         CHECK(parse({0x20}).major_type() == cbor::cbor_major_type::negative_integer);
-        CHECK(parse({0x00}).type() == cbor::ondemand::cbor_type::integer);
-        CHECK(parse({0x20}).type() == cbor::ondemand::cbor_type::integer);
+        CHECK(parse({0x00}).type() == cbor::ondemand::cbor_type::unsigned_integer);
+        CHECK(parse({0x20}).type() == cbor::ondemand::cbor_type::negative_integer);
         CHECK(parse({0x41,0x01}).type() == cbor::ondemand::cbor_type::byte_string);
         CHECK(parse({0x61,'a'}).type() == cbor::ondemand::cbor_type::text_string);
         CHECK(parse({0x80}).type() == cbor::ondemand::cbor_type::array);
@@ -430,10 +430,10 @@ TEST_CASE("cbor ondemand typed accessors")
         cbor::ondemand::cbor_item text_item = parse(data);
         cbor::ondemand::access_result<jsoncons::string_view> r;
         REQUIRE_FALSE((r = text_item.get_string()));
-        CHECK((r.error().code() == cbor::ondemand::access_errc::indefinite));
+        CHECK((r.error().code() == cbor::ondemand::access_errc::non_contiguous));
         std::string buf;
         cbor::ondemand::access_result<void> r2;
-        REQUIRE_FALSE((r2 = text_item.get(buf)));
+        REQUIRE_FALSE((r2 = text_item.copy_string(buf)));
         CHECK((r2.error().code() == cbor::ondemand::access_errc::invalid_utf8));
     }
 
@@ -491,11 +491,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
     SECTION("text assembles chunked strings")
     {
         std::string s;
-        REQUIRE(parse({0x63,'a','b','c'}).get(s));
+        REQUIRE(parse({0x63,'a','b','c'}).copy_string(s));
         CHECK(s == "abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
         CHECK(s == "hello");
-        REQUIRE(parse({0x7f,0xff}).get(s));
+        REQUIRE(parse({0x7f,0xff}).copy_string(s));
         CHECK(s.empty());
     }
     SECTION("text assembles chunked strings into custom string of char")
@@ -504,11 +504,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
         using custom_string = std::basic_string<char, std::char_traits<char>, char_allocator_type>;
         char_allocator_type alloc(1);
         custom_string s(alloc);
-        REQUIRE(parse({0x63,'a','b','c'}).get(s));
+        REQUIRE(parse({0x63,'a','b','c'}).copy_string(s));
         CHECK(s == "abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
         CHECK(s == "hello");
-        REQUIRE(parse({0x7f,0xff}).get(s));
+        REQUIRE(parse({0x7f,0xff}).copy_string(s));
         CHECK(s.empty());
     }
 #if JSONCONS_HAS_CHAR8
@@ -518,11 +518,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
         using custom_string = std::basic_string<char8_t, std::char_traits<char8_t>, char_allocator_type>;
         char_allocator_type alloc(1);
         custom_string s(alloc);
-        REQUIRE(parse({0x63,'a','b','c'}).get(s));
+        REQUIRE(parse({0x63,'a','b','c'}).copy_string(s));
         CHECK(s == u8"abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).get(s));
+        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
         CHECK(s == u8"hello");
-        REQUIRE(parse({0x7f,0xff}).get(s));
+        REQUIRE(parse({0x7f,0xff}).copy_string(s));
         CHECK(s.empty());
     }
 #endif
@@ -530,25 +530,25 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
     SECTION("bytes assembles chunked strings")
     {
         std::vector<uint8_t> buffer;
-        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get(buffer));
+        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).copy_byte_string(buffer));
         CHECK((buffer == std::vector<uint8_t>{0x01,0x02,0x03}));
     }
 #if defined (JSONCONS_HAS_STD_BYTE)
     SECTION("bytes assembles chunked strings into std::vector<std::byte>")
     {
         std::vector<std::byte> buffer;
-        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).get(buffer));
+        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).copy_byte_string(buffer));
         CHECK((buffer == std::vector<std::byte>{std::byte(0x01),std::byte(0x02),std::byte(0x03)}));
     }
 #endif
     SECTION("the destination is untouched on kind mismatch")
     {
         std::string s = "sentinel";
-        CHECK_FALSE(parse({0x41,0x01}).get(s));
+        CHECK_FALSE(parse({0x41,0x01}).copy_string(s));
         CHECK(s == "sentinel");
 
         std::vector<uint8_t> buffer = {0xaa};
-        CHECK_FALSE(parse({0x61,'a'}).get(buffer));
+        CHECK_FALSE(parse({0x61,'a'}).copy_byte_string(buffer));
         CHECK((buffer == std::vector<uint8_t>{0xaa}));
     }
 }
@@ -635,7 +635,7 @@ TEST_CASE("cbor ondemand item children")
         }
         REQUIRE(children.size() == 3);
         CHECK(children[0].major_type() == cbor::cbor_major_type::unsigned_integer);
-        CHECK(children[0].type() == cbor::ondemand::cbor_type::integer);
+        CHECK(children[0].type() == cbor::ondemand::cbor_type::unsigned_integer);
         CHECK(children[0].argument() == 1);
         CHECK(children[1].type() == cbor::ondemand::cbor_type::array);
         CHECK(children[1].encoded_bytes().data() == data.data() + 2);
@@ -1279,4 +1279,200 @@ TEST_CASE("cbor::ondemand scanning stops at the end of a bare tag head")
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error().code() == cbor::cbor_errc::unexpected_eof);
     }
+}
+
+TEST_CASE("cbor::ondemand typed_array tests")
+{
+    SECTION("Tag 67: uint64_t big-endian definite length")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x43,             // Tag 67: uint64_t big-endian
+    0x58, 0x18,             // Byte string, 24 bytes
+
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x01, // Element 1
+
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x02, // Element 2
+
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x03  // Element 3
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::typed_array_type::uint64 == item.element_type());
+        std::vector<uint64_t> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<uint64_t> expected = {
+            1,  
+            2,  
+            3   
+        };
+        CHECK(expected == vec);
+    }
+    SECTION("tag 0x46 (little-endian uint32_t), encoded as an indefinite-length byte string with three chunks.")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x46,             // Tag 70: uint32_t little-endian
+    0x5F,                   // Indefinite-length byte string
+
+    0x46,                   // Chunk 1: 6 bytes
+    0x44, 0x33, 0x22, 0x11, // First value
+    0x88, 0x77,             // Second value (first half)
+
+    0x42,                   // Chunk 2: 2 bytes
+    0x66, 0x55,             // Second value (second half)
+
+    0x44,                   // Chunk 3: 4 bytes
+    0xCC, 0xBB, 0xAA, 0x99, // Third value
+
+    0xFF                    // Break
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::typed_array_type::uint32 == item.element_type());
+        std::vector<uint32_t> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<uint32_t> expected = {
+            287454020,  
+            1432778632,  
+            2578103244   
+        };
+
+        CHECK(expected == vec);
+    }
+    SECTION("tag 0x52 (big-endian IEEE 754 64-bit floating-point, double), encoded as an indefinite-length byte string with three chunks.")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x52,             // Tag 82: float64 big-endian
+    0x5F,                   // Indefinite-length byte string
+
+    0x4C,                   // Chunk 1: 12 bytes
+    0x3F, 0xF8, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, // First value: 1.5
+    0xC0, 0x02, 0x00, 0x00, // Second value (first half)
+
+    0x44,                   // Chunk 2: 4 bytes
+    0x00, 0x00, 0x00, 0x00, // Second value (second half)
+
+    0x48,                   // Chunk 3: 8 bytes
+    0x40, 0x09, 0x21, 0xFB,
+    0x54, 0x44, 0x2D, 0x18, // Third value: pi
+
+    0xFF                    // Break
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::typed_array_type::float64 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<double> expected = {
+    1.5,
+    -2.25,
+    3.141592653589793
+        };
+
+        CHECK(expected == vec);
+    }
+    SECTION("tag 0x56 (little-endian IEEE 754 64-bit floating-point), encoded as an indefinite-length byte string with three chunks.")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x56,             // Tag 86: float64 little-endian
+    0x5F,                   // Indefinite-length byte string
+
+    0x4C,                   // Chunk 1: 12 bytes
+    0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0xF8, 0x3F, // First value: 1.5
+    0x00, 0x00, 0x00, 0x00, // Second value (first half)
+
+    0x44,                   // Chunk 2: 4 bytes
+    0x00, 0x00, 0x02, 0xC0, // Second value (second half)
+
+    0x48,                   // Chunk 3: 8 bytes
+    0x18, 0x2D, 0x44, 0x54,
+    0xFB, 0x21, 0x09, 0x40, // Third value: pi
+
+    0xFF                    // Break
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::typed_array_type::float64 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<double> expected = {
+    1.5,
+    -2.25,
+    3.141592653589793
+        };
+
+        CHECK(expected == vec);
+    }
+    /*SECTION("tag 0x50 (big-endian IEEE 754 16-bit floating-point (binary16)), encoded as an indefinite-length byte string with three chunks.")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x50, // Tag 80: float16 big-endian
+    0x5F,       // Indefinite-length byte string
+
+    0x43,       // Chunk 1: 3 bytes
+    0x3E, 0x00, // First value: 1.5
+    0xC0,       // Second value (first byte)
+
+    0x41,       // Chunk 2: 1 byte
+    0x80,       // Second value (second byte)
+
+    0x42,       // Chunk 3: 2 bytes
+    0x42, 0x48, // Third value: pi (rounded)
+
+    0xFF        // Break
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::typed_array_type::float16 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<double> expected = {
+    1.5,
+    -2.25,
+    3.140625
+        };
+
+        CHECK(expected == vec);
+    }*/
 }

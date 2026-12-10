@@ -4,7 +4,7 @@
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 ```
 
-An `cbor_item` is one complete, structurally valid encoding. 
+A `cbor_item` is one complete, structurally valid encoding. 
 
 #### Helper types
 
@@ -58,6 +58,14 @@ Member type    |Definition
   <tr>
     <td><code>cbor_type type() const noexcept</code></td>
     <td>Returns a <a href="cbor_type.md">cbor_type</a>.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_typed_array() const noexcept</code></td>
+    <td>Returns true if the innermost tag is in the range 0x40-0x57, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>typed_array_type element_type() const noexcept</code></td>
+    <td>Returns a <a href="../typed_array_type.md">typed_array_type</a>.</td> 
   </tr>
   <tr>
     <td><code>uint64_t argument() const noexcept</code></td>
@@ -124,14 +132,17 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> get(StringLike& buffer) const</code></td>
-    <td>Copying get_string overload guaranteed to produce valid UTF-8, assembles
-indefinite-length strings into the provided string buffer.</td> 
+    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> copy_string(StringLike& buffer) const</code></td>
+    <td>Copies definite and indefinite-length strings into the provided string buffer,
+    guaranteed to produce valid UTF-8.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename ByteContainer&gt;<br/>access_result&lt;void> get(ByteContainer& buffer) const</code></td>
-    <td>Copying get_byte_string overload, assembles
-indefinite-length strings into the provided byte string buffer.</td> 
+    <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> copy_byte_string(ByteStringLike& buffer) const</code></td>
+    <td>Copies definite and indefinite-length byte strings into the provided byte string buffer.</td> 
+  </tr>
+  <tr>
+    <td><a href=copy_typed_array.md">copy_typed_array</a></td>
+    <td>Copies a CBOR typed array into a caller provided container.</td> 
   </tr>
   <tr>
     <td><a href=chldren.md">children</a></td>

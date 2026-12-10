@@ -82,7 +82,7 @@ int indefinite_length_byte_string()
     std::cout << "\n";
 
     std::vector<uint8_t> buf;
-    if (auto bstr = (*item_result).get(buf); bstr)
+    if (auto bstr = (*item_result).copy_byte_string(buf); bstr)
     {
         std::cout << "(2) ";
         jsoncons::print_bytes(buf, std::cout);
@@ -108,7 +108,7 @@ int definite_length_string_invalid_utf8()
         return 1;
     }
     std::string buf;
-    if (auto str = (*item_result).get(buf); str)
+    if (auto str = (*item_result).copy_string(buf); str)
     {
         std::cout << buf << "\n";
     }
@@ -134,7 +134,7 @@ int indefinite_length_string_invalid_utf8()
         return 1;
     }
     std::string buf;
-    if (auto str = (*item_result).get(buf); str)
+    if (auto str = (*item_result).copy_string(buf); str)
     {
         std::cout << buf << "\n";
     }
@@ -282,7 +282,7 @@ int array_children()
     }
     assert(children.size() == 3);
     assert(children[0].major_type() == cbor::cbor_major_type::unsigned_integer);
-    assert(children[0].type() == cbor::ondemand::cbor_type::integer);
+    assert(children[0].type() == cbor::ondemand::cbor_type::unsigned_integer);
     assert(children[0].argument() == 1);
     assert(children[1].type() == cbor::ondemand::cbor_type::array);
     assert(children[1].encoded_bytes().data() == data.data() + 2);
@@ -641,6 +641,118 @@ int find_by_string_key_with_hint()
     return 0;
 }
 
+int copy_typed_array_of_double_big_endian()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x52,             // Tag 82: float64 big-endian
+        0x5F,                   // Indefinite-length byte string
+
+        0x4C,                   // Chunk 1: 12 bytes
+        0x3F, 0xF8, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, // First value: 1.5
+        0xC0, 0x02, 0x00, 0x00, // Second value (first half)
+
+        0x44,                   // Chunk 2: 4 bytes
+        0x00, 0x00, 0x00, 0x00, // Second value (second half)
+
+        0x48,                   // Chunk 3: 8 bytes
+        0x40, 0x09, 0x21, 0xFB,
+        0x54, 0x44, 0x2D, 0x18, // Third value: pi
+
+        0xFF                    // Break
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    assert(item_result);
+    auto item = *item_result;
+    assert(item.is_typed_array());
+    assert(cbor::typed_array_type::float64 == item.element_type());
+    std::vector<double> vec;
+    auto r = item.copy_typed_array(vec);
+    assert(r);
+    for (auto val : vec)
+    {
+        std::cout << std::setprecision(16) << val << "\n";
+    }
+    return 0;
+}
+
+int copy_typed_array_of_double_little_endian()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x56,             // Tag 86: float64 little-endian
+        0x5F,                   // Indefinite-length byte string
+
+        0x4C,                   // Chunk 1: 12 bytes
+        0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0xF8, 0x3F, // First value: 1.5
+        0x00, 0x00, 0x00, 0x00, // Second value (first half)
+
+        0x44,                   // Chunk 2: 4 bytes
+        0x00, 0x00, 0x02, 0xC0, // Second value (second half)
+
+        0x48,                   // Chunk 3: 8 bytes
+        0x18, 0x2D, 0x44, 0x54,
+        0xFB, 0x21, 0x09, 0x40, // Third value: pi
+
+        0xFF                    // Break
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    assert(item_result);
+    auto item = *item_result;
+    assert(item.is_typed_array());
+    assert(cbor::typed_array_type::float64 == item.element_type());
+    std::vector<double> vec;
+    auto r = item.copy_typed_array(vec);
+    assert(r);
+    for (auto val : vec)
+    {
+        std::cout << std::setprecision(16) << val << "\n";
+    }
+    return 0;
+}
+
+int copy_typed_array_of_double_type_mismatch()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x56,             // Tag 86: float64 little-endian
+        0x5F,                   // Indefinite-length byte string
+
+        0x4C,                   // Chunk 1: 12 bytes
+        0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0xF8, 0x3F, // First value: 1.5
+        0x00, 0x00, 0x00, 0x00, // Second value (first half)
+
+        0x44,                   // Chunk 2: 4 bytes
+        0x00, 0x00, 0x02, 0xC0, // Second value (second half)
+
+        0x48,                   // Chunk 3: 8 bytes
+        0x18, 0x2D, 0x44, 0x54,
+        0xFB, 0x21, 0x09, 0x40, // Third value: pi
+
+        0xFF                    // Break
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    assert(item_result);
+    auto item = *item_result;
+    assert(item.is_typed_array());
+    assert(item.element_type() == cbor::typed_array_type::float64);
+    std::vector<float> vec;
+    auto r = item.copy_typed_array(vec);
+    if (!r)
+    {
+        std::cout << r.error().message() << "\n";
+        return 1;
+    }
+    for (auto val : vec)
+    {
+        std::cout << std::setprecision(16) << val << "\n";
+    }
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
@@ -682,5 +794,11 @@ int main()
     find_by_string_key_with_hint();
     std::cout << "\n";
     find_by_string_key();
+    std::cout << "\n";
+    copy_typed_array_of_double_big_endian();
+    std::cout << "\n";
+    copy_typed_array_of_double_little_endian();
+    std::cout << "\n";
+    copy_typed_array_of_double_type_mismatch();
 }
 
