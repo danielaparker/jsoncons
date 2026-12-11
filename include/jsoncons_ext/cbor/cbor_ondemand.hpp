@@ -1976,10 +1976,11 @@ access_result<void> cbor_item::copy_typed_array(VectorLike& vec) const
         }
         case 0x50:  // half float
         case 0x54:
-            if (!std::is_same<value_type, int16_t>::value)
+            if (!std::is_same<value_type, uint16_t>::value)
             {
                 return result_type(jsoncons::unexpect, access_errc::type_mismatch);
             }
+            break;
         case 0x51:
         case 0x55:
         {

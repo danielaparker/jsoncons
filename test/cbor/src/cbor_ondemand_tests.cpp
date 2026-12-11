@@ -1435,7 +1435,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
 
         CHECK(expected == vec);
     }
-    /*SECTION("tag 0x50 (big-endian IEEE 754 16-bit floating-point (binary16)), encoded as an indefinite-length byte string with three chunks.")
+    SECTION("tag 0x50 (big-endian IEEE 754 16-bit floating-point (binary16)), encoded as an indefinite-length byte string with three chunks.")
     {
         const std::vector<uint8_t> data = {
     0xD8, 0x50, // Tag 80: float16 big-endian
@@ -1459,7 +1459,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         auto item = *item_result;
         REQUIRE(item.is_typed_array());
         REQUIRE(cbor::typed_array_type::float16 == item.element_type());
-        std::vector<double> vec;
+        std::vector<uint16_t> vec;
         auto r = item.copy_typed_array(vec);
         if (!r)
         {
@@ -1467,12 +1467,12 @@ TEST_CASE("cbor::ondemand typed_array tests")
         }
         REQUIRE(r);
         REQUIRE(3 == vec.size());
-        std::vector<double> expected = {
-    1.5,
-    -2.25,
-    3.140625
+        std::vector<uint16_t> expected = {
+            0x3E00,
+            0xC080,
+            0x4248
         };
 
         CHECK(expected == vec);
-    }*/
+    }
 }
