@@ -121,3 +121,68 @@ TEST_CASE("jsonschema stop early tests")
     }
 }
 
+
+TEST_CASE("jsonschema unevaluatedProperties false reports every unevaluated property")
+{
+    std::string schema_str = R"(
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" }
+  },
+  "unevaluatedProperties": false
+}
+  )";
+
+    std::string data_str = R"(
+{
+  "name": "apple",
+  "colour": "red",
+  "weight": 150
+}
+    )";
+
+    jsoncons::ojson schema = jsoncons::ojson::parse(schema_str);
+    jsonschema::json_schema<jsoncons::ojson> compiled = jsonschema::make_json_schema(std::move(schema));
+    jsoncons::ojson data = jsoncons::ojson::parse(data_str);
+
+    SECTION("advance")
+    {
+        std::string expected_str = R"(
+{
+    "/colour": "Unevaluated property 'colour' but the schema does not allow unevaluated properties.",
+    "/weight": "Unevaluated property 'weight' but the schema does not allow unevaluated properties."
+}
+        )";
+
+        jsoncons::ojson expected = jsoncons::ojson::parse(expected_str);
+        jsoncons::ojson results{ jsoncons::json_object_arg };
+        auto reporter = [&](const jsonschema::validation_message& message) -> jsonschema::walk_state
+            {
+                results.try_emplace(message.instance_location().string(), message.message());
+                return jsonschema::walk_state::advance;
+            };
+        compiled.validate(data, reporter);
+        CHECK(expected == results);
+    }
+
+    SECTION("abort")
+    {
+        std::string expected_str = R"(
+{
+    "/colour": "Unevaluated property 'colour' but the schema does not allow unevaluated properties."
+}
+        )";
+
+        jsoncons::ojson expected = jsoncons::ojson::parse(expected_str);
+        jsoncons::ojson results{ jsoncons::json_object_arg };
+        auto reporter = [&](const jsonschema::validation_message& message) -> jsonschema::walk_state
+            {
+                results.try_emplace(message.instance_location().string(), message.message());
+                return jsonschema::walk_state::abort;
+            };
+        compiled.validate(data, reporter);
+        CHECK(expected == results);
+    }
+}
