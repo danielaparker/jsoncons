@@ -20,3 +20,19 @@ enum class typed_array_type : uint8_t
     float128      = 0x53  // 0x53, 0x57
 };
 ```
+
+#### Non-member functions
+
+    constexpr std::size_t typed_array_element_size(uint64_t tag) noexcept;
+Returns the size in bytes of an element of the typed array identified by tag.
+
+    constexpr jsoncons::endian typed_array_endian(uint64_t tag) noexcept;
+Returns the byte order of the typed array identified by tag.
+ 
+    constexpr typed_array_type to_typed_array_type(uint64_t tag) noexcept;
+Creates a `typed_array_type` value from a CBOR tag value.
+
+    constexpr std::size_t element_size(typed_array_type type) noexcept;
+Returns the size in bytes of an element of the specified typed array type.
+
+
