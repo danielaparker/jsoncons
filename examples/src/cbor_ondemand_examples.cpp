@@ -753,6 +753,121 @@ int copy_typed_array_of_double_type_mismatch()
     return 0;
 }
 
+int tag_40_row_major_storage()
+{
+    const std::vector<uint8_t> data = {
+0xD8, 0x28,             // Tag 40: row-major
+0x82,                   // Array of 2 elements
+0x82, 0x02, 0x03,       // Dimensions [2, 3]
+0xD8, 0x52,             // Tag 82: float64 BE
+0x58, 0x30,             // Byte string: 48 bytes
+
+0x3F, 0xF0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 1.0
+0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 2.0
+0x40, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 3.0
+0x40, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 4.0
+0x40, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 5.0
+0x40, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // 6.0
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    assert(item_result);
+    auto item = *item_result;
+    assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
+
+    auto value_result = item.get_multi_dim_array();
+    assert(value_result);
+
+    auto value = *value_result;
+
+    assert(value.layout == cbor::array_layout::row_major);
+    std::vector<uint64_t> shape;
+    for (auto child : value.shape.children())
+    {
+        auto r = child.get_uint64();
+        assert(r);
+        shape.push_back(*r);
+    }
+    std::vector<uint64_t> expected_shape = {
+        2,  
+        3   
+    };
+    assert(shape == expected_shape);
+
+    assert(value.elements.is_typed_array());
+    assert(value.elements.element_type() == cbor::typed_array_type::float64);
+    std::vector<double> elements;
+    value.elements.copy_typed_array(elements);
+
+    for (std::size_t i = 0; i < elements.size(); ++i)
+    {
+        if (i > 0)
+        {
+            std::cout << ", ";
+        }
+        std::cout << elements[i];
+    }
+    return 0;
+}
+
+int tag_1040_column_major_storage()
+{
+    const std::vector<uint8_t> data = {
+0xD9, 0x04, 0x10,       // Tag 1040: column-major
+0x82,                   // Classical array of 2 elements
+0x82, 0x02, 0x03,       // Dimensions [2, 3]
+0xD8, 0x52,             // Tag 82: float64 BE
+0x58, 0x30,             // Byte string: 48 bytes
+
+0x3F, 0xF0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 1.0
+0x40, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 4.0
+0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 2.0
+0x40, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 5.0
+0x40, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 3.0
+0x40, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // 6.0
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    assert(item_result);
+    auto item = *item_result;
+    assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
+
+    auto value_result = item.get_multi_dim_array();
+    assert(value_result);
+
+    auto value = *value_result;
+
+    assert(value.layout == cbor::array_layout::column_major);
+    assert(cbor::typed_array_type::float64 == value.elements.element_type());
+    std::vector<uint64_t> shape;
+    for (auto child : value.shape.children())
+    {
+        auto r = child.get_uint64();
+        assert(r);
+        shape.push_back(*r);
+    }
+    std::vector<uint64_t> expected_shape = {
+        2,  
+        3   
+    };
+    assert(shape == expected_shape);
+
+    assert(value.elements.is_typed_array());
+    assert(value.elements.element_type() == cbor::typed_array_type::float64);
+    std::vector<double> elements;
+    value.elements.copy_typed_array(elements);
+
+    for (std::size_t i = 0; i < elements.size(); ++i)
+    {
+        if (i > 0)
+        {
+            std::cout << ", ";
+        }
+        std::cout << elements[i];
+    }
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
@@ -800,5 +915,10 @@ int main()
     copy_typed_array_of_double_little_endian();
     std::cout << "\n";
     copy_typed_array_of_double_type_mismatch();
+
+    std::cout << "\n";
+    tag_40_row_major_storage();
+    std::cout << "\n";
+    tag_1040_column_major_storage();
 }
 

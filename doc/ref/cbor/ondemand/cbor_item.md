@@ -14,25 +14,37 @@ using access_result = jsoncons::expected<T,jsoncons::cbor::access_error>;
 
 struct cbor_item::cbor_integer
 {
-    bool is_negative{false};
-    std::uint64_t argument{0};
+    bool is_negative;
+    std::uint64_t argument;
 };
 
 struct cbor_item::cbor_bignum
 {
-    bool is_negative{false};
+    bool is_negative;
     jsoncons::span<const uint8_t> argument;
+};
+
+struct cbor_item::cbor_bigdecimal
+{
+    cbor_integer exponent;
+    cbor_item mantissa;
 };
 
 struct cbor_item::cbor_bigdecimal_int64_exp
 {
-    std::int64_t exponent{};
+    std::int64_t exponent;
+    cbor_item mantissa;
+};
+
+struct cbor_item::cbor_bigfloat
+{
+    cbor_integer exponent;
     cbor_item mantissa;
 };
 
 struct cbor_item::cbor_bigfloat_int64_exp
 {
-    std::int64_t exponent{};
+    std::int64_t exponent;
     cbor_item mantissa;
 };
 

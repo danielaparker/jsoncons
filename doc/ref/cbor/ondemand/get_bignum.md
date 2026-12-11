@@ -1,7 +1,13 @@
-### jsoncons::cbor::ondemand::get_bignum
+### jsoncons::cbor::ondemand::cbor_item::get_bignum
 
 ```cpp
-access_result<cbor_item::cbor_bignum> get_bignum() const noexcept;
+access_result<cbor_bignum> get_bignum() const noexcept;
+
+struct cbor_bignum
+{
+    bool is_negative;
+    jsoncons::span<const uint8_t> argument;
+};
 ```
 
 #### Return value

@@ -1,4 +1,4 @@
-### jsoncons::cbor::ondemand::copy_typed_array
+### jsoncons::cbor::ondemand::cbor_item::copy_typed_array
 
 ```cpp
 template <typename VectorLike>

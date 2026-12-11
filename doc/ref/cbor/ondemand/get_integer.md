@@ -1,7 +1,13 @@
-### jsoncons::cbor::ondemand::get_integer
+### jsoncons::cbor::ondemand::cbor_item::get_integer
 
 ```cpp
-access_result<cbor_item::cbor_integer> get_integer() const noexcept;
+access_result<cbor_integer> get_integer() const noexcept;
+
+struct cbor_integer
+{
+    bool is_negative;
+    std::uint64_t argument;
+};
 ```
 
 #### Return value
