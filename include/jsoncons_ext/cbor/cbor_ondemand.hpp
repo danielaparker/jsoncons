@@ -143,16 +143,20 @@ enum class cbor_type : uint8_t
     text_string      = 0x60,
     array            = 0x80,
     map              = 0xa0,
+    simple           = 0xe0,
+
+    // Major type 7 specializations
     boolean          = 0xf5,
     null             = 0xf6,
     undefined        = 0xf7,
     float16          = 0xf9,
     float32          = 0xfa,
     float64          = 0xfb,
+
+    // Semantic tag types: 0x100 + tag
     bignum           = 0xfc,
     bigdecimal       = 0xfd,
     bigfloat         = 0xfe,
-    simple           = 0xe0
 };                   
 
 struct read_error
