@@ -1106,11 +1106,7 @@ public:
             return typed_array_type{};
         }
         uint64_t tag = *(reverse_tags().begin());
-        if ((tag >= 0x40 && tag <= 0x57) && !(tag == 0x4c))
-        {
-            return static_cast<typed_array_type>(tag & ~0x04);
-        }
-        return typed_array_type{};
+        return to_typed_array_type(tag);
     }
 
     multi_dim_array_order array_order() const noexcept
@@ -1217,6 +1213,9 @@ public:
 
     template <typename VectorLike,typename std::enable_if<ext_traits::is_back_insertable<VectorLike>::value, int>::type = 0>
     access_result<void> copy_typed_array(VectorLike& vec) const;
+
+    template <typename VectorLike,typename std::enable_if<ext_traits::is_back_insertable<VectorLike>::value && std::is_same<typename VectorLike::value_type,uint64_t>::value, int>::type = 0>
+    access_result<void> copy_array_shape(VectorLike& vec) const;
 
     access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
 
@@ -1914,118 +1913,16 @@ access_result<void> cbor_item::copy_typed_array(VectorLike& vec) const
         return result_type(jsoncons::unexpect, access_errc::type_mismatch);
     }
     uint64_t tag = *(reverse_tags().begin());
-    jsoncons::endian e = (tag & 0x04) != 0 ? jsoncons::endian::little : jsoncons::endian::big; 
-    switch (tag)
+    typed_array_type element_type = to_typed_array_type(tag);
+    if (element_type == typed_array_type{})
     {
-        case 0x40: // uint8_t, big endian
-        case 0x44: // uint8_t, little endian
-        {    
-            if (!std::is_same<value_type, uint8_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x41: // uint16_t, big endian
-        case 0x45: // uint16_t, little endian
-        {    
-            if (!std::is_same<value_type, uint16_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x42: // uint32_t, big endian
-        case 0x46: // uint32_t, little endian
-        {    
-            if (!std::is_same<value_type, uint32_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x43: // uint64_t, big endian
-        case 0x47: // uint64_t, little endian
-        {    
-            if (!std::is_same<value_type, uint64_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x48:
-        {    
-            if (!std::is_same<value_type, int8_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x49:
-        case 0x4d:
-        {
-            if (!std::is_same<value_type, int16_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x4a:
-        case 0x4e:
-        {
-            if (!std::is_same<value_type, int32_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x4b:
-        case 0x4f:
-        {
-            if (!std::is_same<value_type, int64_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x50:  // half float
-        case 0x54:
-            if (!std::is_same<value_type, uint16_t>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        case 0x51:
-        case 0x55:
-        {
-            if (!std::is_same<value_type, float>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x52:
-        case 0x56:
-        {
-            if (!std::is_same<value_type,double>::value)
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        case 0x53:
-        case 0x57:
-        {
-            if (!(sizeof(value_type) == sizeof(double)*2))
-            {
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            }
-            break;
-        }
-        default:
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-            break;
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
     }
+    if (element_size(element_type) != sizeof(value_type))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    jsoncons::endian e = typed_array_endian(tag);
 
     if (head_.indefinite())
     {
@@ -2091,6 +1988,41 @@ access_result<void> cbor_item::copy_typed_array(VectorLike& vec) const
                 vec[i] = binary::byte_swap<value_type>(vec[i]);
             }
         }
+    }
+
+    return result_type{};
+}
+
+template <typename VectorLike,typename std::enable_if<ext_traits::is_back_insertable<VectorLike>::value && std::is_same<typename VectorLike::value_type,uint64_t>::value, int>::type>
+access_result<void> cbor_item::copy_array_shape(VectorLike& vec) const
+{
+    using value_type = typename VectorLike::value_type;
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(type() != cbor_type::multi_dim_array))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+
+    auto child_view = children();
+    auto it = child_view.begin();
+    auto last = child_view.end();
+    if (it != last)
+    {
+        auto item = *it;
+        for (auto child : item.children())
+        {
+            auto result = child.get_uint64();
+            if (!result)
+            {
+                return result_type(jsoncons::unexpect, result.error());
+            }
+            vec.push_back(*result);
+        }
+    }
+    else
+    {
+        return result_type(jsoncons::unexpect, access_errc::invalid_cbor);
     }
 
     return result_type{};

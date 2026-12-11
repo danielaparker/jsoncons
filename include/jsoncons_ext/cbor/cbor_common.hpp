@@ -52,6 +52,28 @@ enum class typed_array_type : uint8_t
     float128      = 0x53  // 0x53, 0x57
 };
 
+constexpr typed_array_type to_typed_array_type(uint64_t tag) noexcept
+{
+    return (tag >= 0x40 && tag <= 0x57 && tag != 0x4C)
+        ? static_cast<typed_array_type>(tag & ~uint64_t{0x04})
+        : typed_array_type{};
+}
+
+constexpr std::size_t typed_array_element_size(uint64_t tag) noexcept
+{
+    return std::size_t{1} << ((tag & 0x03) + ((tag & 0x10) != 0));
+}
+
+constexpr jsoncons::endian typed_array_endian(uint64_t tag) noexcept
+{
+    return (tag & 0x04) != 0 ? jsoncons::endian::little : jsoncons::endian::big; 
+}
+
+constexpr std::size_t element_size(typed_array_type type) noexcept
+{
+    return typed_array_element_size(static_cast<uint64_t>(type));
+}
+
 enum class multi_dim_array_order
 {
     row_major,
