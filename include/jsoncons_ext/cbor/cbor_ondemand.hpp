@@ -1110,16 +1110,6 @@ public:
         return to_typed_array_type(tag);
     }
 
-    array_layout array_order() const noexcept
-    {
-        if (reverse_tags().empty())
-        {
-            return array_layout{};
-        }
-        uint64_t tag = *(reverse_tags().begin());
-        return tag == 0x28 ? array_layout::row_major : array_layout::column_major;
-    }
-
     // The head's argument (RFC 8949 3): an integer's value, a string's
     // length, a container's count, or a simple value's number (a float's
     // bit pattern). Zero when indefinite.
@@ -1214,9 +1204,6 @@ public:
 
     template <typename VectorLike,typename std::enable_if<ext_traits::is_back_insertable<VectorLike>::value, int>::type = 0>
     access_result<void> copy_typed_array(VectorLike& vec) const;
-
-    template <typename VectorLike,typename std::enable_if<ext_traits::is_back_insertable<VectorLike>::value && std::is_same<typename VectorLike::value_type,uint64_t>::value, int>::type = 0>
-    access_result<void> copy_array_shape(VectorLike& vec) const;
 
     access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
 
@@ -1998,41 +1985,6 @@ access_result<void> cbor_item::copy_typed_array(VectorLike& vec) const
                 vec[i] = binary::byte_swap<value_type>(vec[i]);
             }
         }
-    }
-
-    return result_type{};
-}
-
-template <typename VectorLike,typename std::enable_if<ext_traits::is_back_insertable<VectorLike>::value && std::is_same<typename VectorLike::value_type,uint64_t>::value, int>::type>
-access_result<void> cbor_item::copy_array_shape(VectorLike& vec) const
-{
-    using value_type = typename VectorLike::value_type;
-    using result_type = access_result<void>;
-
-    if (JSONCONS_UNLIKELY(type() != cbor_type::multi_dim_array))
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-    }
-
-    auto child_view = children();
-    auto it = child_view.begin();
-    auto last = child_view.end();
-    if (it != last)
-    {
-        auto item = *it;
-        for (auto child : item.children())
-        {
-            auto result = child.get_uint64();
-            if (!result)
-            {
-                return result_type(jsoncons::unexpect, result.error());
-            }
-            vec.push_back(*result);
-        }
-    }
-    else
-    {
-        return result_type(jsoncons::unexpect, access_errc::invalid_cbor);
     }
 
     return result_type{};

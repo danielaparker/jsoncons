@@ -35,6 +35,13 @@ struct cbor_item::cbor_bigfloat_int64_exp
     std::int64_t exponent{};
     cbor_item mantissa;
 };
+
+struct cbor_item::cbor_multi_dim_array
+{
+    array_layout layout;
+    cbor_item shape;
+    cbor_item elements;
+};
 ```
 
 ####
@@ -62,10 +69,6 @@ Member type    |Definition
   <tr>
     <td><code>typed_array_type element_type() const noexcept</code></td>
     <td>Returns a <a href="../typed_array_type.md">typed_array_type</a>.</td> 
-  </tr>
-  <tr>
-    <td><code>array_layout array_order() const noexcept</code></td>
-    <td>Returns the multi-dimensional array order.</td> 
   </tr>
   <tr>
     <td><code>uint64_t argument() const noexcept</code></td>
@@ -139,6 +142,10 @@ or a simple value's number (the bit pattern of a float).</td>
   <tr>
     <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> copy_byte_string(ByteStringLike& buffer) const</code></td>
     <td>Copies definite and indefinite-length byte strings into the provided byte string buffer.</td> 
+  </tr>
+  <tr>
+    <td><a href=get_multi_dim_array.md">get_multi_dim_array</a></td>
+    <td>Returns a multi-dimensional array.</td> 
   </tr>
   <tr>
     <td><a href=copy_typed_array.md">copy_typed_array</a></td>
