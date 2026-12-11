@@ -157,6 +157,8 @@ enum class cbor_type : uint8_t
     bignum           = 0xfc,
     bigdecimal       = 0xfd,
     bigfloat         = 0xfe,
+    typed_array      = 0xa4,
+    multi_dim_array  = 0x8C, 
 };                   
 
 struct read_error
@@ -724,6 +726,14 @@ namespace ondemand_detail {
             {
                 head.type = cbor_type::bigfloat; 
             }
+            else if ((tag >= 0x40 && tag <= 0x57) && !(tag == 0x4c))
+            {
+                head.type = cbor_type::typed_array;
+            }
+            else if (tag == 0x28 || tag == 0x0410)
+            {
+                head.type = cbor_type::multi_dim_array;
+            }
         }
         else
         {
@@ -1089,16 +1099,6 @@ public:
         return ondemand_detail::type(head_);
     }
 
-    bool is_typed_array() const noexcept
-    {
-        if (reverse_tags().empty())
-        {
-            return false;
-        }
-        uint64_t tag = *(reverse_tags().begin());
-        return ((tag >= 0x40 && tag <= 0x57) && !(tag == 0x4c)) ? true :false;
-    }
-
     typed_array_type element_type() const noexcept
     {
         if (reverse_tags().empty())
@@ -1111,6 +1111,16 @@ public:
             return static_cast<typed_array_type>(tag & ~0x04);
         }
         return typed_array_type{};
+    }
+
+    multi_dim_array_order array_order() const noexcept
+    {
+        if (reverse_tags().empty())
+        {
+            return multi_dim_array_order{};
+        }
+        uint64_t tag = *(reverse_tags().begin());
+        return tag == 0x28 ? multi_dim_array_order::row_major : multi_dim_array_order::column_major;
     }
 
     // The head's argument (RFC 8949 3): an integer's value, a string's

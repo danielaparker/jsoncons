@@ -665,7 +665,7 @@ int copy_typed_array_of_double_big_endian()
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
     assert(item_result);
     auto item = *item_result;
-    assert(item.is_typed_array());
+    assert(item.type() == cbor::ondemand::cbor_type::typed_array           );
     assert(cbor::typed_array_type::float64 == item.element_type());
     std::vector<double> vec;
     auto r = item.copy_typed_array(vec);
@@ -701,7 +701,7 @@ int copy_typed_array_of_double_little_endian()
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
     assert(item_result);
     auto item = *item_result;
-    assert(item.is_typed_array());
+    assert(item.type() == cbor::ondemand::cbor_type::typed_array           );
     assert(cbor::typed_array_type::float64 == item.element_type());
     std::vector<double> vec;
     auto r = item.copy_typed_array(vec);
@@ -737,7 +737,7 @@ int copy_typed_array_of_double_type_mismatch()
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
     assert(item_result);
     auto item = *item_result;
-    assert(item.is_typed_array());
+    assert(item.type() == cbor::ondemand::cbor_type::typed_array           );
     assert(item.element_type() == cbor::typed_array_type::float64);
     std::vector<float> vec;
     auto r = item.copy_typed_array(vec);

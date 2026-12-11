@@ -52,6 +52,12 @@ enum class typed_array_type : uint8_t
     float128      = 0x53  // 0x53, 0x57
 };
 
+enum class multi_dim_array_order
+{
+    row_major,
+    column_major
+};
+
 inline
 jsoncons::cbor::cbor_major_type get_major_type(uint8_t initial_byte)
 {

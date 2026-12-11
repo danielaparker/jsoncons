@@ -60,12 +60,12 @@ Member type    |Definition
     <td>Returns a <a href="cbor_type.md">cbor_type</a>.</td> 
   </tr>
   <tr>
-    <td><code>bool is_typed_array() const noexcept</code></td>
-    <td>Returns true if the innermost tag is in the range 0x40-0x57, otherwise false.</td> 
-  </tr>
-  <tr>
     <td><code>typed_array_type element_type() const noexcept</code></td>
     <td>Returns a <a href="../typed_array_type.md">typed_array_type</a>.</td> 
+  </tr>
+  <tr>
+    <td><code>multi_dim_array_order array_order() const noexcept</code></td>
+    <td>Returns the multi-dimensional array order.</td> 
   </tr>
   <tr>
     <td><code>uint64_t argument() const noexcept</code></td>

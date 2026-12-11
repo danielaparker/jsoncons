@@ -46,7 +46,7 @@ int main()
     assert(item_result);
     auto item = *item_result;
     assert(item.is_typed_array());
-    assert(cbor::typed_array_type::float64 == item.element_type());
+    assert(item.element_type() == cbor::typed_array_type::float64);
     std::vector<double> vec;
     auto r = item.copy_typed_array(vec);
     assert(r);
@@ -96,7 +96,7 @@ int main()
     assert(item_result);
     auto item = *item_result;
     assert(item.is_typed_array());
-    assert(cbor::typed_array_type::float64 == item.element_type());
+    assert(item.element_type() == cbor::typed_array_type::float64);
     std::vector<double> vec;
     auto r = item.copy_typed_array(vec);
     assert(r);

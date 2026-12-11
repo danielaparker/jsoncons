@@ -1302,7 +1302,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
         REQUIRE(item_result);
         auto item = *item_result;
-        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
         REQUIRE(cbor::typed_array_type::uint64 == item.element_type());
         std::vector<uint64_t> vec;
         auto r = item.copy_typed_array(vec);
@@ -1337,7 +1337,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
         REQUIRE(item_result);
         auto item = *item_result;
-        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
         REQUIRE(cbor::typed_array_type::uint32 == item.element_type());
         std::vector<uint32_t> vec;
         auto r = item.copy_typed_array(vec);
@@ -1375,7 +1375,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
         REQUIRE(item_result);
         auto item = *item_result;
-        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
         REQUIRE(cbor::typed_array_type::float64 == item.element_type());
         std::vector<double> vec;
         auto r = item.copy_typed_array(vec);
@@ -1417,7 +1417,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
         REQUIRE(item_result);
         auto item = *item_result;
-        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
         REQUIRE(cbor::typed_array_type::float64 == item.element_type());
         std::vector<double> vec;
         auto r = item.copy_typed_array(vec);
@@ -1457,7 +1457,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
         REQUIRE(item_result);
         auto item = *item_result;
-        REQUIRE(item.is_typed_array());
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
         REQUIRE(cbor::typed_array_type::float16 == item.element_type());
         std::vector<uint16_t> vec;
         auto r = item.copy_typed_array(vec);
