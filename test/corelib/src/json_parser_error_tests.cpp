@@ -250,3 +250,24 @@ TEST_CASE("test json_parser errors")
         }
     }
 }
+
+TEST_CASE("test_unpaired_codepoint_escapes")
+{
+    SECTION("lone low surrogate")
+    {
+        test_parse_error("[\"\\udc00\"]", jsoncons::json_errc::illegal_surrogate_value);
+        test_parse_ec("[\"\\udc00abc\"]", jsoncons::json_errc::illegal_surrogate_value);
+    }
+
+    SECTION("high surrogate not followed by a low surrogate")
+    {
+        test_parse_error("[\"\\ud800\\u0041\"]", jsoncons::json_errc::unpaired_high_surrogate);
+        test_parse_ec("[\"\\ud800\\ud800\"]", jsoncons::json_errc::unpaired_high_surrogate);
+    }
+
+    SECTION("surrogate pair")
+    {
+        jsoncons::json j = jsoncons::json::parse("[\"\\ud834\\udd1e\"]");
+        CHECK(std::string("\xf0\x9d\x84\x9e") == j[0].as<std::string>());
+    }
+}

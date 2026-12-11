@@ -4378,6 +4378,11 @@ namespace detail {
                             ++column_;
                             state_stack.back() = expr_state::escape_expect_surrogate_pair1;
                         }
+                        else if (JSONCONS_UNLIKELY(unicode_traits::is_low_surrogate(cp)))
+                        {
+                            ec = jmespath_errc::invalid_codepoint;
+                            return jmespath_expression{};
+                        }
                         else
                         {
                             unicode_traits::convert(&cp, 1, buffer);
@@ -4447,6 +4452,11 @@ namespace detail {
                         cp2 = append_to_codepoint(cp2, *p_, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
+                            return jmespath_expression{};
+                        }
+                        if (JSONCONS_UNLIKELY(!unicode_traits::is_low_surrogate(cp2)))
+                        {
+                            ec = jmespath_errc::invalid_codepoint;
                             return jmespath_expression{};
                         }
                         uint32_t codepoint = 0x10000 + ((cp & 0x3FF) << 10) + (cp2 & 0x3FF);
