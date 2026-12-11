@@ -159,7 +159,17 @@ enum class cbor_type : uint8_t
     bigfloat         = 0xfe,
     typed_array      = 0xa4,
     multi_dim_array  = 0x8C, 
-};                   
+};         
+          
+constexpr bool is_typed_array(cbor_type type) noexcept
+{
+    return type == cbor_type::typed_array;
+}
+          
+constexpr bool is_multi_dim_array(cbor_type type) noexcept
+{
+    return type == cbor_type::multi_dim_array;
+}
 
 struct read_error
 {
@@ -1098,6 +1108,16 @@ public:
     cbor_type type() const noexcept
     {
         return ondemand_detail::type(head_);
+    }
+
+    bool is_typed_array() const noexcept
+    {
+        return ondemand::is_typed_array(ondemand_detail::type(head_));
+    }
+
+    bool is_multi_dim_array() const noexcept
+    {
+        return ondemand::is_multi_dim_array(ondemand_detail::type(head_));
     }
 
     typed_array_type element_type() const noexcept

@@ -1519,7 +1519,16 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
             3   
         };
         CHECK(expected_shape == shape);
+
+        REQUIRE(value.elements.is_typed_array());
+        std::vector<double> elements;
+        value.elements.copy_typed_array(elements);
+        std::vector<double> expected_elements = {
+            1.0, 2.0, 3.0, 4.0, 5.0, 6.0
+        };
+        CHECK(expected_elements == elements);
     }
+
     SECTION("Tag 1040: column major storage")
     {
         const std::vector<uint8_t> data = {
@@ -1548,6 +1557,7 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         auto value = *value_result;
 
         REQUIRE(cbor::array_layout::column_major == value.layout);
+        REQUIRE(cbor::typed_array_type::float64 == value.elements.element_type());
         std::vector<uint64_t> shape;
         for (auto child : value.shape.children())
         {
@@ -1560,5 +1570,14 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
             3   
         };
         CHECK(expected_shape == shape);
+
+        REQUIRE(value.elements.is_typed_array());
+        REQUIRE(cbor::typed_array_type::float64 == value.elements.element_type());
+        std::vector<double> elements;
+        value.elements.copy_typed_array(elements);
+        std::vector<double> expected_elements = {
+            1.0, 4.0, 2.0, 5.0, 3.0, 6.0
+        };
+        CHECK(expected_elements == elements);
     }
 }
