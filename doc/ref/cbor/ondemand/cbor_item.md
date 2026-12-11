@@ -64,7 +64,7 @@ Member type    |Definition
     <td>Returns a <a href="../typed_array_type.md">typed_array_type</a>.</td> 
   </tr>
   <tr>
-    <td><code>multi_dim_array_order array_order() const noexcept</code></td>
+    <td><code>array_layout array_order() const noexcept</code></td>
     <td>Returns the multi-dimensional array order.</td> 
   </tr>
   <tr>

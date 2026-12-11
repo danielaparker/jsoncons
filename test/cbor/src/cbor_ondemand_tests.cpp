@@ -1500,10 +1500,20 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         REQUIRE(item_result);
         auto item = *item_result;
         REQUIRE(cbor::ondemand::cbor_type::multi_dim_array == item.type());
-        REQUIRE(cbor::multi_dim_array_order::row_major == item.array_order());
+
+        auto value_result = item.get_multi_dim_array();
+        REQUIRE(value_result);
+
+        auto value = *value_result;
+
+        REQUIRE(cbor::array_layout::row_major == value.layout);
         std::vector<uint64_t> shape;
-        auto r = item.copy_array_shape(shape);
-        REQUIRE(r);
+        for (auto child : value.shape.children())
+        {
+            auto r = child.get_uint64();
+            REQUIRE(r);
+            shape.push_back(*r);
+        }
         std::vector<uint64_t> expected_shape = {
             2,  
             3   
@@ -1531,10 +1541,20 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         REQUIRE(item_result);
         auto item = *item_result;
         REQUIRE(cbor::ondemand::cbor_type::multi_dim_array == item.type());
-        REQUIRE(cbor::multi_dim_array_order::column_major == item.array_order());
+
+        auto value_result = item.get_multi_dim_array();
+        REQUIRE(value_result);
+
+        auto value = *value_result;
+
+        REQUIRE(cbor::array_layout::column_major == value.layout);
         std::vector<uint64_t> shape;
-        auto r = item.copy_array_shape(shape);
-        REQUIRE(r);
+        for (auto child : value.shape.children())
+        {
+            auto r = child.get_uint64();
+            REQUIRE(r);
+            shape.push_back(*r);
+        }
         std::vector<uint64_t> expected_shape = {
             2,  
             3   

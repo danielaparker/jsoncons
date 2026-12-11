@@ -1074,6 +1074,7 @@ public:
     struct cbor_bigdecimal_int64_exp;
     struct cbor_bigfloat;
     struct cbor_bigfloat_int64_exp;
+    struct cbor_multi_dim_array;
 
     cbor_item(const cbor_item& other) = default;
     cbor_item& operator=(const cbor_item& other) = default;
@@ -1109,14 +1110,14 @@ public:
         return to_typed_array_type(tag);
     }
 
-    multi_dim_array_order array_order() const noexcept
+    array_layout array_order() const noexcept
     {
         if (reverse_tags().empty())
         {
-            return multi_dim_array_order{};
+            return array_layout{};
         }
         uint64_t tag = *(reverse_tags().begin());
-        return tag == 0x28 ? multi_dim_array_order::row_major : multi_dim_array_order::column_major;
+        return tag == 0x28 ? array_layout::row_major : array_layout::column_major;
     }
 
     // The head's argument (RFC 8949 3): an integer's value, a string's
@@ -1227,6 +1228,8 @@ public:
 
     access_result<cbor_bignum> get_bignum() const noexcept;
 
+    access_result<cbor_multi_dim_array> get_multi_dim_array() const noexcept;
+
 private:
     friend struct ondemand_detail::item_access;
 
@@ -1276,6 +1279,13 @@ struct cbor_item::cbor_bigfloat_int64_exp
 {
     std::int64_t exponent{};
     cbor_item mantissa;
+};
+
+struct cbor_item::cbor_multi_dim_array
+{
+    array_layout layout;
+    cbor_item shape;
+    cbor_item elements;
 };
 
 namespace ondemand_detail {
@@ -2447,6 +2457,49 @@ access_result<cbor_item::cbor_bignum> cbor_item::get_bignum() const noexcept
         return result_type(jsoncons::unexpect, access_errc::invalid_cbor);
     }
     return result_type{value_type{(tag == 3), jsoncons::span<const uint8_t>{content_, head_.value}}};
+}
+
+access_result<cbor_item::cbor_multi_dim_array> cbor_item::get_multi_dim_array() const noexcept
+{
+    using value_type = cbor_item::cbor_multi_dim_array;
+    using result_type = access_result<value_type>;
+
+    if (reverse_tags().empty())
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    uint64_t tag = *(reverse_tags().begin());
+    if (!(tag == 0x28 || tag == 0x0410))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    if (major_type() != cbor_major_type::array)
+    {
+        return result_type(jsoncons::unexpect, access_errc::invalid_cbor);
+    }
+
+    value_type value;
+
+    value.layout = tag == 0x28 ? array_layout::row_major : array_layout::column_major;
+
+    auto child_view = children();
+    auto it = child_view.begin();
+    auto last = child_view.end();
+
+    if (it != last)
+    {
+        value.shape = *it++;
+        if (it != last)
+        {
+            value.elements = *it++;
+            if (it == last)
+            {
+                return result_type{value};
+            }
+        }   
+    }
+
+    return result_type(jsoncons::unexpect, access_errc::invalid_cbor);
 }
 
 } // namespace ondemand

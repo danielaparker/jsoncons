@@ -30,7 +30,7 @@ Returns the size in bytes of an element of the typed array identified by tag.
 Returns the byte order of the typed array identified by tag.
  
     constexpr typed_array_type to_typed_array_type(uint64_t tag) noexcept;
-Creates a `typed_array_type` value from a CBOR tag value.
+Converts a CBOR tag value to a typed_array_type value.
 
     constexpr std::size_t element_size(typed_array_type type) noexcept;
 Returns the size in bytes of an element of the specified typed array type.

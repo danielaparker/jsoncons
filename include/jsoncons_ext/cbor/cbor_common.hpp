@@ -74,7 +74,7 @@ constexpr std::size_t element_size(typed_array_type type) noexcept
     return typed_array_element_size(static_cast<uint64_t>(type));
 }
 
-enum class multi_dim_array_order
+enum class array_layout
 {
     row_major,
     column_major
