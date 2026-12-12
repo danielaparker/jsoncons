@@ -578,8 +578,7 @@ TEST_CASE("oss-fuzz issues")
         std::error_code ec;
         reader.read(ec);
 
-        //CHECK(ec == bson::bson_errc::unexpected_eof); 
-        //std::cout << ec.message() << "\n";
+        CHECK(ec == bson::bson_errc::invalid_decimal128_string); //-V521
     }
 
     // Fuzz target: fuzz_ubjson
