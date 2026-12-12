@@ -151,6 +151,36 @@ TEST_CASE("jsoncons::decstr_to_double tests")
         auto result2 = jsoncons::decstr_to_double(s.c_str(), s.length(), val);
         REQUIRE(result2.ec == std::errc::result_out_of_range);
     }
+    SECTION("stays inside s + length")
+    {
+        std::string s = "1.59";
+        double val{0};
+        auto result = jsoncons::decstr_to_double(s.data(), 3, val);
+        REQUIRE(result);
+        CHECK(1.5 == val);
+        CHECK(s.data()+3 == result.ptr);
+
+        std::wstring ws = L"1.59";
+        double wval{0};
+        auto wresult = jsoncons::decstr_to_double(ws.data(), 3, wval);
+        REQUIRE(wresult);
+        CHECK(1.5 == wval);
+        CHECK(ws.data()+3 == wresult.ptr);
+    }
+    SECTION("empty")
+    {
+        std::string s = "1.5";
+        double val{0};
+        auto result = jsoncons::decstr_to_double(s.data(), 0, val);
+        REQUIRE_FALSE(result);
+        CHECK(result.ec == std::errc::invalid_argument);
+
+        std::wstring ws = L"1.5";
+        double wval{0};
+        auto wresult = jsoncons::decstr_to_double(ws.data(), 0, wval);
+        REQUIRE_FALSE(wresult);
+        CHECK(wresult.ec == std::errc::invalid_argument);
+    }
     SECTION("locale")
     {
         std::string prev_loc = std::setlocale(LC_ALL, nullptr);
@@ -178,7 +208,41 @@ TEST_CASE("jsoncons::decstr_to_double tests")
             auto result4 = jsoncons::decstr_to_double(ws.c_str(), ws.length(), val4);
             CHECK(result4);
             CHECK(1234.5678 == val4);
+
+            std::string s2 = "12.5";
+            std::wstring ws2 = L"12.5";
+
+            double val5{0};
+            auto result5 = jsoncons::decstr_to_double(s2.c_str(), s2.length(), val5);
+            CHECK(result5);
+            CHECK(12.5 == val5);
+
+            double val6{0};
+            auto result6 = jsoncons::decstr_to_double(ws2.c_str(), ws2.length(), val6);
+            CHECK(result6);
+            CHECK(12.5 == val6);
         }
         std::setlocale(LC_ALL, prev_loc.c_str());
+    }
+}
+
+TEST_CASE("jsoncons::hexstr_to_double tests")
+{
+    SECTION("stays inside s + length")
+    {
+        std::string s = "0x1.8p19";
+        double val{0};
+        auto result = jsoncons::hexstr_to_double(s.data(), 7, val);
+        REQUIRE(result);
+        CHECK(0x1.8p1 == val);
+        CHECK(s.data()+7 == result.ptr);
+    }
+    SECTION("empty")
+    {
+        std::string s = "0x1.8p1";
+        double val{0};
+        auto result = jsoncons::hexstr_to_double(s.data(), 0, val);
+        REQUIRE_FALSE(result);
+        CHECK(result.ec == std::errc::invalid_argument);
     }
 }

@@ -854,6 +854,42 @@ hex_to_integer(const CharT* s, std::size_t length, T& n)
     return to_number_result<CharT>(s, std::errc{});
 }
 
+namespace detail {
+
+    inline double strtod_nt(const char* s, char** endptr)
+    {
+        return strtod(s, endptr);
+    }
+
+    inline double strtod_nt(const wchar_t* s, wchar_t** endptr)
+    {
+        return wcstod(s, endptr);
+    }
+
+    // strtod and wcstod take a null terminated string, so [s, s+length) is copied
+    // before it is passed to them, otherwise they read past the end of the range
+    // and a character that follows it becomes part of the number. Returns the
+    // number of characters consumed.
+    template <typename CharT>
+    std::size_t strtod_range(const CharT* s, std::size_t length, double& val)
+    {
+        std::basic_string<CharT> buf(s, length);
+        CharT* endptr = nullptr;
+        val = strtod_nt(buf.c_str(), &endptr);
+        std::size_t n = static_cast<std::size_t>(endptr - buf.c_str());
+        if (n < length && buf[n] == static_cast<CharT>('.'))
+        {
+            // The decimal point of the current locale is not '.'
+            buf[n] = static_cast<CharT>(',');
+            endptr = nullptr;
+            val = strtod_nt(buf.c_str(), &endptr);
+            n = static_cast<std::size_t>(endptr - buf.c_str());
+        }
+        return n;
+    }
+
+} // namespace detail
+
 // decstr_to_double
 
 #if defined(JSONCONS_HAS_STD_FROM_CHARS) && JSONCONS_HAS_STD_FROM_CHARS
@@ -901,36 +937,48 @@ inline to_number_result<char> decstr_to_double(const char* s, std::size_t length
 {
     static const numeric_locale locale;
 
-    const char* cur = s+length;
-    char *end = nullptr;
-    val = _strtod_l(s, &end, locale.get());
-    if (JSONCONS_UNLIKELY(end != cur))
+    if (JSONCONS_UNLIKELY(length == 0))
     {
-        return to_number_result<char>{end,std::errc::invalid_argument};
+        return to_number_result<char>{s, std::errc::invalid_argument};
+    }
+    // _strtod_l takes a null terminated string, so [s, s+length) is copied
+    const std::string buf(s, length);
+    char* endptr = nullptr;
+    val = _strtod_l(buf.c_str(), &endptr, locale.get());
+    const std::size_t n = static_cast<std::size_t>(endptr - buf.c_str());
+    if (JSONCONS_UNLIKELY(n != length))
+    {
+        return to_number_result<char>{s+n, std::errc::invalid_argument};
     }
     if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
     {
-        return to_number_result<char>{end, std::errc::result_out_of_range};
+        return to_number_result<char>{s+length, std::errc::result_out_of_range};
     }
-    return to_number_result<char>{end};
+    return to_number_result<char>{s+length};
 }
 
 inline to_number_result<wchar_t> decstr_to_double(const wchar_t* s, std::size_t length, double& val)
 {
     static const numeric_locale locale;
 
-    const wchar_t* cur = s+length;
-    wchar_t* end = nullptr;
-    val = _wcstod_l(s, &end, locale.get());
-    if (JSONCONS_UNLIKELY(end != cur))
+    if (JSONCONS_UNLIKELY(length == 0))
     {
-        return to_number_result<wchar_t>{end,std::errc::invalid_argument};
+        return to_number_result<wchar_t>{s, std::errc::invalid_argument};
+    }
+    // _wcstod_l takes a null terminated string, so [s, s+length) is copied
+    const std::wstring buf(s, length);
+    wchar_t* endptr = nullptr;
+    val = _wcstod_l(buf.c_str(), &endptr, locale.get());
+    const std::size_t n = static_cast<std::size_t>(endptr - buf.c_str());
+    if (JSONCONS_UNLIKELY(n != length))
+    {
+        return to_number_result<wchar_t>{s+n, std::errc::invalid_argument};
     }
     if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
     {
-        return to_number_result<wchar_t>{end, std::errc::result_out_of_range};
+        return to_number_result<wchar_t>{s+length, std::errc::result_out_of_range};
     }
-    return to_number_result<wchar_t>{end};
+    return to_number_result<wchar_t>{s+length};
 }
 
 
@@ -940,208 +988,136 @@ inline to_number_result<char> decstr_to_double(const char* s, std::size_t length
 {
     static const numeric_locale locale;
 
-    const char* cur = s+length;
-    char *end = nullptr;
-    val = strtod_l(s, &end, locale.get());
-    if (JSONCONS_UNLIKELY(end != cur))
+    if (JSONCONS_UNLIKELY(length == 0))
     {
-        return to_number_result<char>{end,std::errc::invalid_argument};
+        return to_number_result<char>{s, std::errc::invalid_argument};
+    }
+    // strtod_l takes a null terminated string, so [s, s+length) is copied
+    const std::string buf(s, length);
+    char* endptr = nullptr;
+    val = strtod_l(buf.c_str(), &endptr, locale.get());
+    const std::size_t n = static_cast<std::size_t>(endptr - buf.c_str());
+    if (JSONCONS_UNLIKELY(n != length))
+    {
+        return to_number_result<char>{s+n, std::errc::invalid_argument};
     }
     if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
     {
-        return to_number_result<char>{end, std::errc::result_out_of_range};
+        return to_number_result<char>{s+length, std::errc::result_out_of_range};
     }
-    return to_number_result<char>{end};
+    return to_number_result<char>{s+length};
 }
 
 inline to_number_result<wchar_t> decstr_to_double(const wchar_t* s, std::size_t length, double& val)
 {
     static const numeric_locale locale;
 
-    const wchar_t* cur = s+length;
-    wchar_t *end = nullptr;
-    val = wcstod_l(s, &end, locale.get());
-    if (JSONCONS_UNLIKELY(end != cur))
+    if (JSONCONS_UNLIKELY(length == 0))
     {
-        return to_number_result<wchar_t>{end,std::errc::invalid_argument};
+        return to_number_result<wchar_t>{s, std::errc::invalid_argument};
+    }
+    // wcstod_l takes a null terminated string, so [s, s+length) is copied
+    const std::wstring buf(s, length);
+    wchar_t* endptr = nullptr;
+    val = wcstod_l(buf.c_str(), &endptr, locale.get());
+    const std::size_t n = static_cast<std::size_t>(endptr - buf.c_str());
+    if (JSONCONS_UNLIKELY(n != length))
+    {
+        return to_number_result<wchar_t>{s+n, std::errc::invalid_argument};
     }
     if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
     {
-        return to_number_result<wchar_t>{end, std::errc::result_out_of_range};
+        return to_number_result<wchar_t>{s+length, std::errc::result_out_of_range};
     }
-    return to_number_result<wchar_t>{end};
+    return to_number_result<wchar_t>{s+length};
 }
 
 #else
 
 inline to_number_result<char> decstr_to_double(const char* s, std::size_t length, double& val)
 {
-    const char* cur = s+length;
-    char *end = nullptr;
-    val = strtod(s, &end);
-    const char* str_end = end;
-    if (JSONCONS_UNLIKELY(end < cur))
+    if (JSONCONS_UNLIKELY(length == 0))
     {
-        if (*end == '.')
-        {
-            std::string buf{s, length};
-            char* dot_ptr = &buf[0] + (cur - end - 1);
-            *dot_ptr = ',';
-            end = nullptr;
-            val = strtod(buf.c_str(), &end);
-            str_end = s + (end - &buf[0]);
-        }
-        if (JSONCONS_UNLIKELY(str_end != cur))
-        {
-            return to_number_result<char>{str_end,std::errc::invalid_argument};
-        }
+        return to_number_result<char>{s, std::errc::invalid_argument};
+    }
+    const std::size_t n = detail::strtod_range(s, length, val);
+    if (JSONCONS_UNLIKELY(n != length))
+    {
+        return to_number_result<char>{s+n, std::errc::invalid_argument};
     }
     if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
     {
-        return to_number_result<char>{str_end, std::errc::result_out_of_range};
+        return to_number_result<char>{s+length, std::errc::result_out_of_range};
     }
-    return to_number_result<char>{str_end};
+    return to_number_result<char>{s+length};
 }
 
 inline to_number_result<wchar_t> decstr_to_double(const wchar_t* s, std::size_t length, double& val)
 {
-    const wchar_t* cur = s+length;
-    wchar_t *end = nullptr;
-    val = wcstod(s, &end);
-    const wchar_t* str_end = end;
-    if (JSONCONS_UNLIKELY(end < cur))
+    if (JSONCONS_UNLIKELY(length == 0))
     {
-        if (*end == '.')
-        {
-            std::wstring buf{s, length};
-            wchar_t* dot_ptr = &buf[0] + (cur - end - 1);
-            *dot_ptr = ',';
-            end = nullptr;
-            val = wcstod(buf.c_str(), &end);
-            str_end = s + (end-&buf[0]);
-        }
-        if (JSONCONS_UNLIKELY(str_end != cur))
-        {
-            return to_number_result<wchar_t>{str_end,std::errc::invalid_argument};
-        }
+        return to_number_result<wchar_t>{s, std::errc::invalid_argument};
+    }
+    const std::size_t n = detail::strtod_range(s, length, val);
+    if (JSONCONS_UNLIKELY(n != length))
+    {
+        return to_number_result<wchar_t>{s+n, std::errc::invalid_argument};
     }
     if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
     {
-        return to_number_result<wchar_t>{str_end, std::errc::result_out_of_range};
+        return to_number_result<wchar_t>{s+length, std::errc::result_out_of_range};
     }
-    return to_number_result<wchar_t>{str_end};
+    return to_number_result<wchar_t>{s+length};
 }
 
 inline to_number_result<char> decstr_to_double(char* s, std::size_t length)
 {
-    char* cur = s+length;
-    char *end = nullptr;
-    double val = strtod(s, &end);
-    if (JSONCONS_UNLIKELY(end < cur))
-    {
-        if (*end == '.')
-        {
-            char* dot_ptr = end;
-            *end = ',';
-            val = strtod(s, &end);
-            *dot_ptr = '.';
-        }
-        if (JSONCONS_UNLIKELY(end != cur))
-        {
-            return to_number_result<char>{end,std::errc::invalid_argument};
-        }
-    }
-    if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
-    {
-        return to_number_result<char>{end, std::errc::result_out_of_range};
-    }
-    return to_number_result<char>{end};
+    double val{0};
+    return decstr_to_double(static_cast<const char*>(s), length, val);
 }
 
 inline to_number_result<wchar_t> decstr_to_double(wchar_t* s, std::size_t length)
 {
-    wchar_t* cur = s+length;
-    wchar_t *end = nullptr;
-    double val = wcstod(s, &end);
-    if (JSONCONS_UNLIKELY(end < cur))
-    {
-        if (*end == '.')
-        {
-            wchar_t* dot_ptr = end;
-            *end = ',';
-            val = wcstod(s, &end);
-            *dot_ptr = '.';
-        }
-        if (JSONCONS_UNLIKELY(end != cur))
-        {
-            return to_number_result<wchar_t>{end,std::errc::invalid_argument};
-        }
-    }
-    if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
-    {
-        return to_number_result<wchar_t>{end, std::errc::result_out_of_range};
-    }
-    return to_number_result<wchar_t>{end};
+    double val{0};
+    return decstr_to_double(static_cast<const wchar_t*>(s), length, val);
 }
 
 #endif
 
 inline to_number_result<char> hexstr_to_double(const char* s, std::size_t length, double& val)
 {
-    const char* cur = s+length;
-    char *end = nullptr;
-    val = strtod(s, &end);
-    const char* str_end = end;
-    if (JSONCONS_UNLIKELY(end < cur))
+    if (JSONCONS_UNLIKELY(length == 0))
     {
-        if (*end == '.')
-        {
-            std::string buf{s, length};
-            char* dot_ptr = &buf[0] + (cur - end - 1);
-            *dot_ptr = ',';
-            end = nullptr;
-            val = strtod(buf.c_str(), &end);
-            str_end = s + (end - &buf[0]);
-        }
-        if (JSONCONS_UNLIKELY(str_end != cur))
-        {
-            return to_number_result<char>{str_end,std::errc::invalid_argument};
-        }
+        return to_number_result<char>{s, std::errc::invalid_argument};
+    }
+    const std::size_t n = detail::strtod_range(s, length, val);
+    if (JSONCONS_UNLIKELY(n != length))
+    {
+        return to_number_result<char>{s+n, std::errc::invalid_argument};
     }
     if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
     {
-        return to_number_result<char>{str_end, std::errc::result_out_of_range};
+        return to_number_result<char>{s+length, std::errc::result_out_of_range};
     }
-    return to_number_result<char>{str_end};
+    return to_number_result<char>{s+length};
 }
 
 inline to_number_result<wchar_t> hexstr_to_double(const wchar_t* s, std::size_t length, double& val)
 {
-    const wchar_t* cur = s+length;
-    wchar_t *end = nullptr;
-    val = wcstod(s, &end);
-    const wchar_t* str_end = end;
-    if (JSONCONS_UNLIKELY(end < cur))
+    if (JSONCONS_UNLIKELY(length == 0))
     {
-        if (*end == '.')
-        {
-            std::wstring buf{s, length};
-            wchar_t* dot_ptr = &buf[0] + (cur - end - 1);
-            *dot_ptr = ',';
-            end = nullptr;
-            val = wcstod(buf.c_str(), &end);
-            str_end = s + (end-&buf[0]);
-        }
-        if (JSONCONS_UNLIKELY(str_end != cur))
-        {
-            return to_number_result<wchar_t>{str_end,std::errc::invalid_argument};
-        }
+        return to_number_result<wchar_t>{s, std::errc::invalid_argument};
+    }
+    const std::size_t n = detail::strtod_range(s, length, val);
+    if (JSONCONS_UNLIKELY(n != length))
+    {
+        return to_number_result<wchar_t>{s+n, std::errc::invalid_argument};
     }
     if (JSONCONS_UNLIKELY(val <= -HUGE_VAL || val >= HUGE_VAL))
     {
-        return to_number_result<wchar_t>{str_end, std::errc::result_out_of_range};
+        return to_number_result<wchar_t>{s+length, std::errc::result_out_of_range};
     }
-    return to_number_result<wchar_t>{str_end};
+    return to_number_result<wchar_t>{s+length};
 }
         
 } // namespace jsoncons
