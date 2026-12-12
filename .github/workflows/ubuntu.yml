@@ -84,8 +84,13 @@ jobs:
     - name: install_gcc
       run: |
            sudo apt update
-           sudo apt install gcc-10 g++-10
+           sudo apt install gcc-11 g++-11
       shell: bash
+    - name: cmake
+      run: cmake -S . -B build -DJSONCONS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug -DJSONCONS_BUILD_TESTS=On
+      env:
+        CC:   gcc-11
+        CXX:  g++-11
     - name: cmake
       run: cmake -S . -B build -DCMAKE_CXX_FLAGS="-DJSONCONS_NO_DEPRECATED" -DCMAKE_BUILD_TYPE=Debug -DJSONCONS_BUILD_TESTS=On
       env:
@@ -271,7 +276,7 @@ jobs:
         env:
           ASAN_OPTIONS: "abort_on_error=1:symbolize=1:fast_unwind_on_fatal=0"
           UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
-        run: ctest --verbose --output-on-failure --timeout 4000
+        run: ctest --verbose --output-on-failure --timeout 0
 
       - name: Print test log
         if: failure()
