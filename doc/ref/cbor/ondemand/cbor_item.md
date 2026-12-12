@@ -6,10 +6,10 @@
 
 A `cbor_item` is one complete, structurally valid encoding. 
 
-Member functions prefixed by `get_` retrieve a scalar value or a borrowed view of the encoded 
-payload without dynamic allocation or bulk copying. These functions never throw. Member 
-functions prefixed by `copy_` copy a logical CBOR value into a caller-provided container, 
-resizing it as necessary and supporting non-contiguous representations where applicable.  
+Member functions prefixed by `get_` retrieve a scalar value or a borrowed view of the encoded
+payload without dynamic allocation or bulk copying. These functions never throw. Member
+functions prefixed by `copy_` copy a logical CBOR value into a caller-provided container,
+resizing it as necessary and supporting non-contiguous representations where applicable.
 These functions may throw `std::bad_alloc` if memory allocation fails.
 
 #### Helper types
@@ -170,7 +170,7 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Copies a CBOR typed array into a caller provided container.</td> 
   </tr>
   <tr>
-    <td><a href=chldren.md>children</a></td>
+    <td><a href=children.md>children</a></td>
     <td>Returns a child view of the cbor item.</td> 
   </tr>
   <tr>
