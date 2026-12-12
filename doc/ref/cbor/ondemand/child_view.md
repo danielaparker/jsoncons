@@ -32,5 +32,3 @@ Member type                         |Definition
   </tr>
 </table>
 
-### Examples
-

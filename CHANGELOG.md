@@ -99,6 +99,14 @@ master
 
   - Git PR #837: cbor::ondemand: bound the tag loop in read_value_head to the input
 
+  - Git PR #839: basic_json: compare half precision values by their numeric value
+
+  - Git PR #840: uri: bracket an IP-literal host when building a uri from parts
+
+  - Git PR #841: jsonpath: return to the single-quoted name after an escape in unflatten
+
+  - Git PR #842: json, jsonpath, jmespath: reject unpaired \u surrogate escapes
+
 - Changes:
 
   - Until 1.11.0, the CBOR parser converted bigfloats to a hexadecimal 

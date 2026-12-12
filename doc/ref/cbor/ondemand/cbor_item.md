@@ -6,11 +6,17 @@
 
 A `cbor_item` is one complete, structurally valid encoding. 
 
+Member functions prefixed by `get_` retrieve a scalar value or a borrowed view of the encoded 
+payload without dynamic allocation or bulk copying. These functions never throw. Member 
+functions prefixed by `copy_` copy a logical CBOR value into a caller-provided container, 
+resizing it as necessary and supporting non-contiguous representations where applicable.  
+These functions may throw `std::bad_alloc` if memory allocation fails.
+
 #### Helper types
 
 ```cpp
 template <typename T>
-using access_result = jsoncons::expected<T,jsoncons::cbor::access_error>;
+using access_result = jsoncons::expected<T,jsoncons::cbor::omdemand::access_error>;
 
 struct cbor_item::cbor_integer
 {
@@ -135,15 +141,15 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Returns an <a href="access_result.md">access_result&lt;jsoncons::span&lt;const uint8_t&gt;&gt;</a>.</td> 
   </tr>
   <tr>
-    <td><a href=get_bignum.md">get_bignum</a></td>
+    <td><a href=get_bignum.md>get_bignum</a></td>
     <td>Access a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigdecimal.md">get_bigdecimal<br/>get_bigdecimal_int64_exp</a></td>
+    <td><a href=get_bigdecimal.md>get_bigdecimal<br/>get_bigdecimal_int64_exp</a></td>
     <td>Acceses a CBOR big decimal value.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigfloat.md">get_bigfloat<br/>get_bigfloat_int64_exp</a></td>
+    <td><a href=get_bigfloat.md>get_bigfloat<br/>get_bigfloat_int64_exp</a></td>
     <td>Acceses a CBOR big float value.</td> 
   </tr>
   <tr>
@@ -156,19 +162,19 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Copies definite and indefinite-length byte strings into the provided byte string buffer.</td> 
   </tr>
   <tr>
-    <td><a href=get_multi_dim_array.md">get_multi_dim_array</a></td>
+    <td><a href=get_multi_dim_array.md>get_multi_dim_array</a></td>
     <td>Returns a multi-dimensional array.</td> 
   </tr>
   <tr>
-    <td><a href=copy_typed_array.md">copy_typed_array</a></td>
+    <td><a href=copy_typed_array.md>copy_typed_array</a></td>
     <td>Copies a CBOR typed array into a caller provided container.</td> 
   </tr>
   <tr>
-    <td><a href=chldren.md">children</a></td>
+    <td><a href=chldren.md>children</a></td>
     <td>Returns a child view of the cbor item.</td> 
   </tr>
   <tr>
-    <td><a href=as_map.md">as_map</a></td>
+    <td><a href=as_map.md>as_map</a></td>
     <td>Returns a map view of the cbor item.</td> 
   </tr>
 </table>
