@@ -783,3 +783,44 @@ TEST_CASE("cpp-netib uri resolve tests")
     }
 }
 
+
+TEST_CASE("uri IP-literal host tests")
+{
+    SECTION("base and resolve keep the brackets around an IPv6 host")
+    {
+        jsoncons::uri uri{"http://[2001:db8::7]/schemas/root.json"};
+
+        CHECK(uri.base().string() == "http://[2001:db8::7]/schemas/root.json");
+        CHECK(uri.base().host() == jsoncons::string_view("2001:db8::7"));
+
+        auto resolved = uri.resolve(jsoncons::uri{"child.json"});
+        CHECK(resolved.string() == "http://[2001:db8::7]/schemas/child.json");
+
+        std::error_code ec;
+        jsoncons::uri reparsed = jsoncons::uri::parse(resolved.string(), ec);
+        CHECK(!ec);
+        CHECK(reparsed.host() == jsoncons::string_view("2001:db8::7"));
+        CHECK(reparsed.encoded_path() == jsoncons::string_view("/schemas/child.json"));
+    }
+    SECTION("uri from parts brackets an IPv6 host")
+    {
+        jsoncons::uri uri{"http", "", "::1", "8080", "/a"};
+
+        CHECK(uri.string() == "http://[::1]:8080/a");
+        CHECK(uri.host() == jsoncons::string_view("::1"));
+        CHECK(uri.port() == jsoncons::string_view("8080"));
+    }
+    SECTION("a host that is already bracketed isn't bracketed twice")
+    {
+        jsoncons::uri uri{"http", "", "[::1]", "8080", "/a"};
+
+        CHECK(uri.string() == "http://[::1]:8080/a");
+    }
+    SECTION("a reg-name host is unchanged")
+    {
+        jsoncons::uri uri{"http://example.com:8080/a/b"};
+
+        CHECK(uri.base().string() == "http://example.com:8080/a/b");
+        CHECK(uri.resolve(jsoncons::uri{"c"}).string() == "http://example.com:8080/a/c");
+    }
+}
