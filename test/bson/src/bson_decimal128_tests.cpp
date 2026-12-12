@@ -282,6 +282,82 @@ TEST_CASE("test_decimal128_to_string__scientific")
     }
 }
 
+TEST_CASE("test_decimal128_to_string__exactly_buf_size")
+{
+    /* A sign, 34 significand digits, a radix point, 'E' and a signed four digit
+       exponent come to buf_size characters, the size basic_bson_parser uses. */
+    char buf[bson::decimal128_limits::buf_size];
+
+    bson::decimal128_t neg_huge(0xdffe314dc6448d93, 0x38c15b0a00000000); /* -1.000000000000000000000000000000000E+6144 */
+    bson::decimal128_t neg_largest(0xdfffed09bead87c0, 0x378d8e63ffffffff); /* -9.999999999999999999999999999999999E+6144 */
+    bson::decimal128_t neg_tiniest(0x8001ed09bead87c0, 0x378d8e63ffffffff); /* -9.999999999999999999999999999999999E-6143 */
+
+    {
+        auto rc = bson::decimal128_to_chars(buf, buf+sizeof(buf), neg_huge);
+        CHECK(rc.ec == std::errc{});
+        std::string expected = "-1.000000000000000000000000000000000E+6144";
+        CHECK(static_cast<std::size_t>(rc.ptr - buf) == expected.size());
+        CHECK(std::equal(buf, rc.ptr, expected.begin()));
+    }
+    {
+        auto rc = bson::decimal128_to_chars(buf, buf+sizeof(buf), neg_largest);
+        CHECK(rc.ec == std::errc{});
+        std::string expected = "-9.999999999999999999999999999999999E+6144";
+        CHECK(static_cast<std::size_t>(rc.ptr - buf) == expected.size());
+        CHECK(std::equal(buf, rc.ptr, expected.begin()));
+    }
+    {
+        auto rc = bson::decimal128_to_chars(buf, buf+sizeof(buf), neg_tiniest);
+        CHECK(rc.ec == std::errc{});
+        std::string expected = "-9.999999999999999999999999999999999E-6143";
+        CHECK(static_cast<std::size_t>(rc.ptr - buf) == expected.size());
+        CHECK(std::equal(buf, rc.ptr, expected.begin()));
+    }
+    {
+        /* One character short, so the exponent does not fit */
+        auto rc = bson::decimal128_to_chars(buf, buf+sizeof(buf)-1, neg_huge);
+        CHECK(rc.ec == std::errc::value_too_large);
+    }
+}
+
+TEST_CASE("test_decimal128_from_string__exponent_shift_bound")
+{
+    /* When the exponent is above exponent_max, decimal128_from_chars folds the
+       excess into the significand one digit at a time, so the shift has to stop
+       at max_digits, the size of its digits array. */
+    bson::decimal128_t dec;
+
+    {
+        /* 33 shifts, the most that still fits */
+        std::string s = "1E+6144";
+        auto rc = bson::decimal128_from_chars(s.data(), s.data()+s.size(), dec);
+        CHECK(rc.ec == std::errc{});
+        char buf[bson::decimal128_limits::buf_size+1];
+        auto rt = bson::decimal128_to_chars(buf, buf+sizeof(buf), dec);
+        CHECK(rt.ec == std::errc{});
+        CHECK(std::string(buf, rt.ptr) == "1.000000000000000000000000000000000E+6144");
+    }
+    {
+        /* One shift more than the significand can hold, so it overflows */
+        std::string s = "1E+6145";
+        auto rc = bson::decimal128_from_chars(s.data(), s.data()+s.size(), dec);
+        CHECK(rc.ec == std::errc::invalid_argument);
+    }
+    {
+        /* A full 34 digit significand with an exponent one past the maximum */
+        std::string s = "-1.036685655102410889429905128712604E+6145";
+        CHECK(s.size() == bson::decimal128_limits::buf_size);
+        auto rc = bson::decimal128_from_chars(s.data(), s.data()+s.size(), dec);
+        CHECK(rc.ec == std::errc::invalid_argument);
+    }
+    {
+        /* Zero is still allowed to clamp rather than overflow */
+        std::string s = "0E+6145";
+        auto rc = bson::decimal128_from_chars(s.data(), s.data()+s.size(), dec);
+        CHECK(rc.ec == std::errc{});
+    }
+}
+
 TEST_CASE("test_decimal128_to_string__zeros")
 {
     char buf[bson::decimal128_limits::buf_size+1];
