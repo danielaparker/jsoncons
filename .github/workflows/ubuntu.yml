@@ -6,29 +6,29 @@ permissions:
   contents: read
 
 jobs:
-  github_20: 
-    strategy:
-      fail-fast: false
-      matrix:
-        compiler:
-          - g++-12
-        build_type: [Debug, Release]
-
-    runs-on: ubuntu-26.04
-
-    env:
-      CXX: ${{ matrix.compiler }}
-
-    steps:
-    - uses: actions/checkout@v7.0.1
-    - name: cmake
-      run: cmake -S . -B build -DCMAKE_CXX_STANDARD=20 -DCMAKE_CXX_STANDARD_REQUIRED=ON -DJSONCONS_BUILD_TESTS=On
-
-    - working-directory: build/
-      run: cmake --build . --config ubuntu-26.04
-
-    - working-directory: build/
-      run: ctest -C ubuntu-26.04 --output-on-failure
+  #github_20: 
+  #  strategy:
+  #    fail-fast: false
+  #    matrix:
+  #      compiler:
+  #        - g++-12
+  #      build_type: [Debug, Release]
+  #
+  #  runs-on: ubuntu-26.04
+  #
+  #  env:
+  #    CXX: ${{ matrix.compiler }}
+  #
+  #  steps:
+  #  - uses: actions/checkout@v7.0.1
+  #  - name: cmake
+  #    run: cmake -S . -B build -DCMAKE_CXX_STANDARD=20 -DCMAKE_CXX_STANDARD_REQUIRED=ON -DJSONCONS_BUILD_TESTS=On
+  #
+  #  - working-directory: build/
+  #    run: cmake --build . --config ubuntu-26.04
+  #
+  #  - working-directory: build/
+  #    run: ctest -C ubuntu-26.04 --output-on-failure
 
   #github_20_no_exceptions: 
   #  strategy:
@@ -53,28 +53,6 @@ jobs:
   #
   #  - working-directory: build/
   #    run: ctest -C ubuntu-26.04 --output-on-failure
-
-  gcc_build:
-    runs-on: ubuntu-26.04
-
-    steps:
-    - uses: actions/checkout@v7.0.1
-    - name: install_gcc
-      run: |
-           sudo apt update
-           sudo apt install gcc-10 g++-10
-      shell: bash
-    - name: cmake
-      run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DJSONCONS_BUILD_TESTS=On
-      env:
-        CC:   gcc-10
-        CXX:  g++-10
-
-    - working-directory: build/
-      run: cmake --build . --config ubuntu-26.04
-
-    - working-directory: build/
-      run: ctest -C ubuntu-26.04 --output-on-failure
 
   gcc_build12:
     runs-on: ubuntu-26.04
@@ -162,28 +140,6 @@ jobs:
   #
   #  - working-directory: build/
   #    run: ctest -C ubuntu-26.04 --output-on-failure
-
-  clang_14_build:
-    runs-on: ubuntu-26.04
-
-    steps:
-    - uses: actions/checkout@v7.0.1
-    - name: install_gcc
-      run: |
-           sudo apt update
-           sudo apt install clang-14
-      shell: bash
-    - name: cmake
-      run: cmake -S . -B build -DJSONCONS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Release -DJSONCONS_BUILD_TESTS=On 
-      env:
-        CC:   clang-14
-        CXX:  clang++-14
-
-    - working-directory: build/
-      run: cmake --build . --config ubuntu-26.04
-
-    - working-directory: build/
-      run: ctest -C ubuntu-26.04 --output-on-failure
 
   ci_test_standards_gcc:
     runs-on: ubuntu-26.04
