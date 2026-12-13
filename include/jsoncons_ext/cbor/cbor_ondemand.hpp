@@ -704,7 +704,7 @@ namespace ondemand_detail {
             return cbor_errc::unexpected_eof;
         }
 
-        uint64_t tag{};
+        uint64_t tag{0};
         while (p < end && get_major_type(*p) == cbor_major_type::tag)
         {
             uint8_t info = get_additional_info(*p++);
@@ -724,25 +724,31 @@ namespace ondemand_detail {
         if (head.major_type != cbor_major_type::simple)
         {
             head.type = static_cast<cbor_type>(static_cast<uint8_t>(head.major_type) << 5); 
-            if (tag == 2 || tag == 3)
+            if (tag != 0)
             {
-                head.type = cbor_type::bignum; 
-            }
-            else if (tag == 4)
-            {
-                head.type = cbor_type::bigdecimal; 
-            }
-            else if (tag == 5)
-            {
-                head.type = cbor_type::bigfloat; 
-            }
-            else if ((tag >= 0x40 && tag <= 0x57) && !(tag == 0x4c))
-            {
-                head.type = cbor_type::typed_array;
-            }
-            else if (tag == 0x28 || tag == 0x0410)
-            {
-                head.type = cbor_type::multi_dim_array;
+                switch (tag)
+                {
+                    case 2:
+                    case 3:
+                        head.type = cbor_type::bignum;
+                        break;
+                    case 4:
+                        head.type = cbor_type::bigdecimal;
+                        break;
+                    case 5:
+                        head.type = cbor_type::bigfloat;
+                        break;
+                    case 0x28:
+                    case 0x0410:
+                        head.type = cbor_type::multi_dim_array;
+                        break;
+                    default:
+                        if (tag >= 0x40 && tag <= 0x57 && tag != 0x4c)
+                        {
+                            head.type = cbor_type::typed_array;
+                        }
+                        break;
+                }
             }
         }
         else
