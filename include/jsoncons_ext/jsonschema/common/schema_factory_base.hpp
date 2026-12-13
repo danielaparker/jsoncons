@@ -21,8 +21,8 @@
 #include <jsoncons_ext/jsonschema/common/compiled_schema.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_readers.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_location.hpp>
-#include <jsoncons_ext/jsonschema/evaluation_options.hpp>
 #include <jsoncons_ext/jsonschema/common/schema_registry.hpp>
+#include <jsoncons_ext/jsonschema/evaluation_options.hpp>
 
 namespace jsoncons {
 namespace jsonschema {
@@ -31,9 +31,11 @@ namespace jsonschema {
     class schema_factory_base
     {
     public:
+        using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
+
         using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         using validator_factory_factory_type = std::function<std::unique_ptr<schema_factory_base<Json>>(std::unique_ptr<Json>&&,
-            const evaluation_options&,schema_store_type*,const std::vector<resolve_uri_type<Json>>&,
+            const evaluation_options&,schema_store_type*,const std::vector<resolve_uri_type>&,
             const std::unordered_map<std::string,bool>&)>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using ref_validator_type = ref_validator<Json>;
@@ -47,7 +49,7 @@ namespace jsonschema {
         validator_factory_factory_type factory_factory_;
         evaluation_options options_;
         schema_store_type* schema_store_ptr_; // reg
-        std::vector<resolve_uri_type<Json>> resolve_funcs_; // reg
+        std::vector<resolve_uri_type> resolve_funcs_; // reg
         std::unordered_map<std::string,bool> vocabulary_;  // reg
 
         schema_ptr_type root_; // reg      
@@ -56,7 +58,6 @@ namespace jsonschema {
         std::vector<schema_ptr_type> subschemas_; // reg
         std::map<jsoncons::uri, Json> unknown_keywords_;  // reg 
         std::vector<schema_location_type> unresolved_refs_; // reg 
-        schema_registry<Json> registry_;
 
     public:
 
@@ -65,11 +66,10 @@ namespace jsonschema {
             const validator_factory_factory_type& factory_factory,
             const evaluation_options& options, 
             schema_store_type* schema_store_ptr,
-            const std::vector<resolve_uri_type<Json>>& resolve_funcs)
+            const std::vector<resolve_uri_type>& resolve_funcs)
             : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
-              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs),
-              registry_{std::move(root_schema), schema_store_ptr, resolve_funcs}
-         {
+              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs)
+        {
             JSONCONS_ASSERT(schema_store_ptr != nullptr);
         }
 
@@ -77,11 +77,10 @@ namespace jsonschema {
             std::unique_ptr<Json>&& root_schema, 
             const validator_factory_factory_type& factory_factory,
             const evaluation_options& options, schema_store_type* schema_store_ptr,
-            const std::vector<resolve_uri_type<Json>>& resolve_funcs,
+            const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary)
             : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
-              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs), vocabulary_(vocabulary),
-              registry_{std::move(root_schema), schema_store_ptr, resolve_funcs}
+              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs), vocabulary_(vocabulary)
         {
             JSONCONS_ASSERT(schema_store_ptr != nullptr);
         }
