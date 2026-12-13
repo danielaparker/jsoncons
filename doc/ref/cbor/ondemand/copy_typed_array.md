@@ -15,17 +15,14 @@ On failure, the return value holds a value of type [access_error](access_error.m
 
 <table border="0">
   <tr>
-    <td><code>ResizableArray</code></td>
+    <td style="vertical-align: top;"><code>ResizableArray</code></td>
     <td>A type that provides mutable, contiguous storage for a variable number of elements. 
     It must have member types <code>value_type</code> and <code>size_type</code> and provide the following functions with the usual semantics:
     <ul><li><code>data()</code> e.g. <code>std::vector::data()</code></li><li><code>size()</code> e.g. <code>std::vector::size()</code></li><li><code>resize()</code> e.g. <code>std::vector::resize()</code></li></ul
+    The standard container std::vector satisfies these requirements.
     </td> 
   </tr>
 </table>
-
-----------------|-----------------
-ResizableArray  |A type that provides mutable, contiguous storage for a variable number of elements. 
-
 
 ### Examples
 
