@@ -453,9 +453,19 @@ namespace ext_traits {
     using 
     container_char_traits_t = typename Container::traits_type::char_type;
 
-    template <typename Container>
+    template <typename T>
     using
-    container_push_back_t = decltype(std::declval<Container>().push_back(std::declval<typename Container::value_type>()));
+    container_push_back_t = decltype(std::declval<T>().push_back(std::declval<typename T::value_type>()));
+
+    template <typename T>
+    using
+    container_emplace_back_t = decltype(std::declval<T>().emplace_back(std::declval<typename T::value_type>()));
+
+    template <typename T>
+    using has_push_back = is_detected<container_push_back_t, T>;
+
+    template <typename T>
+    using has_emplace_back = is_detected<container_emplace_back_t, T>;
 
     template <typename Optional>
     using
@@ -586,8 +596,7 @@ namespace ext_traits {
     // is_back_insertable
 
     template <typename Container>
-    using
-    is_back_insertable = is_detected<container_push_back_t, Container>;
+    using is_back_insertable = std::integral_constant<bool,has_push_back<Container>::value || has_emplace_back<Container>::value>;
 
     template <typename T>
     using

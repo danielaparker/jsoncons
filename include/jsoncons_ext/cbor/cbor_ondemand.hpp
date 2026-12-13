@@ -1295,8 +1295,8 @@ public:
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& vec) const;
 
-    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
-    access_result<void> copy_array(ResizableArray& vec) const;
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value, int>::type = 0>
+    access_result<void> copy_array(BackInsertable& vec) const;
 
     access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
 
@@ -2082,92 +2082,11 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& vec) const
     return result_type{};
 }
 
-template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type>
-access_result<void> cbor_item::copy_array(ResizableArray& vec) const
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& vec) const
 {
-    using value_type = typename ResizableArray::value_type;
+    using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
-    if (reverse_tags().empty())
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-    }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
-    if (element_type == typed_array_type{})
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-    }
-    if (element_size(element_type) != sizeof(value_type))
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-    }
-    jsoncons::endian e = typed_array_endian(tag);
-
-    if (head_.indefinite())
-    {
-        std::size_t byte_length = 0;
-        for (const cbor_item chunk : children())
-        {
-            auto r = chunk.get_byte_string();
-            if (!r)
-            {
-                return result_type(jsoncons::unexpect, r.error().code());
-            }
-            byte_length += (*r).size();
-        }
-        if (byte_length % sizeof(value_type) != 0)
-        {
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-        }
-        std::size_t size = byte_length/sizeof(value_type); 
-        vec.resize(size);
-        if (size > 0)
-        {
-            std::size_t pos = 0;
-            for (const cbor_item chunk : children())
-            {
-                auto r = chunk.get_byte_string();
-                if (!r)
-                {
-                    return result_type(jsoncons::unexpect, r.error().code());
-                }
-                auto bstr = *r;
-                std::memcpy((reinterpret_cast<char*>(vec.data()) + pos), bstr.data(), bstr.size());
-                pos += bstr.size();
-            }
-            if (e != jsoncons::endian::native)
-            {
-                for (std::size_t i = 0; i < vec.size(); ++i)
-                {
-                    vec[i] = binary::byte_swap<value_type>(vec[i]);
-                }
-            }
-        }
-    }
-    else
-    {
-        auto r = get_byte_string();
-        if (!r)
-        {
-            return result_type(jsoncons::unexpect, r.error().code());
-        }
-        std::size_t byte_length = (*r).size();
-
-        if (byte_length % sizeof(value_type) != 0)
-        {
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch);
-        }
-        std::size_t size = byte_length/sizeof(value_type); 
-        vec.resize(size);
-        memcpy(reinterpret_cast<char*>(vec.data()), (*r).data(), byte_length);
-        if (e != jsoncons::endian::native)
-        {
-            for (std::size_t i = 0; i < vec.size(); ++i)
-            {
-                vec[i] = binary::byte_swap<value_type>(vec[i]);
-            }
-        }
-    }
 
     return result_type{};
 }
