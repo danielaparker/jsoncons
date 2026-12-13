@@ -35,6 +35,62 @@ enum class cbor_major_type : uint8_t
     simple = 0x7
 };
 
+constexpr bool is_container(cbor_major_type type) noexcept
+{
+    return (static_cast<uint8_t>(type) & 0xfe) ==
+           static_cast<uint8_t>(cbor_major_type::array);
+}
+
+constexpr bool is_integer(cbor_major_type type) noexcept
+{
+    return type <= cbor_major_type::negative_integer;
+}
+
+enum class typed_array_type : uint8_t
+{
+    uint8         = 0x40,
+    uint8_clamped = 0x44,
+    uint16        = 0x41, // 0x41, 0x45
+    uint32        = 0x42, // 0x42, 0x46
+    uint64        = 0x43, // 0x43, 0x47
+    int8          = 0x48,
+    int16         = 0x49, // 0x49, 0x4d
+    int32         = 0x4a, // 0x4a, 0x4e
+    int64         = 0x4b, // 0x4b, 0x4f
+    float16       = 0x50, // 0x50, 0x54
+    float32       = 0x51, // 0x51, 0x55
+    float64       = 0x52, // 0x52, 0x56
+    float128      = 0x53  // 0x53, 0x57
+};
+
+constexpr typed_array_type to_typed_array_type(uint64_t tag) noexcept
+{
+    return (tag >= 0x40 && tag <= 0x57 && tag != 0x4C)
+        ? static_cast<typed_array_type>(tag & ~uint64_t{0x04})
+        : typed_array_type{};
+}
+
+constexpr std::size_t typed_array_element_size(uint64_t tag) noexcept
+{
+    return std::size_t{1} << ((tag & 0x03) + ((tag & 0x10) != 0));
+}
+
+constexpr jsoncons::endian typed_array_endian(uint64_t tag) noexcept
+{
+    return (tag & 0x04) != 0 ? jsoncons::endian::little : jsoncons::endian::big; 
+}
+
+constexpr std::size_t element_size(typed_array_type type) noexcept
+{
+    return typed_array_element_size(static_cast<uint64_t>(type));
+}
+
+enum class array_layout
+{
+    row_major,
+    column_major
+};
+
 inline
 jsoncons::cbor::cbor_major_type get_major_type(uint8_t initial_byte)
 {

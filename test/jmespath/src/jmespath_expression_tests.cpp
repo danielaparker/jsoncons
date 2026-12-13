@@ -306,3 +306,19 @@ TEST_CASE("jmespath unbalanced right parenthesis")
         CHECK(ec == jmespath::jmespath_errc::unbalanced_parentheses); //-V521
     }
 }
+
+TEST_CASE("jmespath unpaired codepoint escape")
+{
+    std::vector<std::string> exprs = {"\"\\udc00\"", "\"a\\udfffb\"", "\"\\ud800\\u0041\"", "\"\\ud834\\ud834\""};
+
+    for (const auto& expr : exprs)
+    {
+        std::error_code ec;
+        jmespath::make_expression<json>(expr, ec);
+        CHECK(ec == jmespath::jmespath_errc::invalid_codepoint); //-V521
+    }
+
+    std::error_code ec;
+    jmespath::make_expression<json>("\"\\ud834\\udd1e\"", ec);
+    CHECK_FALSE(ec);
+}

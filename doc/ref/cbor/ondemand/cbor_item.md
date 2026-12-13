@@ -4,52 +4,85 @@
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 ```
 
-An `cbor_item` is one complete, structurally valid encoding. 
+A cbor_item represents a non-owning view of one complete, structurally 
+well-formed CBOR data item, including any leading tags.  Structural 
+well-formedness does not imply semantic validity.  Additional validation 
+may be performed when accessing a value.  
+
+A cbor_item and any views obtained from it remain valid only while the 
+underlying encoded data remains valid and unmodified.  
+
+Member functions prefixed by `get_` retrieve a scalar value or a borrowed 
+view without dynamic allocation or copying the encoded payload. These 
+functions never throw.  
+
+Member functions prefixed by copy_ copy a logical CBOR value into a 
+caller-provided container, first resizing it.  Where applicable, they 
+support both contiguous and non-contiguous representations.  These 
+functions may propagate exceptions thrown by the destination container's 
+resize() member function.  
 
 #### Helper types
 
 ```cpp
 template <typename T>
-using access_result = jsoncons::expected<T,jsoncons::cbor::access_error>;
+using access_result = jsoncons::expected<T,jsoncons::cbor::ondemand::access_error>;
 
 struct cbor_item::cbor_integer
 {
-    bool is_negative{false};
-    std::uint64_t argument{0};
+    bool is_negative;
+    std::uint64_t argument;
 };
 
 struct cbor_item::cbor_bignum
 {
-    bool is_negative{false};
+    bool is_negative;
     jsoncons::span<const uint8_t> argument;
+};
+
+struct cbor_item::cbor_bigdecimal
+{
+    cbor_integer exponent;
+    cbor_item mantissa;
 };
 
 struct cbor_item::cbor_bigdecimal_int64_exp
 {
-    std::int64_t exponent{};
+    std::int64_t exponent;
+    cbor_item mantissa;
+};
+
+struct cbor_item::cbor_bigfloat
+{
+    cbor_integer exponent;
     cbor_item mantissa;
 };
 
 struct cbor_item::cbor_bigfloat_int64_exp
 {
-    std::int64_t exponent{};
+    std::int64_t exponent;
     cbor_item mantissa;
 };
-```
 
-####
+struct cbor_item::cbor_multi_dim_array
+{
+    array_layout layout;
+    cbor_item shape;
+    cbor_item elements;
+};
+```
 
 Member type    |Definition
 ---------------|------------------------------
 [child_view](./child_view.md)  | A view of a cbor_item as a list of child items  
 [map_view](./map_view.md)      | A view of a cbor_item as a list of key-value pairs
 
-#### Accessors
+#### Type discovery
 
 <table border="0">
   <tr>
     <td><code>cbor_major_type major_type() const noexcept</code></td>
-    <td>Returns a <a href="../cbor_major_type.md">cbor_major_type</></td> 
+    <td>Returns a <a href="../cbor_major_type.md">cbor_major_type</a></td> 
   </tr>
   <tr>
     <td><code>uint8_t additional_info() const noexcept</code></td>
@@ -60,22 +93,49 @@ Member type    |Definition
     <td>Returns a <a href="cbor_type.md">cbor_type</a>.</td> 
   </tr>
   <tr>
+    <td><code>bool is_container() const noexcept</code></td>
+    <td>Returns true if array or map, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_integer() const noexcept</code></td>
+    <td>Returns true if unsigned integer or negative integer, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_floating_point() const noexcept</code></td>
+    <td>Returns true if float16 or float32 or float64, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_typed_array() const noexcept</code></td>
+    <td>Returns true if typed array, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_multi_dim_array() const noexcept</code></td>
+    <td>Returns true if multi-dimensional array, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>typed_array_type element_type() const noexcept</code></td>
+    <td>Returns a <a href="../typed_array_type.md">typed_array_type</a>.</td> 
+  </tr>
+  <tr>
     <td><code>uint64_t argument() const noexcept</code></td>
     <td>Returns an integer's value, a string's length, a container's count,
 or a simple value's number (the bit pattern of a float).</td> 
   </tr>
   <tr>
     <td><code>bool indefinite() const noexcept</code></td>
-    <td>Returns true if a byte string or text string has indefinite length, otherwise false.</td> 
+    <td>Returns true if the item is an indefinite-length byte string, text string, array, or map; otherwise returns false.</td> 
   </tr>
   <tr>
     <td><code>tag_view tags() const noexcept</code></td>
-    <td>Returns the the leading tag numbers, outermost first.</td> 
+    <td>Returns the leading tag numbers, outermost first.</td> 
   </tr>
   <tr>
     <td><code>reverse_tag_view reverse_tags() const noexcept</code></td>
-    <td>Returns the the leading tag numbers, innermost first.</td> 
+    <td>Returns the leading tag numbers, innermost first.</td> 
   </tr>
+</table>
+#### Borrowing access
+<table border="0">
   <tr>
     <td><code>access_result&lt;uint64_t&gt; get_uint64() const noexcept</code></td>
     <td>Returns an <a href="access_result.md">access_result&lt;uint64_t&gt;</a>.</td> 
@@ -98,48 +158,61 @@ or a simple value's number (the bit pattern of a float).</td>
   </tr>
   <tr>
     <td><code>access_result&lt;jsoncons::string_view> get_string() const noexcept</code></td>
-    <td>Validates UTF-8 if not already validated. Returns an <a href="access_result.md">access_result&lt;jsoncons::string_view&gt;</a>
-    guaranteed to contain valid UTF-8.</td> 
+    <td>Returns a borrowed view of a definite-length CBOR text string. Validates UTF-8 if not already validated. 
+    On success, the returned view is guaranteed to contain valid UTF-8.</td> 
   </tr>
   <tr>
     <td><code>access_result&lt;jsoncons::u8string_view> get_u8string() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;jsoncons::string_view&gt;</a> 
+    <td>Returns an <a href="access_result.md">access_result&lt;jsoncons::u8string_view&gt;</a> 
     guaranteed to contain valid UTF-8. This function participates in overload resolution 
-    only if **__cpp_char8_t** is defined.</td> 
+    only if <code>__cpp_char8_t</code> is defined.</td> 
   </tr>
   <tr>
     <td><code>access_result&lt;jsoncons::span&lt;const uint8_t&gt;> get_byte_string() const noexcept</code></td>
     <td>Returns an <a href="access_result.md">access_result&lt;jsoncons::span&lt;const uint8_t&gt;&gt;</a>.</td> 
   </tr>
   <tr>
-    <td><a href=get_bignum.md">get_bignum</a></td>
+    <td><a href=get_bignum.md>get_bignum</a></td>
     <td>Access a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigdecimal.md">get_bigdecimal<br/>get_bigdecimal_int64_exp</a></td>
-    <td>Acceses a CBOR big decimal value.</td> 
+    <td><a href=get_bigdecimal.md>get_bigdecimal<br/>get_bigdecimal_int64_exp</a></td>
+    <td>Accesses a CBOR big decimal value.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigfloat.md">get_bigfloat<br/>get_bigfloat_int64_exp</a></td>
-    <td>Acceses a CBOR big float value.</td> 
+    <td><a href=get_bigfloat.md>get_bigfloat<br/>get_bigfloat_int64_exp</a></td>
+    <td>Accesses a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> get(StringLike& buffer) const</code></td>
-    <td>Copying get_string overload guaranteed to produce valid UTF-8, assembles
-indefinite-length strings into the provided string buffer.</td> 
+    <td><a href=get_multi_dim_array.md>get_multi_dim_array</a></td>
+    <td>Returns a multi-dimensional array.</td> 
+  </tr>
+</table>
+#### Copying access
+<table border="0">
+  <tr>
+    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> copy_string(StringLike& buffer) const</code></td>
+    <td>Copies the contents of a definite-length or indefinite-length CBOR text string into the supplied string buffer.
+    On success, the buffer contains valid UTF-8.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename ByteContainer&gt;<br/>access_result&lt;void> get(ByteContainer& buffer) const</code></td>
-    <td>Copying get_byte_string overload, assembles
-indefinite-length strings into the provided byte string buffer.</td> 
+    <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> copy_byte_string(ByteStringLike& buffer) const</code></td>
+    <td>Copies definite and indefinite-length byte strings into the provided byte string buffer.</td> 
   </tr>
   <tr>
-    <td><a href=chldren.md">children</a></td>
-    <td>Returns a child view of the cbor item.</td> 
+    <td><a href=copy_typed_array.md>copy_typed_array</a></td>
+    <td>Copies a CBOR typed array into a caller-provided container.</td> 
+  </tr>
+</table>
+#### Child views
+<table border="0">
+  <tr>
+    <td><a href=children.md>children</a></td>
+    <td>A view of the child items of a CBOR data item.</td> 
   </tr>
   <tr>
-    <td><a href=as_map.md">as_map</a></td>
-    <td>Returns a map view of the cbor item.</td> 
+    <td><a href=as_map.md>as_map</a></td>
+    <td>A view of the key-value pairs of a CBOR map.</td> 
   </tr>
 </table>
 

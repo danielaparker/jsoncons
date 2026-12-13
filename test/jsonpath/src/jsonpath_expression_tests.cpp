@@ -462,3 +462,19 @@ TEST_CASE("jsonpath_expression remove")
         CHECK(expected == doc);
     }
 }
+
+TEST_CASE("jsonpath unpaired codepoint escape")
+{
+    std::vector<std::string> paths = {"$['\\udc00']", "$['a\\udfffb']", "$['\\ud800\\u0041']", "$['\\ud834\\ud834']"};
+
+    for (const auto& path : paths)
+    {
+        std::error_code ec;
+        jsonpath::make_expression<jsoncons::json>(path, ec);
+        CHECK(ec == jsonpath::jsonpath_errc::invalid_codepoint);
+    }
+
+    std::error_code ec;
+    jsonpath::make_expression<jsoncons::json>("$['\\ud834\\udd1e']", ec);
+    CHECK_FALSE(ec);
+}

@@ -278,31 +278,31 @@ namespace jsonpath {
                                 break;
                             case '\\': 
                                 buffer.push_back('\\');
-                                state = unflatten_state::double_quoted_name_state;
+                                state = unflatten_state::single_quoted_name_state;
                                 break;
                             case '/':
                                 buffer.push_back('/');
-                                state = unflatten_state::double_quoted_name_state;
+                                state = unflatten_state::single_quoted_name_state;
                                 break;
                             case 'b':
                                 buffer.push_back('\b');
-                                state = unflatten_state::double_quoted_name_state;
+                                state = unflatten_state::single_quoted_name_state;
                                 break;
                             case 'f':
                                 buffer.push_back('\f');
-                                state = unflatten_state::double_quoted_name_state;
+                                state = unflatten_state::single_quoted_name_state;
                                 break;
                             case 'n':
                                 buffer.push_back('\n');
-                                state = unflatten_state::double_quoted_name_state;
+                                state = unflatten_state::single_quoted_name_state;
                                 break;
                             case 'r':
                                 buffer.push_back('\r');
-                                state = unflatten_state::double_quoted_name_state;
+                                state = unflatten_state::single_quoted_name_state;
                                 break;
                             case 't':
                                 buffer.push_back('\t');
-                                state = unflatten_state::double_quoted_name_state;
+                                state = unflatten_state::single_quoted_name_state;
                                 break;
                             default:
                                 break;

@@ -1,9 +1,21 @@
-### jsoncons::cbor::ondemand::get_bigdecimal, jsoncons::cbor::ondemand::get_bigdecimal_int64_exp
+### jsoncons::cbor::ondemand::cbor_item::get_bigdecimal, jsoncons::cbor::ondemand::cbor_item::get_bigdecimal_int64_exp
 
 ```cpp
-access_result<cbor_item::cbor_bigdecimal> get_bigdecimal() const noexcept;                      (1)
+access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;                      (1)
 
-access_result<cbor_item::cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;  (2)
+struct cbor_bigdecimal
+{
+    cbor_integer exponent;
+    cbor_item mantissa;
+};
+
+access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;  (2)
+
+struct cbor_bigdecimal_int64_exp
+{
+    std::int64_t exponent;
+    cbor_item mantissa;
+};
 ```
 Acceses a CBOR big decimal value.
 

@@ -108,6 +108,32 @@ TEST_CASE("jsonpath flatten with single quote test")
     }
 }
 
+TEST_CASE("jsonpath unflatten escaped characters test")
+{
+    jsoncons::json input = jsoncons::json::parse(R"(
+    {
+       "j\\kl": "jkl",
+       "a\nb": {"c\td": 1},
+       "e\bf\fg\rh": [true]
+    }
+    )");
+
+    SECTION("flatten and unflatten")
+    {
+        jsoncons::json result = jsonpath::flatten(input);
+
+        jsoncons::json original = jsonpath::unflatten(result);
+        CHECK(original == input); //-V521
+    }
+    SECTION("unflatten escaped solidus")
+    {
+        jsoncons::json flattened = jsoncons::json::parse(R"({"$['m\\/no']": "mno"})");
+
+        jsoncons::json expected = jsoncons::json::parse(R"({"m/no": "mno"})");
+        CHECK(jsonpath::unflatten(flattened) == expected); //-V521
+    }
+}
+
 namespace {
 
     void compare_match(jsoncons::json& doc,

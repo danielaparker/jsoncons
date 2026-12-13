@@ -200,9 +200,18 @@ namespace jsoncons {
 
                 if (!host.empty()) 
                 {
+                    const bool bracketed = is_ip_literal(host);
+                    if (bracketed)
+                    {
+                        uri_string_.push_back('[');
+                    }
                     host_part_.first = uri_string_.length();
                     uri_string_.append(host.data(), host.size());
                     host_part_.second = uri_string_.length();
+                    if (bracketed)
+                    {
+                        uri_string_.push_back(']');
+                    }
                 } 
                 else 
                 {
@@ -321,9 +330,18 @@ namespace jsoncons {
 
                 if (!host.empty()) 
                 {
+                    const bool bracketed = is_ip_literal(host);
+                    if (bracketed)
+                    {
+                        uri_string_.push_back('[');
+                    }
                     host_part_.first = uri_string_.length();
                     uri_string_.append(host.data(), host.size());
                     host_part_.second = uri_string_.length();
+                    if (bracketed)
+                    {
+                        uri_string_.push_back(']');
+                    }
                 } 
                 else 
                 {
@@ -1683,6 +1701,13 @@ namespace jsoncons {
             return static_cast<bool>(result);
         }
         
+        // RFC 3986 3.2.2: an IP-literal host is enclosed in brackets. A reg-name
+        // can't contain a ':', so a host that does is an IP-literal.
+        static bool is_ip_literal(string_view host)
+        {
+            return !host.empty() && host.front() != '[' && host.find(':') != string_view::npos;
+        }
+
         static bool validate_host(string_view userinfo)
         {
             if (userinfo.length() == 0)
