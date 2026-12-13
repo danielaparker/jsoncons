@@ -29,7 +29,7 @@ with members `exponent` (a cbor_integer) and `mantissa` (a byte string) that rep
 with members `exponent` (an int64_t) and `mantissa` (a byte string) that represent the value 
 <code>mantissa &times; 2<sup>exponent</sup></code>. 
  
-On failure, the return value holds a value of type [access_error](access_error.md). 
+On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
 
 ### Examples
 

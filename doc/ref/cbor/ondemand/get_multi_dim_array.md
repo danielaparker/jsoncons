@@ -15,7 +15,7 @@ struct cbor_multi_dim_array
 
 On success, the return value holds a value of type `cbor_item::cbor_multi_dim_array`. 
 
-On failure, the return value holds a value of type [access_error](access_error.md). 
+On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
 
 ### Examples
 
