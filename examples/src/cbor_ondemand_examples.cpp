@@ -906,10 +906,6 @@ int main()
     std::cout << "\n";
     indefinite_length_map_children();
     std::cout << "\n";
-    find_by_string_key_with_hint();
-    std::cout << "\n";
-    find_by_string_key();
-    std::cout << "\n";
     copy_typed_array_of_double_big_endian();
     std::cout << "\n";
     copy_typed_array_of_double_little_endian();
@@ -920,5 +916,9 @@ int main()
     tag_40_row_major_storage();
     std::cout << "\n";
     tag_1040_column_major_storage();
+    std::cout << "\n";
+    find_by_string_key_with_hint();
+    std::cout << "\n";
+    find_by_string_key();
 }
 

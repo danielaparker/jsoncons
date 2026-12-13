@@ -1,80 +1,120 @@
-### jsoncons::cbor::ondemand::cbor_item::get_integer
+### jsoncons::cbor::ondemand::cbor_item::find
 
 ```cpp
-access_result<cbor_integer> get_integer() const noexcept;
+iterator find(const char* key) const noexcept;                    (1)
 
-struct cbor_integer
-{
-    bool is_negative;
-    std::uint64_t argument;
-};
+template <typename StringViewLike>
+iterator find(StringViewLike key) const noexcept;                 (2)
+
+template <typename UnsignedInteger>
+iterator find(UnsignedInteger key) const noexcept;                (3)
+
+iterator find(iterator hint, const char* key) const noexcept;     (4)
+
+template <typename StringViewLike>
+iterator find(iterator hint, StringViewLike key) const noexcept;  (5)
+
+template <typename UnsignedInteger>
+iterator find(iterator hint, UnsignedInteger key) const noexcept; (6)
 ```
+
+1–3) Finds an item with the specified key, starting from the beginning.
+
+4–6) Finds an item with the specified key, starting at hint and 
+wrapping around to the beginning if necessary. Each item is examined at most once.
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_item::cbor_integer`
-with members `is_negative` and `argument` that represents an integer. 
-`argument` is a 64 bit unsigned integer value. 
-
-If `is_negative` is true, the value of the signed integer is `-1 - argment`.
- 
-On failure, the return value holds a value of type [access_error](access_error.md). 
-
 ### Examples
 
-#### Access CBOR integer
+#### Find item with specific key, each time starting from beginning
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <jsoncons/utility/bigint.hpp>
 #include <iostream>
+#include <cassert>
 
 int main()
 {
     const std::vector<uint8_t> data = {
-        0x3B, // Major type 1: negative integer, 8-byte argument
-        0x80, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, // Exponent: -2^63 - 1 (-9223372036854775809)
+        0xA3,                         // Map with 3 key-value pairs
+        0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
+        0x01,                         // Value: 1
+        0x63, 0x62, 0x61, 0x72,       // Key: "bar"
+        0x02,                         // Value: 2
+        0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
+        0x03                          // Value: 3
     };
 
-    auto item_result = cbor::ondemand::read_item(data);
+    auto item_result = cbor::ondemand::read_item(data);   
     if (!item_result)
     {
-        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-
-    auto int64_result = (*item_result).get_int64();
-    if (!int64_result)
-    {
-        // Fails - ?9223372036854775809 is ouside the range of int64_t
-        std::cout << "(1) " << int64_result.error().message() << "\n";
-    }
-
-    auto integer_result = (*item_result).get_integer();
-    if (!integer_result)
-    {
-        std::cout << integer_result.error().message() << "\n";
-        return 1;
-    }
-
-    std::cout << "(2) is_negative: " << (*integer_result).is_negative << ", argument: " << (*integer_result).argument << "\n";
-
-    // Convert into your preferred big integer type
-    jsoncons::bigint big((*integer_result).argument);
-    if ((*integer_result).is_negative)
-    {
-        big = -1 - big;  // This is just how CBOR does it
-    }
-
-    std::cout << "(3) " << big << "\n";
+    auto map_view = (*item_result).as_map();
+    auto it = map_view.find("foo");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    it = map_view.find("bar");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    it = map_view.find("baz");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
 
     return 0;
 }
 ```
 Output:
 ```
-(1) Result out of range
-(2) is_negative: 1, argument: 9223372036854775808
-(3) -9223372036854775809
+foo: 1
+bar: 2
+baz: 3
+```
+
+#### Find item with specific key, each time starting from last position
+
+```cpp
+#include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <jsoncons/utility/bigint.hpp>
+#include <iostream>
+#include <cassert>
+
+int main()
+{
+    const std::vector<uint8_t> data = {
+        0xA3,                         // Map with 3 key-value pairs
+        0x63, 0x66, 0x6F, 0x6F,       // Key: "foo"
+        0x01,                         // Value: 1
+        0x63, 0x62, 0x61, 0x72,       // Key: "bar"
+        0x02,                         // Value: 2
+        0x63, 0x62, 0x61, 0x7A,       // Key: "baz"
+        0x03                          // Value: 3
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);   
+    if (!item_result)
+    {
+        return 1;
+    }
+    auto map_view = (*item_result).as_map();
+    auto it = map_view.find("foo");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    it = map_view.find(it, "bar");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    it = map_view.find(it, "baz");
+    assert(it != map_view.end());
+    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+
+    return 0;
+}
+```
+Output:
+```
+foo: 1
+bar: 2
+baz: 3
 ```

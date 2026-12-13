@@ -35,6 +35,17 @@ enum class cbor_major_type : uint8_t
     simple = 0x7
 };
 
+constexpr bool is_container(cbor_major_type type) noexcept
+{
+    return (static_cast<uint8_t>(type) & 0xfe) ==
+           static_cast<uint8_t>(cbor_major_type::array);
+}
+
+constexpr bool is_integer(cbor_major_type type) noexcept
+{
+    return type <= cbor_major_type::negative_integer;
+}
+
 enum class typed_array_type : uint8_t
 {
     uint8         = 0x40,

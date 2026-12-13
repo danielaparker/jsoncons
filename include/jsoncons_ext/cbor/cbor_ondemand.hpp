@@ -591,6 +591,16 @@ namespace ondemand_detail {
         {
             return additional_info == cbor::detail::additional_info::indefinite_length;
         }
+
+        bool is_container() const noexcept
+        {
+            return cbor::is_container(major_type);
+        }
+
+        bool is_integer() const noexcept
+        {
+            return cbor::is_integer(major_type);
+        }
     };
 
     inline cbor_major_type major_type(const item_head& head) noexcept
@@ -1043,8 +1053,7 @@ namespace ondemand_detail {
                 {
                     return ec;
                 }
-                if (head.major_type == cbor::cbor_major_type::array ||
-                    head.major_type == cbor::cbor_major_type::map)
+                if (head.is_container())
                 {
                     break;
                 }
@@ -1068,8 +1077,7 @@ namespace ondemand_detail {
         uint64_t left = 0;
         for (;;)
         {
-            if (head.major_type == cbor::cbor_major_type::array ||
-                head.major_type == cbor::cbor_major_type::map)
+            if (head.is_container())
             {
                 if (head.indefinite())
                 {
@@ -1159,12 +1167,12 @@ public:
 
     bool is_container() const noexcept
     {
-        return ondemand::is_container(ondemand_detail::type(head_));
+        return head_.is_container();
     }
 
     bool is_integer() const noexcept
     {
-        return ondemand::is_integer(ondemand_detail::type(head_));
+        return head_.is_integer();
     }
 
     bool is_floating_point() const noexcept
@@ -1788,8 +1796,7 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
 
     if (ec == cbor_errc{})
     {
-        if (head.major_type == cbor::cbor_major_type::array ||
-            head.major_type == cbor::cbor_major_type::map)
+        if (head.is_container())
         {
             ec = ondemand_detail::skip_container(p, end, head, max_nesting_depth);
         }
@@ -2266,7 +2273,7 @@ access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noex
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch);
                 }
             }
-            else if (!(child.major_type() == cbor_major_type::unsigned_integer || child.major_type() == cbor_major_type::negative_integer))
+            else if (!child.is_integer())
             {
                 return result_type(jsoncons::unexpect, access_errc::type_mismatch);
             }
@@ -2326,7 +2333,7 @@ access_result<cbor_item::cbor_bigdecimal_int64_exp> cbor_item::get_bigdecimal_in
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch);
                 }
             }
-            else if (!(child.major_type() == cbor_major_type::unsigned_integer || child.major_type() == cbor_major_type::negative_integer))
+            else if (!child.is_integer())
             {
                 return result_type(jsoncons::unexpect, access_errc::type_mismatch);
             }
@@ -2385,7 +2392,7 @@ access_result<cbor_item::cbor_bigfloat> cbor_item::get_bigfloat() const noexcept
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch);
                 }
             }
-            else if (!(child.major_type() == cbor_major_type::unsigned_integer || child.major_type() == cbor_major_type::negative_integer))
+            else if (!child.is_integer())
             {
                 return result_type(jsoncons::unexpect, access_errc::type_mismatch);
             }
@@ -2444,7 +2451,7 @@ access_result<cbor_item::cbor_bigfloat_int64_exp> cbor_item::get_bigfloat_int64_
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch);
                 }
             }
-            else if (!(child.major_type() == cbor_major_type::unsigned_integer || child.major_type() == cbor_major_type::negative_integer))
+            else if (!child.is_integer())
             {
                 return result_type(jsoncons::unexpect, access_errc::type_mismatch);
             }
