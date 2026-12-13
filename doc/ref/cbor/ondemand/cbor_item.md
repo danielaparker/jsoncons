@@ -13,14 +13,13 @@ A cbor_item and any views obtained from it remain valid only while the
 underlying encoded data remains valid and unmodified.  
 
 Member functions prefixed by `get_` retrieve a scalar value or a borrowed 
-view without dynamic allocation or bulk copying.  These functions never 
-throw.  
+view without dynamic allocation or copying the encoded payload. These 
+functions never throw.  
 
 Member functions prefixed by `copy_` copy a logical CBOR value into a 
-caller-provided container, resizing it as necessary.  Where applicable, 
-they support both contiguous and non-contiguous representations.  These 
-functions may propagate exceptions from operations on the destination 
-container.  
+caller-provided container, first resizing it. They support both contiguous 
+and non-contiguous representations.  These functions may propagate 
+exceptions when calling `resize()` on the destination container.  
 
 #### Helper types
 
