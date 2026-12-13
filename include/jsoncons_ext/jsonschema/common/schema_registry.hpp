@@ -61,6 +61,16 @@ private:
 
 public:
 
+    const std::vector<schema_location_type>& unresolved() const
+    {
+        return unresolved_refs_;
+    }
+
+    const schema_store_type& store() const
+    {
+        return *schema_store_ptr_;
+    }
+
     schema_registry(const std::string& version, 
         std::unique_ptr<Json>&& root_schema, 
         const validator_factory_factory_type& factory_factory,
@@ -115,15 +125,6 @@ public:
     {
         return options_;
     }
-    
-    schema_ptr_type make_boolean_schema(const compilation_context<Json>& context, const Json& sch)
-    {
-        uri schema_location = context.get_base_uri();
-        schema_ptr_type schema_ptr = jsoncons::make_unique<boolean_schema<Json>>( 
-            schema_location, sch.template as<bool>());
-
-        return schema_ptr;
-    }
 
     void add_unresolved_ref(schema_location_type&& ref)
     {
@@ -132,50 +133,7 @@ public:
     
     std::unique_ptr<document_schema<Json>> get_document_schema()
     {                        
-        //std::cout << "schema_store:\n";
-        //for (auto& member : *schema_store_ptr_)
-        //{
-        //    std::cout << "    " << member.first.string() << "\n";
-        //}
-
-        // load all external schemas that have not already been loaded           
-        // new unresolved refs may be added to the end as earlier ones are resolved
-        for (std::size_t i = 0; i < unresolved_refs_.size(); ++i)
-        {
-            auto loc = unresolved_refs_[i].base_uri;
-            //std::cout << "unresolved: " << loc.string() << "\n";
-            if (schema_store_ptr_->find(loc) == schema_store_ptr_->end()) // registry for this file is empty
-            {
-                bool found = false;
-                for (auto it = resolve_funcs_.begin(); it != resolve_funcs_.end() && !found; ++it)
-                {
-                    Json external_sch = (*it)(loc);
-
-                    if (external_sch.is_object() || external_sch.is_bool())
-                    {
-                        anchor_uri_map_type anchor_dict2;
-                        this->save_schema(make_cross_draft_schema(compilation_context<Json>(schema_uri(loc.base())), 
-                            external_sch, {}, anchor_dict2));
-                        found = true;
-                    }
-                }
-                if (found)
-                {
-                    // Try resolving again
-                    if (schema_store_ptr_->find(loc) == schema_store_ptr_->end()) 
-                    {
-                        JSONCONS_THROW(jsonschema::schema_error("Unresolved reference '" + loc.string() + "'"));
-                    }
-                }
-                else
-                {
-                    JSONCONS_THROW(jsonschema::schema_error("Don't know how to load JSON Schema '" + loc.string() + "'" ));
-                }
-            }
-        }
-
         resolve_references();
-
         return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(subschemas_));
     }
 
@@ -331,6 +289,18 @@ public:
     }
 };
 
+/* 
+    // Removed 
+    schema_ptr_type make_boolean_schema(const compilation_context<Json>& context, const Json& sch)
+    {
+        uri schema_location = context.get_base_uri();
+        schema_ptr_type schema_ptr = jsoncons::make_unique<boolean_schema<Json>>( 
+            schema_location, sch.template as<bool>());
+
+        return schema_ptr;
+    }
+*/
+
 /*
     schema_registry registry_; 
     
@@ -344,7 +314,7 @@ public:
 
         // load all external schemas that have not already been loaded           
         // new unresolved refs may be added to the end as earlier ones are resolved
-        for (auto loc : registry_.unresolved_refs())
+        for (auto loc : registry_.unresolved())
         {
             auto base_uri = loc.base_uri;
             //std::cout << "unresolved: " << base_uri.string() << "\n";
@@ -378,12 +348,8 @@ public:
             }
         }
 
-        registry_.resolve_references();
-
-        return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(subschemas_));
+        return registry_.get_document_schema();
     }
- 
- 
 */
 
 
