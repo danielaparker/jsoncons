@@ -16,10 +16,11 @@ Member functions prefixed by `get_` retrieve a scalar value or a borrowed
 view without dynamic allocation or copying the encoded payload. These 
 functions never throw.  
 
-Member functions prefixed by `copy_` copy a logical CBOR value into a 
-caller-provided container, first resizing it. They support both contiguous 
-and non-contiguous representations.  These functions may propagate 
-exceptions when calling `resize()` on the destination container.  
+Member functions prefixed by copy_ copy a logical CBOR value into a 
+caller-provided container, first resizing it.  Where applicable, they 
+support both contiguous and non-contiguous representations.  These 
+functions may propagate exceptions thrown by the destination container's 
+resize() member function.  
 
 #### Helper types
 
