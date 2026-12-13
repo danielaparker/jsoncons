@@ -7,7 +7,7 @@ access_result<void> copy_typed_array(ResizableArray& vec) const;
 
 #### Return value
 
-On success, the typed array is copied into the caller provided container. 
+On success, the typed array is copied into the caller-provided container. 
 
 On failure, the return value holds a value of type [access_error](access_error.md). 
 
@@ -16,18 +16,25 @@ On failure, the return value holds a value of type [access_error](access_error.m
 <table border="0">
   <tr>
     <td style="vertical-align: top;"><code>ResizableArray</code></td>
-    <td>A type that provides mutable, contiguous storage for a variable number of elements. 
-    It must have member types <code>value_type</code> and <code>size_type</code> and provide the following functions with the usual semantics:
-    <ul><li><code>data()</code> e.g. <code>std::vector::data()</code></li><li><code>size()</code> e.g. <code>std::vector::size()</code></li><li><code>resize()</code> e.g. <code>std::vector::resize()</code></li></ul>
-    The standard container std::vector satisfies these requirements.
-    </td> 
+    <td>A type that provides mutable, contiguous storage for a variable
+    number of elements. It must have member types <code>value_type</code>
+    and <code>size_type</code> and provide the following member functions
+    with the usual semantics:
+    <ul>
+      <li><code>data()</code>, returning <code>value_type*</code></li>
+      <li><code>size()</code>, returning <code>size_type</code></li>
+      <li><code>resize(size_type)</code></li>
+    </ul>
+    The standard container <code>std::vector</code> (except
+    <code>std::vector&lt;bool&gt;</code>) satisfies these requirements.
+    </td>
   </tr>
 </table>
 
 ### Examples
 
 #### Copy a tag 0x52 typed array (big-endian IEEE 754 64-bit floating-point), encoded as an indefinite-length byte string with three chunks,
-into a caller provided container
+into a caller-provided container
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
