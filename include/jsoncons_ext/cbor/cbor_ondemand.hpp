@@ -160,6 +160,7 @@ enum class cbor_type : uint8_t
     typed_array      = 0xa4,
     multi_dim_array  = 0x8C, 
 };         
+
           
 constexpr bool is_typed_array(cbor_type type) noexcept
 {
@@ -466,6 +467,74 @@ private:
 
 namespace ondemand_detail {
 
+    JSONCONS_INLINE_CONSTEXPR cbor_type simple_types[32] =
+    {
+        cbor_type::simple,    // 0
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,    // 4
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,    // 8
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,    // 12
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,    // 16
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::boolean,   // 20
+        cbor_type::boolean,
+        cbor_type::null,
+        cbor_type::undefined,
+        cbor_type::simple,    // 24
+        cbor_type::float16,
+        cbor_type::float32,
+        cbor_type::float64,
+        cbor_type::simple,    // 28
+        cbor_type::simple,
+        cbor_type::simple,
+        cbor_type::simple
+    };
+
+    JSONCONS_INLINE_CONSTEXPR cbor_type U = cbor_type::unsigned_integer;
+    JSONCONS_INLINE_CONSTEXPR cbor_type B = cbor_type::bignum;
+    JSONCONS_INLINE_CONSTEXPR cbor_type D = cbor_type::bigdecimal;
+    JSONCONS_INLINE_CONSTEXPR cbor_type F = cbor_type::bigfloat;
+    JSONCONS_INLINE_CONSTEXPR cbor_type M = cbor_type::multi_dim_array;
+    JSONCONS_INLINE_CONSTEXPR cbor_type T = cbor_type::typed_array;
+
+    JSONCONS_INLINE_CONSTEXPR cbor_type tagged_types[0x58] =
+    {
+        U, U, B, B, D, F, U, U, // 0x00-0x07
+        U, U, U, U, U, U, U, U, // 0x08-0x0f
+        U, U, U, U, U, U, U, U, // 0x10-0x17
+        U, U, U, U, U, U, U, U, // 0x18-0x1f
+        U, U, U, U, U, U, U, U, // 0x20-0x27
+        M, U, U, U, U, U, U, U, // 0x28-0x2f
+        U, U, U, U, U, U, U, U, // 0x30-0x37
+        U, U, U, U, U, U, U, U, // 0x38-0x3f
+        T, T, T, T, T, T, T, T, // 0x40-0x47
+        T, T, T, T, U, T, T, T, // 0x48-0x4f
+        T, T, T, T, T, T, T, T  // 0x50-0x57
+    };
+
+    inline cbor_type classify_tag(uint64_t tag, cbor_type type)
+    {
+        if (tag < 0x58)
+        {
+            const auto t = tagged_types[tag];
+            return t != U ? t : type;
+        }
+
+        return tag == 0x0410 ? M : type;
+    }
     struct item_head
     {
         cbor::cbor_major_type major_type{};
@@ -721,62 +790,18 @@ namespace ondemand_detail {
             return ec;
         }
 
-        if (head.major_type != cbor_major_type::simple)
+        if (head.major_type == cbor_major_type::simple)
         {
-            head.type = static_cast<cbor_type>(static_cast<uint8_t>(head.major_type) << 5); 
-            if (tag != 0)
-            {
-                switch (tag)
-                {
-                    case 2:
-                    case 3:
-                        head.type = cbor_type::bignum;
-                        break;
-                    case 4:
-                        head.type = cbor_type::bigdecimal;
-                        break;
-                    case 5:
-                        head.type = cbor_type::bigfloat;
-                        break;
-                    case 0x28:
-                    case 0x0410:
-                        head.type = cbor_type::multi_dim_array;
-                        break;
-                    default:
-                        if (tag >= 0x40 && tag <= 0x57 && tag != 0x4c)
-                        {
-                            head.type = cbor_type::typed_array;
-                        }
-                        break;
-                }
-            }
+            head.type = simple_types[head.additional_info];
         }
         else
         {
-            switch (head.additional_info)
+            head.type = static_cast<cbor_type>(
+                static_cast<uint8_t>(head.major_type) << 5);
+
+            if (tag != 0)
             {
-                case 20:
-                case 21:
-                    head.type = cbor_type::boolean;
-                    break;
-                case 22:
-                    head.type = cbor_type::null;
-                    break;
-                case 23:
-                    head.type = cbor_type::undefined;
-                    break;
-                case 25:
-                    head.type = cbor_type::float16;
-                    break;
-                case 26:
-                    head.type = cbor_type::float32;
-                    break;
-                case 27:
-                    head.type = cbor_type::float64;
-                    break;
-                default:
-                    head.type = cbor_type::simple;
-                    break;
+                head.type = classify_tag(tag, head.type);
             }
         }
 
