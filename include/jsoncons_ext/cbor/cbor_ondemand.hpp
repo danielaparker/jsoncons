@@ -161,6 +161,22 @@ enum class cbor_type : uint8_t
     multi_dim_array  = 0x8C, 
 };         
 
+constexpr bool is_container(cbor::ondemand::cbor_type type) noexcept
+{
+    return (static_cast<uint8_t>(type) & 0xdf) ==
+           static_cast<uint8_t>(cbor_type::array);
+}
+
+constexpr bool is_integer(cbor::ondemand::cbor_type type) noexcept
+{
+    return (static_cast<uint8_t>(type) & 0xdf) == 0;
+}
+
+constexpr bool is_floating_point(cbor::ondemand::cbor_type type) noexcept
+{
+    return type >= cbor_type::float16 &&
+           type <= cbor_type::float64;
+}
           
 constexpr bool is_typed_array(cbor_type type) noexcept
 {
@@ -1139,6 +1155,21 @@ public:
     cbor_type type() const noexcept
     {
         return ondemand_detail::type(head_);
+    }
+
+    bool is_container() const noexcept
+    {
+        return ondemand::is_container(ondemand_detail::type(head_));
+    }
+
+    bool is_integer() const noexcept
+    {
+        return ondemand::is_integer(ondemand_detail::type(head_));
+    }
+
+    bool is_floating_point() const noexcept
+    {
+        return ondemand::is_floating_point(ondemand_detail::type(head_));
     }
 
     bool is_typed_array() const noexcept

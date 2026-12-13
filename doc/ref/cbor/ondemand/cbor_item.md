@@ -93,6 +93,26 @@ Member type    |Definition
     <td>Returns a <a href="cbor_type.md">cbor_type</a>.</td> 
   </tr>
   <tr>
+    <td><code>bool is_container() const noexcept</code></td>
+    <td>Returns true if array or map, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_integer() const noexcept</code></td>
+    <td>Returns true if unsigned integer or negative integer, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_floating_point() const noexcept</code></td>
+    <td>Returns true if float16 or float32 or float64, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_typed_array() const noexcept</code></td>
+    <td>Returns true if typed array, otherwise false.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_multi_dim_array() const noexcept</code></td>
+    <td>Returns true if multi-dimensional array, otherwise false.</td> 
+  </tr>
+  <tr>
     <td><code>typed_array_type element_type() const noexcept</code></td>
     <td>Returns a <a href="../typed_array_type.md">typed_array_type</a>.</td> 
   </tr>
