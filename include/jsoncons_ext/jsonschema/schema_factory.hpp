@@ -27,6 +27,7 @@ namespace jsonschema {
     class validator_factory_factory
     {
     public:
+        using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
 
         validator_factory_factory() = default;
@@ -34,7 +35,7 @@ namespace jsonschema {
         std::unique_ptr<schema_factory_base<Json>> operator()(std::unique_ptr<Json>&& root_schema,
             const evaluation_options& options, 
             schema_store_type* schema_store_ptr,
-            const std::vector<resolve_uri_type<Json>>& resolve_funcs,
+            const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary) const
         {
             std::unique_ptr<schema_factory_base<Json>> factory;
@@ -72,7 +73,7 @@ namespace jsonschema {
             std::unique_ptr<Json>&& root_schema,
             const evaluation_options& options, 
             schema_store_type* schema_store_ptr,
-            const std::vector<resolve_uri_type<Json>>& resolve_funcs,
+            const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary) const
         {
             if (options.default_version() == schema_version::draft202012())
@@ -114,7 +115,7 @@ namespace jsonschema {
         std::unique_ptr<schema_factory_base<Json>> get_factory(std::unique_ptr<Json>&& root_schema,
             const jsoncons::string_view& schema_id,
             const evaluation_options& options, schema_store_type* schema_store_ptr,
-            const std::vector<resolve_uri_type<Json>>& resolve_funcs,
+            const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary) const
         {
             std::unique_ptr<schema_factory_base<Json>> factory;
@@ -159,7 +160,7 @@ namespace jsonschema {
         std::unique_ptr<schema_factory_base<Json>> get_factory_from_meta_schema(std::unique_ptr<Json>&& root_schema,
             const jsoncons::string_view& schema_id,
             const evaluation_options& options, schema_store_type* schema_store_ptr,
-            const std::vector<resolve_uri_type<Json>>& resolve_funcs) const
+            const std::vector<resolve_uri_type>& resolve_funcs) const
         {
             std::unique_ptr<schema_factory_base<Json>> factory;
 
@@ -233,12 +234,13 @@ namespace jsonschema {
     make_json_schema(Json root_schema, const std::string& retrieval_uri, const SchemaResolver& resolver, 
         const evaluation_options& options = evaluation_options{})
     {
+        using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         schema_store_type schema_store; 
         validator_factory_factory<Json> factory_factory{};
         
         std::unordered_map<std::string,bool> vocabulary{};
-        std::vector<resolve_uri_type<Json>> resolve_funcs = {{meta_resolver<Json>, resolver}};
+        std::vector<resolve_uri_type> resolve_funcs = {{meta_resolver<Json>, resolver}};
         auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
         schema_factory_base->build_schema(retrieval_uri);
@@ -252,12 +254,13 @@ namespace jsonschema {
     make_json_schema(Json root_schema, const std::string& retrieval_uri,
         const evaluation_options& options = evaluation_options{})
     {
+        using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         schema_store_type schema_store; 
         validator_factory_factory<Json> factory_factory{};
 
         std::unordered_map<std::string,bool> vocabulary{};
-        std::vector<resolve_uri_type<Json>> resolve_funcs = {{meta_resolver<Json>}};
+        std::vector<resolve_uri_type> resolve_funcs = {{meta_resolver<Json>}};
         auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
         schema_factory_base->build_schema(retrieval_uri);
@@ -272,12 +275,13 @@ namespace jsonschema {
     make_json_schema(Json root_schema, const SchemaResolver& resolver, 
         const evaluation_options& options = evaluation_options{})
     {
+        using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         schema_store_type schema_store; 
         validator_factory_factory<Json> factory_factory{};
 
         std::unordered_map<std::string,bool> vocabulary{};
-        std::vector<resolve_uri_type<Json>> resolve_funcs = {{meta_resolver<Json>, resolver}};
+        std::vector<resolve_uri_type> resolve_funcs = {{meta_resolver<Json>, resolver}};
         auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
         schema_factory_base->build_schema();
@@ -291,12 +295,13 @@ namespace jsonschema {
     make_json_schema(Json root_schema,
         const evaluation_options& options = evaluation_options{})
     {
+        using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         schema_store_type schema_store; 
         validator_factory_factory<Json> factory_factory{};
 
         std::unordered_map<std::string,bool> vocabulary{};
-        std::vector<resolve_uri_type<Json>> resolve_funcs = {{meta_resolver<Json>}};
+        std::vector<resolve_uri_type> resolve_funcs = {{meta_resolver<Json>}};
         auto schema_factory_base = factory_factory(jsoncons::make_unique<Json>(std::move(root_schema)), options, &schema_store, resolve_funcs, vocabulary);
 
         schema_factory_base->build_schema();

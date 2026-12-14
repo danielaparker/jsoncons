@@ -36,6 +36,8 @@ namespace draft7 {
     class schema_factory : public schema_factory_base<Json> 
     {
     public:
+        using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
+
         using schema_readers_type = schema_readers<Json>;
         using schema_store_type = typename schema_factory_base<Json>::schema_store_type;
         using validator_factory_factory_type = typename schema_factory_base<Json>::validator_factory_factory_type;
@@ -54,7 +56,7 @@ namespace draft7 {
         schema_factory(std::unique_ptr<Json>&& root_schema,
             const validator_factory_factory_type& factory_factory, 
             const evaluation_options& options, schema_store_type* schema_store_ptr,
-            const std::vector<resolve_uri_type<Json>>& resolve_funcs) 
+            const std::vector<resolve_uri_type>& resolve_funcs) 
             : schema_factory_base<Json>(schema_version::draft7(), 
                   std::move(root_schema), factory_factory, options, schema_store_ptr, resolve_funcs),
               factory_(this)
