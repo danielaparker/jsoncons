@@ -1730,4 +1730,33 @@ TEST_CASE("cbor::ondemand copy_array tests")
         };
         CHECK(expected == vec);
     }
+    SECTION("Array of float32 and float64, dest double")
+    {
+        const std::vector<uint8_t> data = {
+            0x83, // Array of 3 elements
+
+            // float32: 1.0f
+            0xFA, 0x3F, 0x80, 0x00, 0x00,
+
+            // float64: 2.5
+            0xFB, 0x40, 0x04, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0x00,
+
+            // float64: -3.75
+            0xFB, 0xC0, 0x0E, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0x00
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::array == item.type());
+        std::vector<double> vec;
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        std::vector<double> expected = {
+            1.0f, 2.5, -3.75
+        };
+        CHECK(expected == vec);
+    }
 }

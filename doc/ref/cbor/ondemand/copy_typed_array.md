@@ -2,14 +2,12 @@
 
 ```cpp
 template <typename ResizableArray>
-access_result<void> copy_typed_array(ResizableArray& vec) const;
+access_result<void> copy_typed_array(ResizableArray& dest) const;
 ```
 
 #### Return value
 
-On success, the typed array is copied into the caller-provided container. 
-
-On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
+An access_result<void> indicating success or containing an unexpected value of type access_error.
 
 #### Type requirements
 

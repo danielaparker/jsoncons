@@ -1287,43 +1287,43 @@ public:
     // on success, unchanged on failure, and may alias the item's bytes.
 
     template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type = 0>
-    access_result<void> copy_string(StringLike& buf) const;
+    access_result<void> copy_string(StringLike& dest) const;
 
     template <typename ByteStringLike,typename std::enable_if<!ext_traits::is_string_like<ByteStringLike>::value && ext_traits::is_byte_string_like<ByteStringLike>::value, int>::type = 0>
-    access_result<void> copy_byte_string(ByteStringLike& buf) const;
+    access_result<void> copy_byte_string(ByteStringLike& dest) const;
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
-    access_result<void> copy_typed_array(ResizableArray& vec) const;
+    access_result<void> copy_typed_array(ResizableArray& dest) const;
 
     // Floating point
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         std::is_floating_point<typename BackInsertable::value_type>::value && 
         sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type = 0>
-    access_result<void> copy_array(BackInsertable& vec) const;
+    access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         std::is_floating_point<typename BackInsertable::value_type>::value && 
         sizeof(typename BackInsertable::value_type) < sizeof(double), int>::type = 0>
-    access_result<void> copy_array(BackInsertable& vec) const;
+    access_result<void> copy_array(BackInsertable& dest) const;
 
     // Integral
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         std::is_integral<typename BackInsertable::value_type>::value && 
         std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type = 0>
-    access_result<void> copy_array(BackInsertable& vec) const;
+    access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         std::is_integral<typename BackInsertable::value_type>::value && 
         std::is_unsigned<typename BackInsertable::value_type>::value &&
         !std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type = 0>
-    access_result<void> copy_array(BackInsertable& vec) const;
+    access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         std::is_integral<typename BackInsertable::value_type>::value && 
         std::is_signed<typename BackInsertable::value_type>::value, int>::type = 0>
-    access_result<void> copy_array(BackInsertable& vec) const;
+    access_result<void> copy_array(BackInsertable& dest) const;
 
     access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
 
@@ -1904,7 +1904,7 @@ inline bool validate_text(const cbor_item& text_item) noexcept
 }
 
 template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
-access_result<void> cbor_item::copy_string(StringLike& buf) const
+access_result<void> cbor_item::copy_string(StringLike& dest) const
 {
     using char_type = typename StringLike::value_type;
     using result_type = access_result<void>;
@@ -1925,7 +1925,7 @@ access_result<void> cbor_item::copy_string(StringLike& buf) const
             }
             length += (*r).size();
         }
-        buf.resize(length);
+        dest.resize(length);
         if (length > 0)
         {
             std::size_t pos = 0;
@@ -1939,7 +1939,7 @@ access_result<void> cbor_item::copy_string(StringLike& buf) const
                 auto sv = *r;
                 if (!sv.empty())
                 {
-                    std::memcpy(reinterpret_cast<void*>(&(buf[0]) + pos), reinterpret_cast<const char_type*>(sv.data()), sv.size());
+                    std::memcpy(reinterpret_cast<void*>(&(dest[0]) + pos), reinterpret_cast<const char_type*>(sv.data()), sv.size());
                     pos += sv.size();
                 }
             }
@@ -1953,17 +1953,17 @@ access_result<void> cbor_item::copy_string(StringLike& buf) const
             return result_type(jsoncons::unexpect, r.error().code());
         }
         auto sv = *r;
-        buf.resize(sv.size());
+        dest.resize(sv.size());
         if (!sv.empty())
         {
-            std::memcpy(reinterpret_cast<void*>(&(buf[0])), reinterpret_cast<const char_type*>(sv.data()), sv.size());
+            std::memcpy(reinterpret_cast<void*>(&(dest[0])), reinterpret_cast<const char_type*>(sv.data()), sv.size());
         }
     }
     return result_type{};
 }
 
 template <typename ByteStringLike,typename std::enable_if<!ext_traits::is_string_like<ByteStringLike>::value && ext_traits::is_byte_string_like<ByteStringLike>::value, int>::type>
-access_result<void> cbor_item::copy_byte_string(ByteStringLike& buf) const
+access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
 {
     using byte_type = typename ByteStringLike::value_type;
     using result_type = access_result<void>;
@@ -1984,7 +1984,7 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& buf) const
             }
             length += (*r).size();
         }
-        buf.resize(length);
+        dest.resize(length);
         if (length > 0)
         {
             std::size_t pos = 0;
@@ -1996,7 +1996,7 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& buf) const
                     return result_type(jsoncons::unexpect, r.error().code());
                 }
                 auto bsv = *r;
-                std::memcpy((buf.data() + pos), reinterpret_cast<const byte_type*>(bsv.data()), bsv.size());
+                std::memcpy((dest.data() + pos), reinterpret_cast<const byte_type*>(bsv.data()), bsv.size());
                 pos += bsv.size();
             }
         }
@@ -2009,10 +2009,10 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& buf) const
             return result_type(jsoncons::unexpect, r.error().code());
         }
         auto bsv = *r;
-        buf.resize(bsv.size());
+        dest.resize(bsv.size());
         if (!bsv.empty())
         {
-            std::memcpy(buf.data(), reinterpret_cast<const byte_type*>(bsv.data()), bsv.size());
+            std::memcpy(dest.data(), reinterpret_cast<const byte_type*>(bsv.data()), bsv.size());
         }
     }
 
@@ -2020,10 +2020,16 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& buf) const
 }
 
 template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type>
-access_result<void> cbor_item::copy_typed_array(ResizableArray& vec) const
+access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 {
     using value_type = typename ResizableArray::value_type;
     using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
+
     if (reverse_tags().empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch);
@@ -2057,7 +2063,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& vec) const
             return result_type(jsoncons::unexpect, access_errc::type_mismatch);
         }
         std::size_t size = byte_length/sizeof(value_type); 
-        vec.resize(size);
+        dest.resize(size);
         if (size > 0)
         {
             std::size_t pos = 0;
@@ -2069,14 +2075,14 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& vec) const
                     return result_type(jsoncons::unexpect, r.error().code());
                 }
                 auto bstr = *r;
-                std::memcpy((reinterpret_cast<char*>(vec.data()) + pos), bstr.data(), bstr.size());
+                std::memcpy((reinterpret_cast<char*>(dest.data()) + pos), bstr.data(), bstr.size());
                 pos += bstr.size();
             }
             if (e != jsoncons::endian::native)
             {
-                for (std::size_t i = 0; i < vec.size(); ++i)
+                for (std::size_t i = 0; i < dest.size(); ++i)
                 {
-                    vec[i] = binary::byte_swap<value_type>(vec[i]);
+                    dest[i] = binary::byte_swap<value_type>(dest[i]);
                 }
             }
         }
@@ -2095,13 +2101,13 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& vec) const
             return result_type(jsoncons::unexpect, access_errc::type_mismatch);
         }
         std::size_t size = byte_length/sizeof(value_type); 
-        vec.resize(size);
-        memcpy(reinterpret_cast<char*>(vec.data()), (*r).data(), byte_length);
+        dest.resize(size);
+        memcpy(reinterpret_cast<char*>(dest.data()), (*r).data(), byte_length);
         if (e != jsoncons::endian::native)
         {
-            for (std::size_t i = 0; i < vec.size(); ++i)
+            for (std::size_t i = 0; i < dest.size(); ++i)
             {
-                vec[i] = binary::byte_swap<value_type>(vec[i]);
+                dest[i] = binary::byte_swap<value_type>(dest[i]);
             }
         }
     }
@@ -2114,10 +2120,15 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& vec) const
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     std::is_floating_point<typename BackInsertable::value_type>::value && 
     sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type>
-access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
 
     for (auto child : children())
     {
@@ -2126,7 +2137,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& vec) const
         {
             return result_type{jsoncons::unexpect, result.error()};
         }
-        vec.push_back(*result);
+        dest.push_back(*result);
     }
 
     return result_type{};
@@ -2135,10 +2146,15 @@ access_result<void> cbor_item::copy_array(BackInsertable& vec) const
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     std::is_floating_point<typename BackInsertable::value_type>::value && 
     sizeof(typename BackInsertable::value_type) < sizeof(double), int>::type>
-access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
 
     for (auto child : children())
     {
@@ -2153,7 +2169,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& vec) const
         {
             return result_type{jsoncons::unexpect, access_errc::result_out_of_range};
         }
-        vec.push_back(static_cast<value_type>(val));
+        dest.push_back(static_cast<value_type>(val));
     }
 
     return result_type{};
@@ -2164,10 +2180,15 @@ access_result<void> cbor_item::copy_array(BackInsertable& vec) const
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     std::is_integral<typename BackInsertable::value_type>::value && 
     std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
-access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
 
     for (auto child : children())
     {
@@ -2176,7 +2197,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& vec) const
         {
             return result_type{jsoncons::unexpect, result.error()};
         }
-        vec.push_back(*result);
+        dest.push_back(*result);
     }
 
     return result_type{};
@@ -2186,10 +2207,15 @@ template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_in
     std::is_integral<typename BackInsertable::value_type>::value && 
     std::is_unsigned<typename BackInsertable::value_type>::value &&
     !std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
-access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
 
     for (auto child : children())
     {
@@ -2203,7 +2229,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& vec) const
         {
             return result_type{jsoncons::unexpect, access_errc::result_out_of_range};
         }
-        vec.push_back(static_cast<value_type>(val));
+        dest.push_back(static_cast<value_type>(val));
     }
 
     return result_type{};
@@ -2212,10 +2238,15 @@ access_result<void> cbor_item::copy_array(BackInsertable& vec) const
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     std::is_integral<typename BackInsertable::value_type>::value && 
     std::is_signed<typename BackInsertable::value_type>::value, int>::type>
-access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
 
     for (auto child : children())
     {
@@ -2230,7 +2261,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& vec) const
         {
             return result_type{jsoncons::unexpect, access_errc::result_out_of_range};
         }
-        vec.push_back(static_cast<value_type>(val));
+        dest.push_back(static_cast<value_type>(val));
     }
 
     return result_type{};

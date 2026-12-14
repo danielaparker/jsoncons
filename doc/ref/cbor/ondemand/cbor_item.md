@@ -191,17 +191,21 @@ or a simple value's number (the bit pattern of a float).</td>
 #### Copying access
 <table border="0">
   <tr>
-    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> copy_string(StringLike& buffer) const</code></td>
+    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> copy_string(StringLike& dest) const</code></td>
     <td>Copies the contents of a definite-length or indefinite-length CBOR text string into the supplied string buffer.
     On success, the buffer contains valid UTF-8.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> copy_byte_string(ByteStringLike& buffer) const</code></td>
+    <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> copy_byte_string(ByteStringLike& dest) const</code></td>
     <td>Copies definite and indefinite-length byte strings into the provided byte string buffer.</td> 
   </tr>
   <tr>
     <td><a href=copy_typed_array.md>copy_typed_array</a></td>
-    <td>Copies a CBOR typed array into a caller-provided container.</td> 
+    <td>Copies a CBOR typed array into a caller-provided resizeable container.</td> 
+  </tr>
+  <tr>
+    <td><a href=copy_array.md>copy_array</a></td>
+    <td>Copies a CBOR array into a caller-provided back insertable container.</td> 
   </tr>
 </table>
 #### Child views
