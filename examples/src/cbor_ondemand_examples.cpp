@@ -782,12 +782,7 @@ int tag_40_row_major_storage()
 
     assert(value.layout == cbor::array_layout::row_major);
     std::vector<uint64_t> shape;
-    for (auto child : value.shape.children())
-    {
-        auto r = child.get_uint64();
-        assert(r);
-        shape.push_back(*r);
-    }
+    value.shape.copy_array(shape);
     std::vector<uint64_t> expected_shape = {
         2,  
         3   
@@ -840,12 +835,7 @@ int tag_1040_column_major_storage()
     assert(value.layout == cbor::array_layout::column_major);
     assert(cbor::typed_array_type::float64 == value.elements.element_type());
     std::vector<uint64_t> shape;
-    for (auto child : value.shape.children())
-    {
-        auto r = child.get_uint64();
-        assert(r);
-        shape.push_back(*r);
-    }
+    value.shape.copy_array(shape);
     std::vector<uint64_t> expected_shape = {
         2,  
         3   
@@ -911,14 +901,14 @@ int main()
     copy_typed_array_of_double_little_endian();
     std::cout << "\n";
     copy_typed_array_of_double_type_mismatch();
+    std::cout << "\n";
+    find_by_string_key_with_hint();
+    std::cout << "\n";
+    find_by_string_key();
 
     std::cout << "\n";
     tag_40_row_major_storage();
     std::cout << "\n";
     tag_1040_column_major_storage();
-    std::cout << "\n";
-    find_by_string_key_with_hint();
-    std::cout << "\n";
-    find_by_string_key();
 }
 

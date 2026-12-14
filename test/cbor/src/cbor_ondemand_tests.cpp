@@ -1508,12 +1508,8 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
 
         REQUIRE(cbor::array_layout::row_major == value.layout);
         std::vector<uint64_t> shape;
-        for (auto child : value.shape.children())
-        {
-            auto r = child.get_uint64();
-            REQUIRE(r);
-            shape.push_back(*r);
-        }
+        value.shape.copy_array(shape);
+
         std::vector<uint64_t> expected_shape = {
             2,  
             3   
@@ -1559,12 +1555,8 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         REQUIRE(cbor::array_layout::column_major == value.layout);
         REQUIRE(cbor::typed_array_type::float64 == value.elements.element_type());
         std::vector<uint64_t> shape;
-        for (auto child : value.shape.children())
-        {
-            auto r = child.get_uint64();
-            REQUIRE(r);
-            shape.push_back(*r);
-        }
+        value.shape.copy_array(shape);
+
         std::vector<uint64_t> expected_shape = {
             2,  
             3   

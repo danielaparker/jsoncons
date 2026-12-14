@@ -1295,7 +1295,34 @@ public:
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& vec) const;
 
-    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value, int>::type = 0>
+    // Floating point
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        std::is_floating_point<typename BackInsertable::value_type>::value && 
+        sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type = 0>
+    access_result<void> copy_array(BackInsertable& vec) const;
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        std::is_floating_point<typename BackInsertable::value_type>::value && 
+        sizeof(typename BackInsertable::value_type) < sizeof(double), int>::type = 0>
+    access_result<void> copy_array(BackInsertable& vec) const;
+
+    // Integral
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        std::is_integral<typename BackInsertable::value_type>::value && 
+        std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type = 0>
+    access_result<void> copy_array(BackInsertable& vec) const;
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        std::is_integral<typename BackInsertable::value_type>::value && 
+        std::is_unsigned<typename BackInsertable::value_type>::value &&
+        !std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type = 0>
+    access_result<void> copy_array(BackInsertable& vec) const;
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        std::is_integral<typename BackInsertable::value_type>::value && 
+        std::is_signed<typename BackInsertable::value_type>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& vec) const;
 
     access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
@@ -2082,11 +2109,129 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& vec) const
     return result_type{};
 }
 
-template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value, int>::type>
+// Floating point
+
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    std::is_floating_point<typename BackInsertable::value_type>::value && 
+    sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& vec) const
 {
     using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
+
+    for (auto child : children())
+    {
+        auto result = child.get_double();
+        if (!result)
+        {
+            return result_type{jsoncons::unexpect, result.error()};
+        }
+        vec.push_back(*result);
+    }
+
+    return result_type{};
+}
+
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    std::is_floating_point<typename BackInsertable::value_type>::value && 
+    sizeof(typename BackInsertable::value_type) < sizeof(double), int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+{
+    using value_type = typename BackInsertable::value_type;
+    using result_type = access_result<void>;
+
+    for (auto child : children())
+    {
+        auto result = child.get_double();
+        if (!result)
+        {
+            return result_type{jsoncons::unexpect, result.error()};
+        }
+        auto val = *result;
+        if (val < static_cast<double>((std::numeric_limits<value_type>::min)()) &&
+            val > static_cast<double>((std::numeric_limits<value_type>::max)()))
+        {
+            return result_type{jsoncons::unexpect, access_errc::result_out_of_range};
+        }
+        vec.push_back(static_cast<value_type>(val));
+    }
+
+    return result_type{};
+}
+
+// Integral
+
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    std::is_integral<typename BackInsertable::value_type>::value && 
+    std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+{
+    using value_type = typename BackInsertable::value_type;
+    using result_type = access_result<void>;
+
+    for (auto child : children())
+    {
+        auto result = child.get_uint64();
+        if (!result)
+        {
+            return result_type{jsoncons::unexpect, result.error()};
+        }
+        vec.push_back(*result);
+    }
+
+    return result_type{};
+}
+
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    std::is_integral<typename BackInsertable::value_type>::value && 
+    std::is_unsigned<typename BackInsertable::value_type>::value &&
+    !std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+{
+    using value_type = typename BackInsertable::value_type;
+    using result_type = access_result<void>;
+
+    for (auto child : children())
+    {
+        auto result = child.get_uint64();
+        if (!result)
+        {
+            return result_type{jsoncons::unexpect, result.error()};
+        }
+        auto val = *result;
+        if (val > static_cast<uint64_t>((std::numeric_limits<value_type>::max)()))
+        {
+            return result_type{jsoncons::unexpect, access_errc::result_out_of_range};
+        }
+        vec.push_back(static_cast<value_type>(val));
+    }
+
+    return result_type{};
+}
+
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    std::is_integral<typename BackInsertable::value_type>::value && 
+    std::is_signed<typename BackInsertable::value_type>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& vec) const
+{
+    using value_type = typename BackInsertable::value_type;
+    using result_type = access_result<void>;
+
+    for (auto child : children())
+    {
+        auto result = child.get_int64();
+        if (!result)
+        {
+            return result_type{jsoncons::unexpect, result.error()};
+        }
+        auto val = *result;
+        if (val < static_cast<int64_t>((std::numeric_limits<value_type>::min)()) ||
+            val > static_cast<int64_t>((std::numeric_limits<value_type>::max)()))
+        {
+            return result_type{jsoncons::unexpect, access_errc::result_out_of_range};
+        }
+        vec.push_back(static_cast<value_type>(val));
+    }
 
     return result_type{};
 }
