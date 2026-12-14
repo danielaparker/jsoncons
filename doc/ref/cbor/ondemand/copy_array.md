@@ -4,25 +4,34 @@
 template <typename BackInsertable>
 access_result<void> copy_array(BackInsertable& dest) const;
 ```
+Copies the elements of a CBOR array into the destination container, first clearing it 
+and then appending elements.
 
 #### Return value
 
-An access_result<void> indicating success or containing an unexpected value of type access_error.
+An access_result<void> indicating success or containing an unexpected value of type [access_error](access_error.md).
+
+If an unexpected value is returned, `dest` may have been modified.
 
 #### Type requirements
 
 <table border="0">
   <tr>
     <td style="vertical-align: top;"><code>BackInsertable</code></td>
-    <td>A container type that supports appending elements. 
-    It must have member type <code>value_type</code> and provide the following member function with the usual semantics::
+    <td>A container type that supports clearing and appending elements. 
+    It must have member type <code>value_type</code> and provide the following member functions with the usual semantics:
     <ul>
+      <li><code>clear()</code></li>
       <li><code>push_back(value_type)</code></li>
     </ul>
     The standard containers <code>std::vector</code>, <code>std::deque</code>, and <code>std::list</code> satisfy these requirements.
     </td>
   </tr>
 </table>
+
+#### Exceptions
+
+Any exceptions thrown by `clear()` or `push_back()`. If an exception is thrown, dest may have been modified.
 
 ### Examples
 

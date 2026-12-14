@@ -2129,6 +2129,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
         return result_type{jsoncons::unexpect, access_errc::type_mismatch};
     }
 
+    dest.clear();
     for (auto child : children())
     {
         auto result = child.get_double();

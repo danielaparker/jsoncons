@@ -65,7 +65,7 @@ int indefinite_length_byte_string()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert (item_result);
+    assert(item_result);
 
     // indefinite-length, get_byte_string doesn't work
     if (auto bstr_result = (*item_result).get_byte_string(); bstr_result)
