@@ -134,7 +134,9 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Returns the leading tag numbers, innermost first.</td> 
   </tr>
 </table>
+
 #### Borrowing access
+
 <table border="0">
   <tr>
     <td><code>access_result&lt;uint64_t&gt; get_uint64() const noexcept</code></td>
@@ -188,7 +190,9 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Returns a multi-dimensional array.</td> 
   </tr>
 </table>
+
 #### Copying access
+
 <table border="0">
   <tr>
     <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> copy_string(StringLike& dest) const</code></td>
@@ -208,7 +212,9 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Copies a CBOR array into a caller-provided back insertable container.</td> 
   </tr>
 </table>
+
 #### Child views
+
 <table border="0">
   <tr>
     <td><a href=children.md>children</a></td>
