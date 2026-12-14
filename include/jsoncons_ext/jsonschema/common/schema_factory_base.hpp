@@ -48,16 +48,14 @@ namespace jsonschema {
         std::unique_ptr<Json> root_schema_{}; // reg
         validator_factory_factory_type factory_factory_;
         evaluation_options options_;
-        schema_store_type* schema_store_ptr_; // reg
+        schema_registry<Json> registry_;
         std::vector<resolve_uri_type> resolve_funcs_; // reg
         std::unordered_map<std::string,bool> vocabulary_;  // reg
 
         schema_ptr_type root_; // reg      
         
         // Owns external schemas
-        std::vector<schema_ptr_type> subschemas_; // reg
         std::map<jsoncons::uri, Json> unknown_keywords_;  // reg 
-        std::vector<schema_location_type> unresolved_refs_; // reg 
 
     public:
 
@@ -68,7 +66,7 @@ namespace jsonschema {
             schema_store_type* schema_store_ptr,
             const std::vector<resolve_uri_type>& resolve_funcs)
             : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
-              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs)
+              registry_(schema_store_ptr), resolve_funcs_(resolve_funcs)
         {
             JSONCONS_ASSERT(schema_store_ptr != nullptr);
         }
@@ -80,81 +78,22 @@ namespace jsonschema {
             const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary)
             : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
-              schema_store_ptr_(schema_store_ptr), resolve_funcs_(resolve_funcs), vocabulary_(vocabulary)
+              registry_(schema_store_ptr), resolve_funcs_(resolve_funcs), vocabulary_(vocabulary)
         {
             JSONCONS_ASSERT(schema_store_ptr != nullptr);
         }
 
         virtual ~schema_factory_base() = default;
 
-        // Start registry
-        const Json& root_schema() const // check
+        const Json& root_schema() const 
         {
             return *root_schema_;
         }
 
-        const schema_store_type& store() const // check
-        {
-            return *schema_store_ptr_;
-        }
-
-        schema_store_type& store() // check
-        {
-            return *schema_store_ptr_;
-        }
-
-        void save_schema(schema_ptr_type&& schema) // check
-        {
-            subschemas_.emplace_back(std::move(schema));
-        }
-
-        const std::vector<schema_location_type>& unresolved() const // check
-        {
-            return unresolved_refs_;
-        }
-
-        std::vector<schema_location_type>& unresolved() // check
-        {
-            return unresolved_refs_ ;
-        }
-
-        std::unique_ptr<document_schema<Json>> get_document_schema_() // check
-        {                        
-            resolve_references();
-            return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(subschemas_));
-        }
-
-        void resolve_references() // check
-        {
-            for (auto& ref : unresolved())
-            {
-                auto it = store().find(ref.base_uri);
-                if (it == store().end())
-                {
-                    JSONCONS_THROW(schema_error("Undefined reference " + ref.base_uri.string()));
-                }
-                if ((*it).second == nullptr)
-                {
-                    JSONCONS_THROW(schema_error("Null referred schema " + ref.base_uri.string()));
-                }
-                ref.schema->set_referred_schema((*it).second);
-            }
-        }
-
         void insert_schema(const schema_uri& target, compiled_schema<Json>* s)
         {
-            this->store().emplace(target.uri(), s);
+            this->registry_.insert_schema(target, s);
         }
-
-        bool has_unresolved_ref(const schema_uri& new_uri) const
-        {
-            auto it = std::find_if(this->unresolved().begin(), this->unresolved().end(),
-                    [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
-
-            return it != this->unresolved().end();
-        }
-
-        // End registry
 
         void add_unknown_keyword(const jsoncons::uri& uri, const Json& value)
         {
@@ -194,7 +133,7 @@ namespace jsonschema {
 
         void add_unresolved_ref(schema_location_type&& ref)
         {
-            this->unresolved().push_back(std::move(ref));
+            this->registry_.unresolved().push_back(std::move(ref));
         }
         
         std::unique_ptr<document_schema<Json>> get_document_schema()
@@ -207,11 +146,11 @@ namespace jsonschema {
 
             // load all external schemas that have not already been loaded           
             // new unresolved refs may be added to the end as earlier ones are resolved
-            for (std::size_t i = 0; i < unresolved().size(); ++i)
+            for (std::size_t i = 0; i < registry_.unresolved().size(); ++i)
             {
-                auto loc = unresolved()[i].base_uri;
+                auto loc = registry_.unresolved()[i].base_uri;
                 //std::cout << "unresolved: " << loc.string() << "\n";
-                if (store().find(loc) == store().end()) // registry for this file is empty
+                if (registry_.store().find(loc) == registry_.store().end()) // registry for this file is empty
                 {
                     bool found = false;
                     for (auto it = resolve_funcs_.begin(); it != resolve_funcs_.end() && !found; ++it)
@@ -221,7 +160,7 @@ namespace jsonschema {
                         if (external_sch.is_object() || external_sch.is_bool())
                         {
                             anchor_uri_map_type anchor_dict2;
-                            this->save_schema(make_cross_draft_schema(compilation_context<Json>(schema_uri(loc.base())), 
+                            this->registry_.save_schema(make_cross_draft_schema(compilation_context<Json>(schema_uri(loc.base())), 
                                 external_sch, {}, anchor_dict2));
                             found = true;
                         }
@@ -229,7 +168,7 @@ namespace jsonschema {
                     if (found)
                     {
                         // Try resolving again
-                        if (store().find(loc) == store().end()) 
+                        if (registry_.store().find(loc) == registry_.store().end()) 
                         {
                             JSONCONS_THROW(jsonschema::schema_error("Unresolved reference '" + loc.string() + "'"));
                         }
@@ -241,7 +180,7 @@ namespace jsonschema {
                 }
             }
 
-            return get_document_schema_();
+            return registry_.get_document_schema(std::move(root_schema_), std::move(root_));
         }
 
         void insert_unknown_keyword(const schema_uri& uri, const std::string& key, const Json& value)
@@ -252,12 +191,12 @@ namespace jsonschema {
             if (new_uri.has_fragment() && !new_uri.has_plain_name()) 
             {
                 // is there a reference looking for this unknown-keyword, which is thus no longer a unknown keyword but a schema
-                //auto unresolved_ref = std::find_if(this->unresolved().begin(), this->unresolved().end(),
+                //auto unresolved_ref = std::find_if(this->registry_.unresolved().begin(), this->registry_.unresolved().end(),
                 //    [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
-                if (has_unresolved_ref(new_uri))
+                if (registry_.has_unresolved_ref(new_uri))
                 {
                     anchor_uri_map_type anchor_dict2;
-                    this->save_schema(make_cross_draft_schema(compilation_context<Json>(new_uri), value, {}, anchor_dict2));
+                    this->registry_.save_schema(make_cross_draft_schema(compilation_context<Json>(new_uri), value, {}, anchor_dict2));
                 }
                 else // no, nothing ref'd it, keep for later
                 {
@@ -280,8 +219,8 @@ namespace jsonschema {
         std::unique_ptr<ref_validator<Json>> get_or_create_reference(const Json& schema, const schema_uri& target)
         {
             // a schema already exists
-            auto it = this->store().find(target.uri());
-            if (it != this->store().end())
+            auto it = this->registry_.store().find(target.uri());
+            if (it != this->registry_.store().end())
             {
                 return jsoncons::make_unique<ref_validator_type>(schema, target.uri(), (*it).second);
             }
@@ -302,7 +241,7 @@ namespace jsonschema {
                     auto s = make_cross_draft_schema(compilation_context<Json>(target), subsch, {}, anchor_dict2);
                     this->unknown_keywords_.erase(it2);
                     auto orig = jsoncons::make_unique<ref_validator_type>(schema, target.uri(), s.get());
-                    this->save_schema(std::move(s));
+                    this->registry_.save_schema(std::move(s));
                     return orig;
                 }
             }
@@ -314,7 +253,7 @@ namespace jsonschema {
 
             uri uri2{target.uri().base(), uri_fragment_part, target.fragment()};
             //std::cout << "uri2 " << uri2.string() << "\n";
-            this->unresolved().push_back(schema_location_type{orig.get(), uri2});
+            this->registry_.unresolved().push_back(schema_location_type{orig.get(), uri2});
 
             return orig;
         }
@@ -342,7 +281,8 @@ namespace jsonschema {
                         }
                         else
                         {
-                            auto schema_factory_base = factory_factory_(jsoncons::make_unique<Json>(sch), options_, schema_store_ptr_, resolve_funcs_, vocabulary_);
+                            auto schema_factory_base = factory_factory_(jsoncons::make_unique<Json>(sch), options_, 
+                                registry_.schema_store_ptr_, resolve_funcs_, vocabulary_);
                             schema_factory_base->build_schema(context.get_base_uri().string());
                             schema_val = schema_factory_base->get_document_schema();
                         }

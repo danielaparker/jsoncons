@@ -32,32 +32,20 @@ class schema_registry
 public:
     using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
     using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
-    using schema_ref_type = schema_ref<Json>;
     using schema_location_type = schema_location<Json>;
-
-private:
-    std::unique_ptr<Json> root_schema_{}; // reg
+public:
     schema_store_type* schema_store_ptr_; // reg
-
-    schema_ptr_type root_; // reg      
-    
-    // Owns external schemas
+private:
+ // Owns external schemas
     std::vector<schema_ptr_type> subschemas_; // reg
     std::vector<schema_location_type> unresolved_refs_; // reg 
 
 public:
 
-    schema_registry(std::unique_ptr<Json>&& root_schema, 
-        schema_store_type* schema_store_ptr)
-        : root_schema_(std::move(root_schema)),
-          schema_store_ptr_(schema_store_ptr)
+    schema_registry(schema_store_type* schema_store_ptr)
+        : schema_store_ptr_(schema_store_ptr)
      {
         JSONCONS_ASSERT(schema_store_ptr != nullptr);
-    }
-
-   const  Json& root_schema() const
-    {
-        return *root_schema_;
     }
 
     const std::vector<schema_location_type>& unresolved() const
@@ -85,10 +73,10 @@ public:
         this->unresolved_refs_.push_back(std::move(ref));
     }
     
-    std::unique_ptr<document_schema<Json>> get_document_schema()
+    std::unique_ptr<document_schema<Json>> get_document_schema(std::unique_ptr<Json>&& root_schema, schema_ptr_type&& root)
     {                        
         resolve_references();
-        return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(subschemas_));
+        return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema), std::move(root), std::move(subschemas_));
     }
 
     void resolve_references()
