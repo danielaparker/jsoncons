@@ -2122,7 +2122,6 @@ template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_in
     sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
-    using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
 
     if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
@@ -2182,7 +2181,6 @@ template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_in
     std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
-    using value_type = typename BackInsertable::value_type;
     using result_type = access_result<void>;
 
     if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
