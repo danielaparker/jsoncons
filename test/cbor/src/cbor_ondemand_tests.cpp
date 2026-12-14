@@ -1573,3 +1573,161 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         CHECK(expected_elements == elements);
     }
 }
+
+
+TEST_CASE("cbor::ondemand copy_array tests")
+{
+    SECTION("Big-endian float32 (tag 81), dest float")
+    {
+        const std::vector<uint8_t> data = {
+    0x83,                          // Array of 3 elements
+    0xFA, 0x3F, 0x80, 0x00, 0x00, //  1.0f
+    0xFA, 0x40, 0x20, 0x00, 0x00, //  2.5f
+    0xFA, 0xC0, 0x70, 0x00, 0x00  // -3.75f
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::array == item.type());
+        std::vector<float> vec;
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        std::vector<float> expected = {
+            1.0f, 2.5f, -3.75f
+        };
+        CHECK(expected == vec);
+    }
+    SECTION("Big-endian float32, dest double")
+    {
+        const std::vector<uint8_t> data = {
+    0x83,                          // Array of 3 elements
+    0xFA, 0x3F, 0x80, 0x00, 0x00, //  1.0f
+    0xFA, 0x40, 0x20, 0x00, 0x00, //  2.5f
+    0xFA, 0xC0, 0x70, 0x00, 0x00  // -3.75f
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::array == item.type());
+        std::vector<double> vec;
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        std::vector<double> expected = {
+            1.0f, 2.5f, -3.75f
+        };
+        CHECK(expected == vec);
+    }
+    SECTION("Big-endian float64, dest double")
+    {
+        const std::vector<uint8_t> data = {
+            0x83, // Array of 3 elements
+
+            // 1.0
+            0xFB, 0x3F, 0xF0, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0x00,
+
+            // 2.5
+            0xFB, 0x40, 0x04, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0x00,
+
+            // -3.75
+            0xFB, 0xC0, 0x0E, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0x00
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::array == item.type());
+        std::vector<double> vec;
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        std::vector<double> expected = {
+            1.0, 2.5, -3.75
+        };
+        CHECK(expected == vec);
+    }
+    SECTION("Array of int32 (big endian), dest int32_t")
+    {
+        const std::vector<uint8_t> data = {
+            0x83,                          // Array of 3 elements
+            0x1A, 0x00, 0x00, 0x00, 0x64, //  100
+            0x1A, 0x00, 0x00, 0x00, 0xC8, //  200
+            0x3A, 0x00, 0x00, 0x01, 0x2B  // -300
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::array == item.type());
+        std::vector<int32_t> vec;
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        std::vector<int32_t> expected = {
+            100, 200, -300
+        };
+        CHECK(expected == vec);
+    }
+    SECTION("Array of int64 (big endian), dest int64_t")
+    {
+        const std::vector<uint8_t> data = {
+            0x83, // Array of 3 elements
+
+            // 100
+            0x1B, 0x00, 0x00, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0x64,
+
+            // 200
+            0x1B, 0x00, 0x00, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0xC8,
+
+            // -300
+            0x3B, 0x00, 0x00, 0x00, 0x00,
+                  0x00, 0x00, 0x01, 0x2B
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::array == item.type());
+        std::vector<int64_t> vec;
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        std::vector<int64_t> expected = {
+            100, 200, -300
+        };
+        CHECK(expected == vec);
+    }
+    SECTION("Array of uint64 (big endian), dest uint64_t")
+    {
+        const std::vector<uint8_t> data = {
+            0x83, // Array of 3 elements
+
+            // 100
+            0x1B, 0x00, 0x00, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0x64,
+
+            // 200
+            0x1B, 0x00, 0x00, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0xC8,
+
+            // 300
+            0x1B, 0x00, 0x00, 0x00, 0x00,
+                  0x00, 0x00, 0x01, 0x2C
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::array == item.type());
+        std::vector<uint64_t> vec;
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        std::vector<uint64_t> expected = {
+            100, 200, 300
+        };
+        CHECK(expected == vec);
+    }
+}
