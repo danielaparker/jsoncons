@@ -443,15 +443,29 @@ namespace ext_traits {
 
     template <typename Container>
     using 
-    container_value_type_t = typename std::iterator_traits<typename Container::iterator>::value_type;
+    container_value_type_t = typename Container::value_type;
+
+    template <typename Container>
+    using 
+    size_type_t = typename Container::size_type;
 
     template <typename Container>
     using 
     container_char_traits_t = typename Container::traits_type::char_type;
 
-    template <typename Container>
+    template <typename T>
     using
-    container_push_back_t = decltype(std::declval<Container>().push_back(std::declval<typename Container::value_type>()));
+    container_push_back_t = decltype(std::declval<T>().push_back(std::declval<typename T::value_type>()));
+
+    template <typename T>
+    using
+    container_emplace_back_t = decltype(std::declval<T>().emplace_back(std::declval<typename T::value_type>()));
+
+    template <typename T>
+    using has_push_back = is_detected<container_push_back_t, T>;
+
+    template <typename T>
+    using has_emplace_back = is_detected<container_emplace_back_t, T>;
 
     template <typename Optional>
     using
@@ -460,6 +474,10 @@ namespace ext_traits {
     template <typename T>
     using
     value_type_t = typename T::value_type;
+
+    template <typename T>
+    using
+    size_type = typename T::value_type;
 
     template <typename Optional>
     using
@@ -578,8 +596,7 @@ namespace ext_traits {
     // is_back_insertable
 
     template <typename Container>
-    using
-    is_back_insertable = is_detected<container_push_back_t, Container>;
+    using is_back_insertable = std::integral_constant<bool,has_push_back<Container>::value || has_emplace_back<Container>::value>;
 
     template <typename T>
     using
@@ -588,6 +605,10 @@ namespace ext_traits {
     template <typename T>
     using
     has_value_type = is_detected<value_type_t, T>;
+
+    template <typename T>
+    using
+    has_size_type = is_detected<size_type_t, T>;
 
     template <typename T>
     using
@@ -634,6 +655,32 @@ namespace ext_traits {
     template <typename Container>
     using
     has_size = is_detected<container_size_t, Container>;
+
+    template <typename Ret,typename Container>
+    using
+    has_size_exact = is_detected_exact<Ret, container_size_t, Container>;
+
+    // has_resize
+
+    template <typename Container>
+    using
+    container_resize_t = decltype(std::declval<Container>().resize(std::declval<typename Container::size_type>()));
+
+    template <typename T>
+    using
+    has_resize = is_detected<container_resize_t, T>;
+
+    // is_resizable_array
+
+    template <typename T>
+    struct is_resizable_array
+    {
+        static constexpr bool value = has_value_type<T>::value &&
+            has_size_type<T>::value &&
+            has_data_exact<typename T::value_type*,T>::value && 
+            has_size_exact<typename T::size_type,T>::value &&
+            has_resize<T>::value;
+    };
 
     // has_data_and_size
 

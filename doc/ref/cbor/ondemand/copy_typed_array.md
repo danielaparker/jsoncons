@@ -1,20 +1,38 @@
 ### jsoncons::cbor::ondemand::cbor_item::copy_typed_array
 
 ```cpp
-template <typename VectorLike>
-access_result<void> copy_typed_array(VectorLike& vec) const;
+template <typename ResizableArray>
+access_result<void> copy_typed_array(ResizableArray& dest) const;
 ```
 
 #### Return value
 
-On success, the typed array is copied into the caller provided container. 
+An access_result<void> indicating success or containing an unexpected value of type access_error.
 
-On failure, the return value holds a value of type [access_error](access_error.md). 
+#### Type requirements
+
+<table border="0">
+  <tr>
+    <td style="vertical-align: top;"><code>ResizableArray</code></td>
+    <td>A type that provides mutable, contiguous storage for a variable
+    number of elements. It must have member types <code>value_type</code>
+    and <code>size_type</code> and provide the following member functions
+    with the usual semantics:
+    <ul>
+      <li><code>data()</code>, returning <code>value_type*</code></li>
+      <li><code>size()</code>, returning <code>size_type</code></li>
+      <li><code>resize(size_type)</code></li>
+    </ul>
+    The standard container <code>std::vector</code> (except
+    <code>std::vector&lt;bool&gt;</code>) satisfies these requirements.
+    </td>
+  </tr>
+</table>
 
 ### Examples
 
 #### Copy a tag 0x52 typed array (big-endian IEEE 754 64-bit floating-point), encoded as an indefinite-length byte string with three chunks,
-into a caller provided container
+into a caller-provided container
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>

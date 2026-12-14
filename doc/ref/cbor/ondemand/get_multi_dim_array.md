@@ -15,12 +15,11 @@ struct cbor_multi_dim_array
 
 On success, the return value holds a value of type `cbor_item::cbor_multi_dim_array`. 
 
-On failure, the return value holds a value of type [access_error](access_error.md). 
+On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
 
 ### Examples
 
-#### Copy a tag 0x52 typed array (big-endian IEEE 754 64-bit floating-point), encoded as an indefinite-length byte string with three chunks,
-into a caller provided container
+#### Tag 40 row-major storage
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -56,12 +55,7 @@ int main()
 
     assert(value.layout == cbor::array_layout::row_major);
     std::vector<uint64_t> shape;
-    for (auto child : value.shape.children())
-    {
-        auto r = child.get_uint64();
-        assert(r);
-        shape.push_back(*r);
-    }
+    value.shape.copy_array(shape);
     std::vector<uint64_t> expected_shape = {
         2,  
         3   
@@ -89,7 +83,7 @@ Output:
 1, 2, 3, 4, 5, 6
 ```
 
-#### Same example except with tag 1040 (column major storage)
+#### Same example except tag 1040 (column major storage)
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -126,12 +120,7 @@ int main()
     assert(value.layout == cbor::array_layout::column_major);
     assert(cbor::typed_array_type::float64 == value.elements.element_type());
     std::vector<uint64_t> shape;
-    for (auto child : value.shape.children())
-    {
-        auto r = child.get_uint64();
-        assert(r);
-        shape.push_back(*r);
-    }
+    value.shape.copy_array(shape);
     std::vector<uint64_t> expected_shape = {
         2,  
         3   

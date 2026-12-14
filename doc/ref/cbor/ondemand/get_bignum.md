@@ -19,7 +19,7 @@ in big-endian order.
 
 If `is_negative` is true, the value of the signed integer is `-1 - argment`.
  
-On failure, the return value holds a value of type [access_error](access_error.md). 
+On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
 
 ### Examples
 
