@@ -88,34 +88,78 @@ namespace jsonschema {
         virtual ~schema_factory_base() = default;
 
         // Start registry
-        const schema_store_type& store() const
+        const Json& root_schema() const // check
+        {
+            return *root_schema_;
+        }
+
+        const schema_store_type& store() const // check
         {
             return *schema_store_ptr_;
         }
 
-        schema_store_type& store()
+        schema_store_type& store() // check
         {
             return *schema_store_ptr_;
         }
 
-        const std::unordered_map<std::string, bool>& vocabulary() const { return vocabulary_; }
-
-        void save_schema(schema_ptr_type&& schema)
+        void save_schema(schema_ptr_type&& schema) // check
         {
             subschemas_.emplace_back(std::move(schema));
         }
 
-        const std::vector<schema_location_type>& unresolved() const
+        const std::vector<schema_location_type>& unresolved() const // check
         {
             return unresolved_refs_;
         }
 
-        std::vector<schema_location_type>& unresolved() 
+        std::vector<schema_location_type>& unresolved() // check
         {
             return unresolved_refs_ ;
         }
 
+        std::unique_ptr<document_schema<Json>> get_document_schema_() // check
+        {                        
+            resolve_references();
+            return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(subschemas_));
+        }
+
+        void resolve_references() // check
+        {
+            for (auto& ref : unresolved())
+            {
+                auto it = store().find(ref.base_uri);
+                if (it == store().end())
+                {
+                    JSONCONS_THROW(schema_error("Undefined reference " + ref.base_uri.string()));
+                }
+                if ((*it).second == nullptr)
+                {
+                    JSONCONS_THROW(schema_error("Null referred schema " + ref.base_uri.string()));
+                }
+                ref.schema->set_referred_schema((*it).second);
+            }
+        }
+
+        void insert_schema(const schema_uri& target, compiled_schema<Json>* s)
+        {
+            this->store().emplace(target.uri(), s);
+        }
+
+        bool has_unresolved_ref(const schema_uri& new_uri) const
+        {
+            auto it = std::find_if(this->unresolved().begin(), this->unresolved().end(),
+                    [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
+
+            return it != this->unresolved().end();
+        }
+
         // End registry
+
+        void add_unknown_keyword(const jsoncons::uri& uri, const Json& value)
+        {
+            this->unknown_keywords_.emplace(uri, value);
+        }
 
         const std::string& schema() const
         {
@@ -125,13 +169,13 @@ namespace jsonschema {
         void build_schema() 
         {
             anchor_uri_map_type anchor_dict;
-            root_ = make_schema(compilation_context<Json>(schema_uri(options_.default_base_uri())), *root_schema_, {}, anchor_dict);
+            root_ = make_schema(compilation_context<Json>(schema_uri(options_.default_base_uri())), root_schema(), {}, anchor_dict);
         }
 
         void build_schema(const std::string& retrieval_uri) 
         {
             anchor_uri_map_type anchor_dict;
-            root_ = make_schema(compilation_context<Json>(schema_uri(retrieval_uri)), *root_schema_, {}, anchor_dict);
+            root_ = make_schema(compilation_context<Json>(schema_uri(retrieval_uri)), root_schema(), {}, anchor_dict);
         }
 
         const evaluation_options& options() const
@@ -197,44 +241,7 @@ namespace jsonschema {
                 }
             }
 
-            resolve_references();
-
-            return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_), std::move(root_), std::move(subschemas_));
-        }
-
-        void resolve_references()
-        {
-            for (auto& ref : unresolved())
-            {
-                auto it = store().find(ref.base_uri);
-                if (it == store().end())
-                {
-                    JSONCONS_THROW(schema_error("Undefined reference " + ref.base_uri.string()));
-                }
-                if ((*it).second == nullptr)
-                {
-                    JSONCONS_THROW(schema_error("Null referred schema " + ref.base_uri.string()));
-                }
-                ref.schema->set_referred_schema((*it).second);
-            }
-        }
-
-        void insert_schema(const schema_uri& target, compiled_schema<Json>* s)
-        {
-            this->store().emplace(target.uri(), s);
-        }
-
-        bool has_unresolved_ref(const schema_uri& new_uri) const
-        {
-            auto it = std::find_if(this->unresolved().begin(), this->unresolved().end(),
-                    [new_uri](const schema_location<Json>& pr) {return pr.base_uri == new_uri.uri();});
-
-            return it != this->unresolved().end();
-        }
-
-        void add_unknown_keyword(const jsoncons::uri& uri, const Json& value)
-        {
-            this->unknown_keywords_.emplace(uri, value);
+            return get_document_schema_();
         }
 
         void insert_unknown_keyword(const schema_uri& uri, const std::string& key, const Json& value)
