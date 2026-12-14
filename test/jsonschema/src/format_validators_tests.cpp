@@ -37,6 +37,17 @@ TEST_CASE("IP4 format checker tests")
     {
         CHECK(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(xd074)"));
     }
+    SECTION("octet out of range")
+    {
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(256.1.1.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(300.1.1.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(999.1.1.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(1.256.1.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(1.1.256.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(1.1.1.256)"));
+        CHECK(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(255.255.255.255)"));
+        CHECK(jsoncons::jsonschema::validate_ipv4_rfc2673(R"(127.0.0.1)"));
+    }
 }
 
 TEST_CASE("IP6 format checker tests")
@@ -65,6 +76,17 @@ TEST_CASE("IP6 format checker tests")
     {
         CHECK(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::13.1.68.3)"));
         CHECK(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::FFFF:129.144.52.38)"));
+    }
+    SECTION("d.d.d.d octet out of range")
+    {
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::256.1.1.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::999.1.1.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(0:0:0:0:0:0:999.1.68.3)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::ffff.1.1.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::1234.1.1.1)"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::1.18446744073709551617.1.1)"));
+        CHECK(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::255.255.255.255)"));
+        CHECK(jsoncons::jsonschema::validate_ipv6_rfc2373(R"(::FFFF:255.255.255.255)"));
     }
 }
 
