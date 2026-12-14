@@ -195,13 +195,12 @@ or a simple value's number (the bit pattern of a float).</td>
 
 <table border="0">
   <tr>
-    <td><code>template &lt;typename StringLike&gt;<br/> access_result&lt;void> copy_string(StringLike& dest) const</code></td>
-    <td>Copies the contents of a definite-length or indefinite-length CBOR text string into the supplied string buffer.
-    On success, the buffer contains valid UTF-8.</td> 
+    <td><a href=copy_string.md>copy_string</a></td>
+    <td>Copies a CBOR text string into a caller-provided resizeable container.</td> 
   </tr>
   <tr>
-    <td><code>template &lt;typename ByteStringLike&gt;<br/>access_result&lt;void> copy_byte_string(ByteStringLike& dest) const</code></td>
-    <td>Copies definite and indefinite-length byte strings into the provided byte string buffer.</td> 
+    <td><a href=copy_byte_string.md>copy_byte_string</a></td>
+    <td>Copies a CBOR byte string into a caller-provided resizeable container.</td> 
   </tr>
   <tr>
     <td><a href=copy_typed_array.md>copy_typed_array</a></td>

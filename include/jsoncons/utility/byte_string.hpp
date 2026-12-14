@@ -479,7 +479,7 @@ namespace detail {
                 }
                 else 
                 {
-                    ss << ',';
+                    ss << ' ';
                 }
                 ss << std::setw(2) << static_cast<int>(b);
             }

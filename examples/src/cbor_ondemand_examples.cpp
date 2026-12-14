@@ -65,32 +65,28 @@ int indefinite_length_byte_string()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    if (!item_result)
+    assert (item_result);
+
+    // indefinite-length, get_byte_string doesn't work
+    if (auto bstr_result = (*item_result).get_byte_string(); bstr_result)
     {
-        return 1;
-    }
-    if (auto bstr = (*item_result).get_byte_string(); bstr)
-    {
-        std::cout << "(1) ";
-        jsoncons::print_bytes(*bstr, std::cout);
-        std::cout << "\n";
+        std::cout << "(1) " << jsoncons::byte_string_view(*bstr_result) << "\n";
     }
     else
     {
-        std::cout << "(1) " << bstr.error().message() << "\n";
+        std::cout << "(1) " << bstr_result.error().message() << "\n";
     }
     std::cout << "\n";
 
+    // but copy_byte_string does
     std::vector<uint8_t> buf;
-    if (auto bstr = (*item_result).copy_byte_string(buf); bstr)
+    if (auto bstr_result = (*item_result).copy_byte_string(buf); bstr_result)
     {
-        std::cout << "(2) ";
-        jsoncons::print_bytes(buf, std::cout);
-        std::cout << "\n";
+        std::cout << "(2) " << jsoncons::byte_string_view(buf) << "\n";
     }
     else
     {
-        std::cout << "(2) " << bstr.error().message() << "\n";
+        std::cout << "(2) " << bstr_result.error().message() << "\n";
     }
     return 0;
 }
@@ -141,6 +137,41 @@ int indefinite_length_string_invalid_utf8()
     else
     {
         std::cout << str.error().message() << "\n";
+    }
+    return 0;
+}
+
+int copy_indefinite_length_string()
+{
+    std::vector<uint8_t> data = {
+        0x7F,                               // Start indefinite-length text string
+
+        0x65,                               // Chunk 1: length 5
+        0x48, 0x65, 0x6C, 0x6C, 0x6F,       // "Hello"
+
+        0x61,                               // Chunk 2: length 1
+        0x20,                               // " "
+
+        0x65,                               // Chunk 3: length 5
+        0x57, 0x6F, 0x72, 0x6C, 0x64,       // "World"
+
+        0xFF                                // Break marker
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    assert(item_result);
+    auto item = *item_result;
+
+    assert(item.major_type() == cbor::cbor_major_type::text_string);
+    assert(item.indefinite());
+    std::string buf;
+    if (auto str_result = item.copy_string(buf); str_result)
+    {
+        std::cout << buf << "\n";
+    }
+    else
+    {
+        std::cout << str_result.error().message() << "\n";
     }
     return 0;
 }
@@ -943,11 +974,7 @@ int main()
 
     cbor_ondemand_example();
     std::cout << "\n";
-    indefinite_length_byte_string();
-    std::cout << "\n";
     definite_length_string_invalid_utf8();
-    std::cout << "\n";
-    indefinite_length_string_invalid_utf8();
     std::cout << "\n";
     access_mapped_value_with_unsigned_integer_key();
     std::cout << "\n";
@@ -993,5 +1020,12 @@ int main()
     copy_array_of_mixed_floating_point();
     std::cout << "\n";
     copy_array_of_mixed_integers();
+
+    std::cout << "\n";
+    copy_indefinite_length_string();
+    std::cout << "\n";
+    indefinite_length_string_invalid_utf8();
+    std::cout << "\n";
+    indefinite_length_byte_string();
 }
 
