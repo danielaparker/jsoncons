@@ -165,6 +165,34 @@ TEST_CASE("encode_csv quotes column names that contain a delimiter or quote")
     CHECK(j == csv::decode_csv<json>(output, options));
 }
 
+TEST_CASE("encode_csv quotes fields that contain the subfield delimiter")
+{
+    auto options = csv::csv_options{}
+        .assume_header(true)
+        .mapping_kind(csv::csv_mapping_kind::n_objects)
+        .subfield_delimiter(';');
+
+    SECTION("value")
+    {
+        auto j = json::parse(R"([{"a":["x;y","z"],"b":"w"}])");
+
+        std::string output;
+        csv::encode_csv(j, output, options);
+        CHECK("a,b\n\"x;y\";z,w\n" == output);
+        CHECK(j == csv::decode_csv<json>(output, options));
+    }
+
+    SECTION("column name")
+    {
+        auto j = json::parse(R"([{"a;b":"x","c":"y"}])");
+
+        std::string output;
+        csv::encode_csv(j, output, options);
+        CHECK("\"a;b\",c\nx,y\n" == output);
+        CHECK(j == csv::decode_csv<json>(output, options));
+    }
+}
+
 TEST_CASE("decode_csv non-numeric string into double reports error")
 {
     // Regression test for as_double silently returning 0.0
