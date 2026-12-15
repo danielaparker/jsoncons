@@ -37,7 +37,7 @@ namespace draft202012 {
     class schema_factory : public schema_factory_base<Json> 
     {
     public:
-        using schema_registry_type = typename schema_registry<Json>;
+        using schema_registry_type = schema_registry<Json>;
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
 
         using schema_readers_type = schema_readers<Json>;

@@ -30,7 +30,7 @@ namespace jsonschema {
     class keyword_validator_factory
     {
     public:
-        using schema_registry_type = typename schema_registry<Json>;
+        using schema_registry_type = schema_registry<Json>;
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
         using validator_factory_factory_type = std::function<std::unique_ptr<keyword_validator_factory<Json>>(const Json&,
