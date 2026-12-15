@@ -22,19 +22,19 @@ support both contiguous and non-contiguous representations.  These
 functions may propagate exceptions thrown by the destination container's 
 resize() member function.  
 
-The following table summarizes the available functions for accessing or copying strings and arrays.
+The following table summarizes the available functions for accessing or copying strings,
+byte strings, arrays and maps.
 
-CBOR representation	          | Zero-copy payload access | Copying access
-------------------------------|--------------------------|---------------
-Definite-length text string	  | get_string               | [copy_string](copy_string.md)
-Indefinite-length text string |	&mdash;     	         | [copy_string](copy_string.md)
-Definite-length byte string	  | get_byte_string          | [copy_byte_string](copy_byte_string.md)
-Indefinite-length byte string | &mdash;     	         | [copy_byte_string](copy_byte_string.md)
-Definite length typed array   | &mdash;                  | [copy_typed_array](copy_typed_array)
-Indefinite length typed array | &mdash;                  | [copy_typed_array](copy_typed_array)
-Array                         | &mdash;                  | [copy_array](copy_array.md)
-
-Arrays can also be traversed without copying using [children](children.md).
+CBOR representation	          | Zero-copy payload access              | Copying access
+------------------------------|---------------------------------------|---------------
+Definite-length text string	  | [get_string](get_string.md)           | [copy_string](copy_string.md)
+Indefinite-length text string |	&mdash;     	                      | [copy_string](copy_string.md)
+Definite-length byte string	  | [get_byte_string](get_byte_string.md) | [copy_byte_string](copy_byte_string.md)
+Indefinite-length byte string | &mdash;     	                      | [copy_byte_string](copy_byte_string.md)
+Definite length typed array   | [get_byte_string](get_byte_string.md) | [copy_typed_array](copy_typed_array)
+Indefinite length typed array | &mdash;                               | [copy_typed_array](copy_typed_array)
+Array                         | [children](children.md)               | [copy_array](copy_array.md)
+Map                           | [children](children.md) or [as_map](as_map.md) | [copy_array](copy_array.md)
 
 #### Helper types
 
@@ -173,19 +173,12 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Returns an <a href="access_result.md">access_result&lt;double&gt;</a>.</td> 
   </tr>
   <tr>
-    <td><code>access_result&lt;jsoncons::string_view> get_string() const noexcept</code></td>
-    <td>Returns a borrowed view of a definite-length CBOR text string. Validates UTF-8 if not already validated. 
-    On success, the returned view is guaranteed to contain valid UTF-8.</td> 
+    <td><code>get_string<br>get_u8string</code></td>
+    <td>Returns a borrowed view of a definite-length CBOR text string.</td> 
   </tr>
   <tr>
-    <td><code>access_result&lt;jsoncons::u8string_view> get_u8string() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;jsoncons::u8string_view&gt;</a> 
-    guaranteed to contain valid UTF-8. This function participates in overload resolution 
-    only if <code>__cpp_char8_t</code> is defined.</td> 
-  </tr>
-  <tr>
-    <td><code>access_result&lt;jsoncons::span&lt;const uint8_t&gt;> get_byte_string() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;jsoncons::span&lt;const uint8_t&gt;&gt;</a>.</td> 
+    <td><code>get_byte_string</code></td>
+    <td>Returns a borrowed view of a definite-length CBOR byte string.</td> 
   </tr>
   <tr>
     <td><a href=get_bignum.md>get_bignum</a></td>
@@ -297,44 +290,6 @@ Output:
 (1) Indefinite length
 
 (2) 01 02 03 04 05
-```
-
-#### Try to access definite length string containing invalid UTF-8
-
-```cpp
-#include <jsoncons_ext/cbor/cbor_ondemand.hpp>
-#include <iostream>
-#include <vector>
-#include <string>
-
-int main()
-{
-    std::vector<uint8_t> data = {
-        0x63,             // CBOR text string, length 3
-        0x61, 0xFF, 0x62  // 'a', invalid UTF-8 byte, 'b'
-    };
-
-    auto item = cbor::ondemand::read_item(data);
-    if (!item)
-    {
-        return 1;
-    }
-    std::string buf;
-    if (auto str = (*item).get_string(buf); str)
-    {
-        std::cout << buf << "\n";
-    }
-    else
-    {
-        std::cout << str.error().message() << "\n";
-    }
-    return 0;
-}
-```
-Output:
-
-```
-Invalid UTF-8
 ```
 
 #### Try to access indefinite length string containing invalid UTF-8

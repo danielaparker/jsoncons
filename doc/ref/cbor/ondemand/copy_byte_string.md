@@ -68,7 +68,7 @@ int main()
     auto item = *item_result;
 
     // An indefinite-length byte string cannot be accessed
-    // through a zero-copy view.
+    // as a single contiguous borrowed view.   
     if (auto bstr_result = (item).get_byte_string(); bstr_result)
     {
         std::cout << "(1) " << jsoncons::byte_string_view(*bstr_result) << "\n";

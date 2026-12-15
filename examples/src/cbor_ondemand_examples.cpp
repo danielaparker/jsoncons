@@ -67,8 +67,11 @@ int indefinite_length_byte_string()
     auto item_result = cbor::ondemand::read_item(data);
     assert(item_result);
 
-    // indefinite-length, get_byte_string doesn't work
-    if (auto bstr_result = (*item_result).get_byte_string(); bstr_result)
+    auto item = *item_result;
+
+    // An indefinite-length byte string cannot be accessed 
+    // through a zero-copy view.
+    if (auto bstr_result = item.get_byte_string(); bstr_result)
     {
         std::cout << "(1) " << jsoncons::byte_string_view(*bstr_result) << "\n";
     }
@@ -78,15 +81,73 @@ int indefinite_length_byte_string()
     }
     std::cout << "\n";
 
-    // but copy_byte_string does
+    // copy_byte_string concatenates the chunks.
     std::vector<uint8_t> buf;
-    if (auto bstr_result = (*item_result).copy_byte_string(buf); bstr_result)
+    if (auto bstr_result = item.copy_byte_string(buf); bstr_result)
     {
         std::cout << "(2) " << jsoncons::byte_string_view(buf) << "\n";
     }
     else
     {
         std::cout << "(2) " << bstr_result.error().message() << "\n";
+    }
+    return 0;
+}
+
+int get_definite_length_string()
+{
+    std::vector<uint8_t> data = {
+        0x78, 0x3C,                         // Text string, 60 bytes
+        0x57, 0x69, 0x74, 0x68, 0x6F, 0x75,
+        0x74, 0x20,                         
+        0x6D, 0x75, 0x73, 0x69, 0x63, 0x2C,
+        0x20,                               
+        0x6C, 0x69, 0x66, 0x65, 0x20,       
+        0x77, 0x6F, 0x75, 0x6C, 0x64, 0x20, 
+        0x62, 0x65, 0x20,                   
+        0x61, 0x20,                         
+        0x6D, 0x69, 0x73, 0x74, 0x61, 0x6B,
+        0x65,                               
+        0x20, 0x2D, 0x20,                   
+        0x46, 0x72, 0x69, 0x65, 0x64, 0x72,
+        0x69, 0x63, 0x68, 0x20,             
+        0x4E, 0x69, 0x65, 0x74, 0x7A, 0x73,
+        0x63, 0x68, 0x65                    
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    assert(item_result);
+
+    auto item = *item_result;
+    if (auto str_result = item.get_string(); str_result)
+    {
+        std::cout << *str_result << "\n";
+    }
+    else
+    {
+        std::cout << str_result.error().message() << "\n";
+    }
+    return 0;
+}
+
+int get_definite_length_byte_string()
+{
+    std::vector<uint8_t> data = {
+        0x45,                         // Byte string, length 5
+        0x01, 0x02, 0x03, 0x04, 0x05  // Byte string contents
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    assert(item_result);
+
+    auto item = *item_result;
+    if (auto bstr_result = item.get_byte_string(); bstr_result)
+    {
+        std::cout << jsoncons::byte_string_view(*bstr_result) << "\n";
+    }
+    else
+    {
+        std::cout << bstr_result.error().message() << "\n";
     }
     return 0;
 }
@@ -99,18 +160,16 @@ int definite_length_string_invalid_utf8()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    if (!item_result)
+    assert(item_result);
+
+    auto item = *item_result;
+    if (auto str_result = item.get_string(); str_result)
     {
-        return 1;
-    }
-    std::string buf;
-    if (auto str = (*item_result).copy_string(buf); str)
-    {
-        std::cout << buf << "\n";
+        std::cout << *str_result << "\n";
     }
     else
     {
-        std::cout << str.error().message() << "\n";
+        std::cout << str_result.error().message() << "\n";
     }
     return 0;
 }
@@ -969,8 +1028,6 @@ int main()
 
     cbor_ondemand_example();
     std::cout << "\n";
-    definite_length_string_invalid_utf8();
-    std::cout << "\n";
     access_mapped_value_with_unsigned_integer_key();
     std::cout << "\n";
     access_bignum();
@@ -1021,8 +1078,14 @@ int main()
     std::cout << "\n";
     indefinite_length_string_invalid_utf8();
     std::cout << "\n";
-    indefinite_length_byte_string();
-    std::cout << "\n";
     copy_array_of_mixed_floating_point();
+    std::cout << "\n";
+    definite_length_string_invalid_utf8();
+    std::cout << "\n";
+    get_definite_length_string();
+    std::cout << "\n";
+    get_definite_length_byte_string();
+    std::cout << "\n";
+    indefinite_length_byte_string();
 }
 
