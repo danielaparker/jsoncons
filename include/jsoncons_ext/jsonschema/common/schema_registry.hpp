@@ -33,20 +33,14 @@ public:
     using schema_store_type = std::map<jsoncons::uri, compiled_schema<Json>*>;
     using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
     using schema_location_type = schema_location<Json>;
-public:
-    schema_store_type* schema_store_ptr_; // reg
 private:
- // Owns external schemas
-    std::vector<schema_ptr_type> subschemas_; // reg
-    std::vector<schema_location_type> unresolved_refs_; // reg 
+    schema_store_type schema_store_; 
+    std::vector<schema_ptr_type> subschemas_;
+    std::vector<schema_location_type> unresolved_refs_;
 
 public:
 
-    schema_registry(schema_store_type* schema_store_ptr)
-        : schema_store_ptr_(schema_store_ptr)
-     {
-        JSONCONS_ASSERT(schema_store_ptr != nullptr);
-    }
+    schema_registry() = default;
 
     const std::vector<schema_location_type>& unresolved() const
     {
@@ -60,7 +54,7 @@ public:
 
     const schema_store_type& store() const
     {
-        return *schema_store_ptr_;
+        return schema_store_;
     }
 
     void save_schema(schema_ptr_type&& schema)
@@ -83,8 +77,8 @@ public:
     {
         for (auto& ref : unresolved_refs_)
         {
-            auto it = schema_store_ptr_->find(ref.base_uri);
-            if (it == schema_store_ptr_->end())
+            auto it = schema_store_.find(ref.base_uri);
+            if (it == schema_store_.end())
             {
                 JSONCONS_THROW(schema_error("Undefined reference " + ref.base_uri.string()));
             }
@@ -98,7 +92,7 @@ public:
 
     void insert_schema(const schema_uri& target, compiled_schema<Json>* s)
     {
-        this->schema_store_ptr_->emplace(target.uri(), s);
+        this->schema_store_.emplace(target.uri(), s);
     }
 
     bool has_unresolved_ref(const schema_uri& new_uri) const

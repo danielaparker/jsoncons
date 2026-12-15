@@ -37,10 +37,10 @@ namespace draft202012 {
     class schema_factory : public schema_factory_base<Json> 
     {
     public:
+        using schema_registry_type = typename schema_registry<Json>;
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
 
         using schema_readers_type = schema_readers<Json>;
-        using schema_store_type = typename schema_factory_base<Json>::schema_store_type;
         using validator_factory_factory_type = typename schema_factory_base<Json>::validator_factory_factory_type;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
@@ -48,7 +48,7 @@ namespace draft202012 {
         using anchor_uri_map_type = std::unordered_map<std::string,schema_uri>;
 
         using keyword_factory_type = std::function<keyword_validator_ptr_type(const compilation_context<Json>& context, 
-            const Json& sch, const Json& parent, anchor_uri_map_type&)>;
+            const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&)>;
 
         std::unordered_map<std::string,keyword_factory_type> validation_factory_map_;
         
@@ -98,11 +98,10 @@ namespace draft202012 {
         schema_factory(std::unique_ptr<Json>&& root_schema,
             const validator_factory_factory_type& factory_factory, 
             const evaluation_options& options, 
-            schema_store_type* schema_store_ptr,
             const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary) 
             : schema_factory_base<Json>(schema_version::draft202012(), std::move(root_schema),
-                factory_factory, options, schema_store_ptr, resolve_funcs, vocabulary),
+                factory_factory, options, resolve_funcs, vocabulary),
               factory_(this)
         {
             if (!vocabulary.empty())
@@ -140,69 +139,70 @@ namespace draft202012 {
         {
             // validation
             validation_factory_map_.emplace("type", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_type_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_type_validator(context, sch, parent);});
 /*            
             validation_factory_map_.emplace("contentEncoding", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_content_encoding_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_content_encoding_validator(context, sch, parent);});
             validation_factory_map_.emplace("contentMediaType", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_content_media_type_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_content_media_type_validator(context, sch, parent);});
 */                
 #if defined(JSONCONS_HAS_STD_REGEX)
             validation_factory_map_.emplace("pattern", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_pattern_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_pattern_validator(context, sch, parent);});
 #endif
             validation_factory_map_.emplace("maxItems", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_max_items_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_max_items_validator(context, sch, parent);});
             validation_factory_map_.emplace("minItems", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_min_items_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_min_items_validator(context, sch, parent);});
             validation_factory_map_.emplace("maxProperties", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_max_properties_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_max_properties_validator(context, sch, parent);});
             validation_factory_map_.emplace("minProperties", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_min_properties_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_min_properties_validator(context, sch, parent);});
             validation_factory_map_.emplace("contains", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict)
-                        {return factory_.make_contains_validator(context, sch, parent, anchor_dict);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict, schema_registry_type& registry)
+                        {return factory_.make_contains_validator(context, sch, parent, anchor_dict, registry);});
             validation_factory_map_.emplace("uniqueItems", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_unique_items_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_unique_items_validator(context, sch, parent);});
             validation_factory_map_.emplace("maxLength", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_max_length_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_max_length_validator(context, sch, parent);});
             validation_factory_map_.emplace("minLength", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_min_length_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_min_length_validator(context, sch, parent);});
             validation_factory_map_.emplace("not", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_not_validator(context, sch, parent, anchor_dict);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict, schema_registry_type& registry){return factory_.make_not_validator(context, sch, parent, anchor_dict, registry);});
             validation_factory_map_.emplace("maximum", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_maximum_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_maximum_validator(context, sch, parent);});
             validation_factory_map_.emplace("exclusiveMaximum", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_exclusive_maximum_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_exclusive_maximum_validator(context, sch, parent);});
             validation_factory_map_.emplace("minimum", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_minimum_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_minimum_validator(context, sch, parent);});
             validation_factory_map_.emplace("exclusiveMinimum", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_exclusive_minimum_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_exclusive_minimum_validator(context, sch, parent);});
             validation_factory_map_.emplace("multipleOf", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_multiple_of_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_multiple_of_validator(context, sch, parent);});
             validation_factory_map_.emplace("const", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_const_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_const_validator(context, sch, parent);});
             validation_factory_map_.emplace("enum", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_enum_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_enum_validator(context, sch, parent);});
             validation_factory_map_.emplace("allOf", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_all_of_validator(context, sch, parent, anchor_dict);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict, schema_registry_type& registry){return factory_.make_all_of_validator(context, sch, parent, anchor_dict, registry);});
             validation_factory_map_.emplace("anyOf", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_any_of_validator(context, sch, parent, anchor_dict);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict, schema_registry_type& registry){return factory_.make_any_of_validator(context, sch, parent, anchor_dict, registry);});
             validation_factory_map_.emplace("oneOf", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_one_of_validator(context, sch, parent, anchor_dict);});          
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict, schema_registry_type& registry){return factory_.make_one_of_validator(context, sch, parent, anchor_dict, registry);});          
             if (this->options().compatibility_mode())
             {
                 validation_factory_map_.emplace("dependencies", 
-                    [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict){return factory_.make_dependencies_validator(context, sch, parent, anchor_dict);});
+                    [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type& anchor_dict, schema_registry_type& registry){return factory_.make_dependencies_validator(context, sch, parent, anchor_dict, registry);});
             }
             validation_factory_map_.emplace("required", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_required_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_required_validator(context, sch, parent);});
             validation_factory_map_.emplace("dependentRequired", 
-                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&){return factory_.make_dependent_required_validator(context, sch, parent);});
+                [&](const compilation_context<Json>& context, const Json& sch, const Json& parent, anchor_uri_map_type&, schema_registry_type&){return factory_.make_dependent_required_validator(context, sch, parent);});
         }
 
         schema_ptr_type make_schema(const compilation_context<Json>& context, 
-            const Json& sch, jsoncons::span<const jsoncons::string_view> keys, anchor_uri_map_type& anchor_dict) final
+            const Json& sch, jsoncons::span<const jsoncons::string_view> keys, anchor_uri_map_type& anchor_dict,
+            schema_registry_type& registry) final
         {
             auto new_context = make_compilation_context(context, sch, keys);
             //std::cout << "this->make_cross_draft_schema " << context.get_base_uri().string() << ", " << new_context.get_base_uri().string() << "\n\n";
@@ -217,17 +217,17 @@ namespace draft202012 {
                     compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
-                        this->insert_schema(uri, p);
+                        this->insert_schema(uri, p, registry);
                     }          
                     break;
                 }
                 case json_type::object:
                 {
-                    schema_ptr = make_object_schema(new_context, sch, anchor_dict);
+                    schema_ptr = make_object_schema(new_context, sch, anchor_dict, registry);
                     compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
-                        this->insert_schema(uri, p);
+                        this->insert_schema(uri, p, registry);
                     }          
                     break;
                 }
@@ -240,7 +240,8 @@ namespace draft202012 {
         }
 
         schema_ptr_type make_object_schema(const compilation_context<Json>& context, 
-            const Json& sch, anchor_uri_map_type& anchor_dict)
+            const Json& sch, anchor_uri_map_type& anchor_dict,
+            schema_registry_type& registry)
         {
             jsoncons::optional<jsoncons::uri> id = context.id();
             jsoncons::optional<Json> default_value;
@@ -268,7 +269,7 @@ namespace draft202012 {
                     for (const auto& def : (*it).value().object_range())
                     {
                         jsoncons::string_view sub_keys[] = { "definitions", def.key() };
-                        defs.emplace(def.key(), this->make_cross_draft_schema(context, def.value(), sub_keys, local_anchor_dict));
+                        defs.emplace(def.key(), this->make_cross_draft_schema(context, def.value(), sub_keys, local_anchor_dict, registry));
                     }
                 }
             }
@@ -278,7 +279,7 @@ namespace draft202012 {
                 for (const auto& def : (*it).value().object_range())
                 {
                     jsoncons::string_view sub_keys[] = { "$defs", def.key() };
-                    defs.emplace(def.key(), this->make_cross_draft_schema(context, def.value(), sub_keys, local_anchor_dict));
+                    defs.emplace(def.key(), this->make_cross_draft_schema(context, def.value(), sub_keys, local_anchor_dict, registry));
                 }
             }
 
@@ -293,7 +294,7 @@ namespace draft202012 {
             {
                 uri relative((*it).value().template as<std::string>()); 
                 auto ref = context.get_base_uri().resolve(relative)                   ;
-                validators.push_back(this->get_or_create_reference(sch, schema_uri(ref)));
+                validators.push_back(this->get_or_create_reference(sch, schema_uri(ref), registry));
             }
 
             it = sch.find("$dynamicRef");
@@ -309,7 +310,7 @@ namespace draft202012 {
                     context.get_custom_message("$dynamicRef"), schema_uri{ref});
                 //std::cout << "292912 schema_factory new unresolved_rev " << ref.string() << "\n";
                 //this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
-                this->add_unresolved_ref(schema_location<Json>{orig.get(), ref});
+                this->add_unresolved_ref(schema_location<Json>{orig.get(), ref}, registry);
                 validators.push_back(std::move(orig));
             }
 
@@ -318,13 +319,14 @@ namespace draft202012 {
                 it = sch.find("propertyNames");
                 if (it != sch.object_range().end()) 
                 {
-                    validators.emplace_back(factory_.make_property_names_validator(context, (*it).value(), sch, local_anchor_dict));
+                    validators.emplace_back(factory_.make_property_names_validator(context, (*it).value(), sch, 
+                        local_anchor_dict, registry));
                 }
 
                 it = sch.find("dependentSchemas");
                 if (it != sch.object_range().end()) 
                 {
-                    validators.emplace_back(factory_.make_dependent_schemas_validator(context, (*it).value(), sch, local_anchor_dict));
+                    validators.emplace_back(factory_.make_dependent_schemas_validator(context, (*it).value(), sch, local_anchor_dict, registry));
                 }
 
                 schema_ptr_type if_validator;
@@ -335,21 +337,21 @@ namespace draft202012 {
                 if (it != sch.object_range().end()) 
                 {
                     jsoncons::string_view sub_keys[] = { "if" };
-                    if_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict);
+                    if_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict, registry);
                 }
 
                 it = sch.find("then");
                 if (it != sch.object_range().end()) 
                 {
                     jsoncons::string_view sub_keys[] = { "then" };
-                    then_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict);
+                    then_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict, registry);
                 }
 
                 it = sch.find("else");
                 if (it != sch.object_range().end()) 
                 {
                     jsoncons::string_view sub_keys[] = { "else" };
-                    else_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict);
+                    else_validator = this->make_cross_draft_schema(context, (*it).value(), sub_keys, local_anchor_dict, registry);
                 }
                 if (if_validator || then_validator || else_validator)
                 {
@@ -363,7 +365,7 @@ namespace draft202012 {
                 it = sch.find("properties");
                 if (it != sch.object_range().end()) 
                 {
-                    properties = factory_.make_properties_validator(context, (*it).value(), sch, local_anchor_dict);
+                    properties = factory_.make_properties_validator(context, (*it).value(), sch, local_anchor_dict, registry);
                 }
                 std::unique_ptr<pattern_properties_validator<Json>> pattern_properties;
 
@@ -371,7 +373,7 @@ namespace draft202012 {
                 it = sch.find("patternProperties");
                 if (it != sch.object_range().end())
                 {
-                    pattern_properties = factory_.make_pattern_properties_validator(context, (*it).value(), sch, local_anchor_dict);
+                    pattern_properties = factory_.make_pattern_properties_validator(context, (*it).value(), sch, local_anchor_dict, registry);
                 }
         #endif
 
@@ -379,7 +381,7 @@ namespace draft202012 {
                 if (it != sch.object_range().end()) 
                 {
                     validators.emplace_back(factory_.make_additional_properties_validator(context, (*it).value(), sch, 
-                        std::move(properties), std::move(pattern_properties), local_anchor_dict));
+                        std::move(properties), std::move(pattern_properties), local_anchor_dict, registry));
                 }
                 else
                 {
@@ -401,7 +403,7 @@ namespace draft202012 {
 
                     if ((*it).value().type() == json_type::array) 
                     {
-                        validators.emplace_back(factory_.make_prefix_items_validator(context, (*it).value(), sch, local_anchor_dict));
+                        validators.emplace_back(factory_.make_prefix_items_validator(context, (*it).value(), sch, local_anchor_dict, registry));
                     } 
                 }
                 else
@@ -411,7 +413,7 @@ namespace draft202012 {
                     {
                         if ((*it).value().type() == json_type::object || (*it).value().type() == json_type::boolean)
                         {
-                            validators.emplace_back(factory_.make_items_validator("items", context, (*it).value(), sch, local_anchor_dict));
+                            validators.emplace_back(factory_.make_items_validator("items", context, (*it).value(), sch, local_anchor_dict, registry));
                         }
                     }
                 }
@@ -424,7 +426,7 @@ namespace draft202012 {
                     auto factory_it = validation_factory_map_.find(key_value.key().c_str());
                     if (factory_it != validation_factory_map_.end())
                     {
-                        auto validator = (*factory_it).second(context, key_value.value(), sch, local_anchor_dict);
+                        auto validator = (*factory_it).second(context, key_value.value(), sch, local_anchor_dict, registry);
                         if (validator)
                         {   
                             validators.emplace_back(std::move(validator));
@@ -450,12 +452,12 @@ namespace draft202012 {
                 it = sch.find("unevaluatedProperties");
                 if (it != sch.object_range().end()) 
                 {
-                    unevaluated_properties_val = factory_.make_unevaluated_properties_validator(context, (*it).value(), sch, local_anchor_dict);
+                    unevaluated_properties_val = factory_.make_unevaluated_properties_validator(context, (*it).value(), sch, local_anchor_dict, registry);
                 }
                 it = sch.find("unevaluatedItems");
                 if (it != sch.object_range().end()) 
                 {
-                    unevaluated_items_val = factory_.make_unevaluated_items_validator(context, (*it).value(), sch, local_anchor_dict);
+                    unevaluated_items_val = factory_.make_unevaluated_items_validator(context, (*it).value(), sch, local_anchor_dict, registry);
                 }
             }
 
@@ -470,7 +472,7 @@ namespace draft202012 {
             std::unordered_map<std::string,std::unique_ptr<ref_validator<Json>>> anchor_schema_map;
             for (const auto& member : local_anchor_dict)
             {
-                anchor_schema_map.emplace(member.first, this->get_or_create_reference(sch, member.second));
+                anchor_schema_map.emplace(member.first, this->get_or_create_reference(sch, member.second, registry));
             }
             return jsoncons::make_unique<object_schema<Json>>(context.get_base_uri(), 
                 std::move(id),
