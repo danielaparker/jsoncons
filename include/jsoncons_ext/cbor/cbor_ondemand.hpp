@@ -24,6 +24,7 @@
 #include <jsoncons_ext/cbor/cbor_common.hpp>
 #include <jsoncons_ext/cbor/cbor_error.hpp>
 #include <jsoncons/utility/binary.hpp>
+#include <jsoncons/utility/small_stack.hpp>
 
 // Zero-copy access to CBOR data in its encoded form. Scanning checks
 // structural well-formedness once; the resulting items cannot fail.
@@ -918,71 +919,6 @@ namespace ondemand_detail {
                       : (std::min)(head.value, limit + 1);
     }
 
-    class pending_stack
-    {
-        using allocator_type = std::allocator<uint64_t>;
-        static constexpr std::size_t local_capacity = 32;
-
-        uint64_t local_[local_capacity];   // only [0, size_) is ever read
-        bool is_allocated_{false};
-        std::size_t size_{0};
-        std::size_t capacity_{local_capacity};
-        uint64_t* data_{local_};
-    public:
-        ~pending_stack()
-        {
-            if (is_allocated_)
-            {
-                if (data_ != nullptr)
-                {
-                    allocator_type alloc{};
-                    std::allocator_traits<allocator_type>::deallocate(alloc, data_, capacity_);
-                }
-            }
-        }
-
-        bool empty() const noexcept
-        {
-            return size_ == 0;
-        }
-
-        std::size_t size() const noexcept
-        {
-            return size_;
-        }
-
-        void push(uint64_t value)
-        {
-            if (size_ >= capacity_)
-            {
-                std::size_t new_capacity = capacity_*2;
-                allocator_type alloc{};
-                uint64_t* new_data = std::allocator_traits<allocator_type>::allocate(alloc, new_capacity);
-                assert(new_data != nullptr);
-                if (size_ > 0)
-                {
-                    std::memcpy(new_data, data_, std::size_t(size_ * sizeof(uint64_t)));
-                }
-                if (is_allocated_)
-                {
-                    std::allocator_traits<allocator_type>::deallocate(alloc, data_, capacity_);
-                }
-                is_allocated_ = true;
-                capacity_ = new_capacity;
-                data_ = new_data;
-            }
-            assert(size_ < capacity_);
-            data_[size_++] = value;
-        }
-
-        uint64_t pop() noexcept
-        {
-            assert(size_ > 0);
-            --size_;
-            return data_[size_];
-        }
-    };
-
     // Skips the array or map whose head has just been read. Iterative, so
     // depth is bounded by max_nesting_depth rather than the call stack. The
     // innermost level's count is `current`; enclosing levels are pushed on
@@ -992,7 +928,7 @@ namespace ondemand_detail {
     {
         const std::size_t depth_limit = max_nesting_depth > 0 ? static_cast<std::size_t>(max_nesting_depth) : 0;
 
-        pending_stack open;
+        small_stack<uint64_t, 32> open;
         uint64_t current = 0;
 
         for (;;)
