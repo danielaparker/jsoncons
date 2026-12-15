@@ -124,6 +124,12 @@ public:
         return size_;
     }
 
+    value_type operator[](size_type pos) const noexcept
+    {
+        assert(pos < size_);
+        return data_[pos];
+    }
+
     void push(value_type value)
     {
         if (size_ == capacity_)

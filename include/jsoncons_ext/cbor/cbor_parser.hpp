@@ -27,6 +27,7 @@
 #include <jsoncons/utility/binary.hpp>
 #include <jsoncons/utility/bigdec.hpp>
 #include <jsoncons/utility/unicode_traits.hpp>
+#include <jsoncons/utility/small_stack.hpp>
  
 #include <jsoncons_ext/cbor/cbor_common.hpp>
 #include <jsoncons_ext/cbor/cbor_error.hpp>
@@ -775,26 +776,14 @@ void from_cbor_bigfloat(basic_bigint<Allocator> unscaled,
 template <typename Source,typename Allocator>
 class basic_cbor_parser;
 
-enum class parse_mode { root, accept, array, typed_array, indefinite_array, map_key, map_value, indefinite_map_key, indefinite_map_value, multi_dim };
+enum class parse_mode : std::uint8_t { root, accept, array, typed_array, indefinite_array, map_key, map_value, indefinite_map_key, indefinite_map_value, multi_dim };
 
 struct parse_state 
 {
     parse_mode mode; 
     std::size_t length;
     bool pop_stringref_map_stack;
-    std::size_t index{0};
-
-    parse_state(parse_mode mode, std::size_t length, bool pop_stringref_map_stack = false) noexcept
-        : mode(mode), length(length), pop_stringref_map_stack(pop_stringref_map_stack)
-    {
-    }
-
-    parse_state(const parse_state&) = default;
-    parse_state(parse_state&&) = default;
-    parse_state& operator=(const parse_state&) = default;
-    parse_state& operator=(parse_state&&) = default;
-    
-    ~parse_state() = default;
+    std::size_t index;
 };
 
 template <typename Source,typename Allocator=std::allocator<char>>
@@ -896,7 +885,8 @@ class basic_cbor_parser : public ser_context
     uint64_t bigfloat_precision_;
     string_type text_buffer_;
     std::vector<uint8_t,byte_allocator_type> bytes_buffer_;
-    std::vector<parse_state,parse_state_allocator_type> state_stack_;
+    small_stack<parse_state,8,parse_state_allocator_type> state_stack_;
+
     std::vector<std::shared_ptr<typed_array_iterator>> typed_array_stack_;
     std::vector<stringref_map,stringref_map_allocator_type> stringref_map_stack_;
     mdarray_order order_{};
@@ -966,7 +956,7 @@ public:
          stringref_map_stack_(alloc),
          extents_(alloc)
     {
-        state_stack_.emplace_back(parse_mode::root,0);
+        state_stack_.push(parse_state{parse_mode::root, 0, false, 0});
     }
     
     basic_cbor_parser(const basic_cbor_parser&) = delete;
@@ -989,14 +979,14 @@ public:
         bytes_buffer_.clear();
         raw_tag_ = 0;
         state_stack_.clear();
-        state_stack_.emplace_back(parse_mode::root,0);
+        state_stack_.push(parse_state{parse_mode::root, 0, false, 0});
         stringref_map_stack_.clear();
         nesting_depth_ = 0;
     }
 
     bool is_typed_array() const
     {
-        return state_stack_.back().mode == parse_mode::typed_array;
+        return state_stack_.top().mode == parse_mode::typed_array;
     }
 
     bool is_multi_dim() const
@@ -1081,20 +1071,20 @@ public:
 
     void to_end_array()
     {
-        state_stack_.pop_back();
+        state_stack_.pop();
     }
 
     void parse(generic_visitor& visitor, std::error_code& ec)
     {
         while (!done_ && more_)
         {
-            switch (state_stack_.back().mode)
+            switch (state_stack_.top().mode)
             {
                 case parse_mode::multi_dim:
                 {
                     JSONCONS_ASSERT(!typed_array_stack_.empty());
                     typed_array_stack_.pop_back();
-                    state_stack_.pop_back();
+                    state_stack_.pop();
                     break;
                 }
                 case parse_mode::typed_array:
@@ -1112,7 +1102,7 @@ public:
                         {
                             typed_array_stack_.pop_back();
                         }
-                        state_stack_.pop_back();
+                        state_stack_.pop();
                     }
                     break;
                 }
@@ -1132,7 +1122,7 @@ public:
                         }
                         else
                         {
-                            if (iter->count() != state_stack_.back().length)
+                            if (iter->count() != state_stack_.top().length)
                             {
                                 ec = cbor_errc::invalid_mdarray;
                                 return;
@@ -1146,9 +1136,9 @@ public:
                     }
                     else
                     {
-                        if (state_stack_.back().index < state_stack_.back().length)
+                        if (state_stack_.top().index < state_stack_.top().length)
                         {
-                            ++state_stack_.back().index;
+                            ++state_stack_.top().index;
                             read_item(visitor, ec);
                             if (JSONCONS_UNLIKELY(ec))
                             {
@@ -1236,10 +1226,10 @@ public:
                 }
                 case parse_mode::map_key:
                 {
-                    if (state_stack_.back().index < state_stack_.back().length)
+                    if (state_stack_.top().index < state_stack_.top().length)
                     {
-                        ++state_stack_.back().index;
-                        state_stack_.back().mode = parse_mode::map_value;
+                        ++state_stack_.top().index;
+                        state_stack_.top().mode = parse_mode::map_value;
                         read_item(visitor, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
@@ -1258,7 +1248,7 @@ public:
                 }
                 case parse_mode::map_value:
                 {
-                    state_stack_.back().mode = parse_mode::map_key;
+                    state_stack_.top().mode = parse_mode::map_key;
                     read_item(visitor, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
@@ -1286,7 +1276,7 @@ public:
                     }
                     else
                     {
-                        state_stack_.back().mode = parse_mode::indefinite_map_value;
+                        state_stack_.top().mode = parse_mode::indefinite_map_value;
                         read_item(visitor, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
@@ -1297,7 +1287,7 @@ public:
                 }
                 case parse_mode::indefinite_map_value:
                 {
-                    state_stack_.back().mode = parse_mode::indefinite_map_key;
+                    state_stack_.top().mode = parse_mode::indefinite_map_key;
                     read_item(visitor, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
@@ -1307,7 +1297,7 @@ public:
                 }
                 case parse_mode::root:
                 {
-                    state_stack_.back().mode = parse_mode::accept;
+                    state_stack_.top().mode = parse_mode::accept;
                     read_item(visitor, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
@@ -1692,7 +1682,7 @@ private:
         }
         if (info == jsoncons::cbor::detail::additional_info::indefinite_length)
         {
-            state_stack_.emplace_back(parse_mode::indefinite_array,0,pop_stringref_map_stack);
+            state_stack_.push(parse_state{parse_mode::indefinite_array, 0, pop_stringref_map_stack, 0});
             visitor.begin_array(tag, *this, ec);
             if (JSONCONS_UNLIKELY(ec))
             {
@@ -1706,7 +1696,7 @@ private:
             {
                 return;
             }
-            state_stack_.emplace_back(parse_mode::array,len,pop_stringref_map_stack);
+            state_stack_.push(parse_state{parse_mode::array, len, pop_stringref_map_stack, 0});
             visitor.begin_array(len, tag, *this, ec);
             if (JSONCONS_UNLIKELY(ec))
             {
@@ -1730,11 +1720,11 @@ private:
         {
             more_ = false;
         }
-        if (state_stack_.back().pop_stringref_map_stack)
+        if (state_stack_.top().pop_stringref_map_stack)
         {
             stringref_map_stack_.pop_back();
         }
-        state_stack_.pop_back();
+        state_stack_.pop();
     }
 
     void begin_classical_array_storage(uint8_t info, std::error_code& ec)
@@ -1754,7 +1744,7 @@ private:
         }
         if (info == jsoncons::cbor::detail::additional_info::indefinite_length)
         {
-            state_stack_.emplace_back(parse_mode::indefinite_array, 0, pop_stringref_map_stack);
+            state_stack_.push(parse_state{parse_mode::indefinite_array, 0, pop_stringref_map_stack, 0});
         }
         else // definite length
         {
@@ -1763,7 +1753,7 @@ private:
             {
                 return;
             }
-            state_stack_.emplace_back(parse_mode::array, len, pop_stringref_map_stack);
+            state_stack_.push(parse_state{parse_mode::array, len, pop_stringref_map_stack, 0});
         }
         more_ = !cursor_mode_;
     }
@@ -1777,11 +1767,11 @@ private:
         {
             more_ = false;
         }
-        if (state_stack_.back().pop_stringref_map_stack)
+        if (state_stack_.top().pop_stringref_map_stack)
         {
             stringref_map_stack_.pop_back();
         }
-        state_stack_.pop_back();
+        state_stack_.pop();
     }
 
     void begin_object(uint8_t info, generic_visitor& visitor, std::error_code& ec)
@@ -1801,7 +1791,7 @@ private:
         }
         if (info == jsoncons::cbor::detail::additional_info::indefinite_length)
         {
-            state_stack_.emplace_back(parse_mode::indefinite_map_key,0,pop_stringref_map_stack);
+            state_stack_.push(parse_state{parse_mode::indefinite_map_key,0,pop_stringref_map_stack, 0});
             visitor.begin_object(semantic_tag::none, *this, ec);
             if (JSONCONS_UNLIKELY(ec))
             {
@@ -1815,7 +1805,7 @@ private:
             {
                 return;
             }
-            state_stack_.emplace_back(parse_mode::map_key,len,pop_stringref_map_stack);
+            state_stack_.push(parse_state{parse_mode::map_key,len,pop_stringref_map_stack, 0});
             visitor.begin_object(len, semantic_tag::none, *this, ec);
             if (JSONCONS_UNLIKELY(ec))
             {
@@ -1838,11 +1828,11 @@ private:
         {
             more_ = false;
         }
-        if (state_stack_.back().pop_stringref_map_stack)
+        if (state_stack_.top().pop_stringref_map_stack)
         {
             stringref_map_stack_.pop_back();
         }
-        state_stack_.pop_back();
+        state_stack_.pop();
     }
 
     string_view_type read_text_string_view(uint8_t info, std::error_code& ec)
@@ -2976,7 +2966,7 @@ private:
                         return;
                     }
                     auto ta = typed_array_cast<const uint8_t>(array_buffer);
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -2996,7 +2986,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3012,7 +3002,7 @@ private:
                         return;
                     }
                     auto ta = typed_array_cast<const uint8_t>(array_buffer);
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3032,7 +3022,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3057,7 +3047,7 @@ private:
                             ta[i] = binary::byte_swap<uint16_t>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3077,7 +3067,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3102,7 +3092,7 @@ private:
                             ta[i] = binary::byte_swap<uint32_t>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3122,7 +3112,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3147,7 +3137,7 @@ private:
                             ta[i] = binary::byte_swap<uint64_t>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3167,7 +3157,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3182,7 +3172,7 @@ private:
                         return;
                     }
                     auto ta = typed_array_cast<int8_t>(array_buffer);
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3202,7 +3192,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3227,7 +3217,7 @@ private:
                             ta[i] = binary::byte_swap<int16_t>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3247,7 +3237,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3272,7 +3262,7 @@ private:
                             ta[i] = binary::byte_swap<int32_t>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3292,7 +3282,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3317,7 +3307,7 @@ private:
                             ta[i] = binary::byte_swap<int64_t>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3337,7 +3327,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3362,7 +3352,7 @@ private:
                             ta[i] = binary::byte_swap<uint16_t>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3382,7 +3372,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3407,7 +3397,7 @@ private:
                             ta[i] = binary::byte_swap<float>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3427,7 +3417,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3452,7 +3442,7 @@ private:
                             ta[i] = binary::byte_swap<double>(ta[i]);
                         }
                     }
-                    if (!cursor_mode_ && state_stack_.back().mode == parse_mode::multi_dim) 
+                    if (!cursor_mode_ && state_stack_.top().mode == parse_mode::multi_dim) 
                     {
                         if (mdarray_size_ != ta.size())
                         {
@@ -3472,7 +3462,7 @@ private:
                         typed_array_stack_.push_back(iter);
                         iter->next(visitor, *this, ec);
                     }
-                    state_stack_.emplace_back(parse_mode::typed_array, ta.size(), false);
+                    state_stack_.push(parse_state{parse_mode::typed_array, ta.size(), false, 0});
                     more_ = !cursor_mode_;
                     break;
                 }
@@ -3563,8 +3553,8 @@ private:
             more_ = false;
             return;
         }
-        state_stack_.emplace_back(parse_mode::multi_dim, 0);
-        ++state_stack_.back().index;
+        state_stack_.push(parse_state{parse_mode::multi_dim, 0, false, 0});
+        ++state_stack_.top().index;
 
         if (major_type == jsoncons::cbor::cbor_major_type::array && order_ == mdarray_order::row_major) 
         {

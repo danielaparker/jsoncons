@@ -1041,12 +1041,6 @@ namespace ondemand_detail {
         }
     }
 
-    inline bool validate_utf8(const uint8_t* p, std::size_t length) noexcept
-    {
-        const auto result = unicode_traits::validate(reinterpret_cast<const char*>(p), length);
-        return result.ec == unicode_traits::unicode_errc();
-    }
-
     // Size of an encoded head, from its additional information.
     inline std::size_t head_size(const item_head& head) noexcept
     {

@@ -74,12 +74,12 @@ add_executable(unit_tests
               #cbor/src/cbor_cursor_tests.cpp
               #cbor/src/cbor_encoder_tests.cpp
               #cbor/src/cbor_event_visitor_tests.cpp
-              #cbor/src/cbor_reader_tests.cpp
+              cbor/src/cbor_reader_tests.cpp
               #cbor/src/cbor_tests.cpp
               #cbor/src/cbor_typed_array_tests.cpp
               #cbor/src/cbor_view_tests.cpp
                cbor/src/cbor_ondemand_tests.cpp
-              #cbor/src/decode_cbor_tests.cpp
+              cbor/src/decode_cbor_tests.cpp
               #cbor/src/encode_cbor_tests.cpp
               #clusterfuzz/src/fuzz_regression_tests.cpp
               #corelib/src/const_json_ptr_arg_tests.cpp
