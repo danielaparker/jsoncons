@@ -217,7 +217,7 @@ namespace draft202012 {
                     compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
-                        this->insert_schema(uri, p, registry);
+                        registry.insert_schema(uri, p);
                     }          
                     break;
                 }
@@ -227,7 +227,7 @@ namespace draft202012 {
                     compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
-                        this->insert_schema(uri, p, registry);
+                        registry.insert_schema(uri, p);
                     }          
                     break;
                 }
@@ -310,7 +310,7 @@ namespace draft202012 {
                     context.get_custom_message("$dynamicRef"), schema_uri{ref});
                 //std::cout << "292912 schema_factory new unresolved_rev " << ref.string() << "\n";
                 //this->unresolved_refs_.push_back(schema_location<Json>{orig.get(), ref});
-                this->add_unresolved_ref(schema_location<Json>{orig.get(), ref}, registry);
+                registry.add_unresolved_ref(schema_location<Json>{orig.get(), ref});
                 validators.push_back(std::move(orig));
             }
 

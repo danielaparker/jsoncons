@@ -150,7 +150,7 @@ namespace draft6 {
                     compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
-                        this->insert_schema(uri, p, registry);
+                        registry.insert_schema(uri, p);
                     }          
                     break;
                 }
@@ -187,7 +187,7 @@ namespace draft6 {
                     compiled_schema<Json>* p = schema_ptr.get();
                     for (const auto& uri : new_context.uris()) 
                     { 
-                        this->insert_schema(uri, p, registry);
+                        registry.insert_schema(uri, p);
                         for (const auto& item : sch.object_range())
                         {
                             if (known_keywords().find(item.key().c_str()) == known_keywords().end())

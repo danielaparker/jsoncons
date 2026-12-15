@@ -86,11 +86,6 @@ namespace jsonschema {
             return *root_schema_;
         }
 
-        void insert_schema(const schema_uri& target, compiled_schema<Json>* s, schema_registry_type& registry)
-        {
-            registry.insert_schema(target, s);
-        }
-
         void add_unknown_keyword(const jsoncons::uri& uri, const Json& value)
         {
             this->unknown_keywords_.emplace(uri, value);
@@ -125,11 +120,6 @@ namespace jsonschema {
                 schema_location, sch.template as<bool>());
 
             return schema_ptr;
-        }
-
-        void add_unresolved_ref(schema_location_type&& ref, schema_registry_type& registry)
-        {
-            registry.unresolved().push_back(std::move(ref));
         }
         
         std::unique_ptr<document_schema<Json>> get_document_schema(schema_registry_type& registry)
