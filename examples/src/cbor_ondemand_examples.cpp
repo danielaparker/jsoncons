@@ -26,28 +26,29 @@ int cbor_ondemand_example()
         std::cout << "error " << item_result.error().message() << "\n";
         return 1;
     }
+    auto item = *item_result;
 
     bool is_key = true;
     std::string_view key;
-    for (const auto child : item_result.value().children())
+    for (const auto child : item.children())
     {
         if (is_key)
         {
-            key = child.get_string().value();
+            key = child.get_string().value_or("");
         }
         else if (child.type() == cbor::ondemand::cbor_type::array)
         {
             std::cout << key << ":";
             for (const auto element : child.children())
             {
-                uint64_t value = element.get_uint64().value();
+                uint64_t value = element.get_uint64().value_or(0);
                 std::cout << " " << value;
             }
             std::cout << "\n";
         }
         else
         {
-            uint64_t value = child.get_uint64().value();
+            uint64_t value = child.get_uint64().value_or(0);
             std::cout << key << ": " << value << "\n";
         }
         is_key = !is_key;
@@ -65,8 +66,11 @@ int indefinite_length_byte_string()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
-
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
 
     // An indefinite-length byte string cannot be accessed 
@@ -116,9 +120,13 @@ int get_definite_length_string()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
-
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     if (auto str_result = item.get_string(); str_result)
     {
         std::cout << *str_result << "\n";
@@ -138,9 +146,13 @@ int get_definite_length_byte_string()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
-
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     if (auto bstr_result = item.get_byte_string(); bstr_result)
     {
         std::cout << jsoncons::byte_string_view(*bstr_result) << "\n";
@@ -160,9 +172,13 @@ int definite_length_string_invalid_utf8()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
-
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     if (auto str_result = item.get_string(); str_result)
     {
         std::cout << *str_result << "\n";
@@ -186,10 +202,13 @@ int indefinite_length_string_invalid_utf8()
     auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
+    auto item = *item_result;
+
     std::string buf;
-    if (auto str = (*item_result).copy_string(buf); str)
+    if (auto str = item.copy_string(buf); str)
     {
         std::cout << buf << "\n";
     }
@@ -218,7 +237,11 @@ int copy_indefinite_length_string()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
 
     assert(item.major_type() == cbor::cbor_major_type::text_string);
@@ -250,9 +273,12 @@ int access_mapped_value_with_string_key()
     auto item_result = cbor::ondemand::read_item(data);   
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto map_view = (*item_result).as_map();
+    auto item = *item_result;
+
+    auto map_view = item.as_map();
     if (auto key_result = map_view.at("bar"); key_result)
     {
         if (auto val_result = (*key_result).get_uint64(); val_result)
@@ -293,9 +319,12 @@ int access_mapped_value_with_unsigned_integer_key()
     auto item_result = cbor::ondemand::read_item(data);   
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto map_view = (*item_result).as_map();
+    auto item = *item_result;
+
+    auto map_view = item.as_map();
     if (auto key_result = map_view.at(1u); key_result)
     {
         if (auto val_result = (*key_result).get_uint64(); val_result)
@@ -333,10 +362,12 @@ int indefinite_length_string_chunks()
     auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
+    auto item = *item_result;
 
-    for (cbor::ondemand::cbor_item chunk : (*item_result).children())
+    for (cbor::ondemand::cbor_item chunk : item.children())
     {
         assert(chunk.type() == cbor::ondemand::cbor_type::text_string);
         assert(!chunk.indefinite());
@@ -361,12 +392,13 @@ int array_children()
     auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    assert(item_result.has_value());
+    auto item = *item_result;
 
     std::vector<cbor::ondemand::cbor_item> children;
-    for (cbor::ondemand::cbor_item child : item_result.value().children())
+    for (cbor::ondemand::cbor_item child : item.children())
     {
         children.push_back(child);
     }
@@ -405,9 +437,15 @@ int definite_length_map_children()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result.has_value());
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
     std::vector<uint64_t> values;
-    for (cbor::ondemand::cbor_item child : item_result.value().children())
+    for (cbor::ondemand::cbor_item child : item.children())
     {
         auto result = child.get_uint64();
         assert(result);
@@ -427,9 +465,15 @@ int indefinite_length_map_children()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result.has_value());
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
     std::vector<uint64_t> values;
-    for (cbor::ondemand::cbor_item child : item_result.value().children())
+    for (cbor::ondemand::cbor_item child : item.children())
     {
         auto result = child.get_uint64();
         assert(result);
@@ -453,15 +497,16 @@ int access_integer()
         std::cout << item_result.error().message() << "\n";
         return 1;
     }
+    auto item = *item_result;
 
-    auto int64_result = (*item_result).get_int64();
+    auto int64_result = item.get_int64();
     if (!int64_result)
     {
         // Fails - ?9223372036854775809 is ouside the range of int64_t
         std::cout << "(1) " << int64_result.error().message() << "\n";
     }
 
-    auto integer_result = (*item_result).get_integer();
+    auto integer_result = item.get_integer();
     if (!integer_result)
     {
         std::cout << integer_result.error().message() << "\n";
@@ -497,7 +542,9 @@ int access_bignum()
         std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto bignum_result = (*item_result).get_bignum();
+    auto item = *item_result;
+
+    auto bignum_result = item.get_bignum();
     if (!bignum_result)
     {
         std::cout << bignum_result.error().message() << "\n";
@@ -516,7 +563,7 @@ int access_bignum()
     return 0;
 }
 
-int access_bigdecimal_int64_exp()
+int access_bigdecimal()
 {
     const std::vector<uint8_t> data = {
         0xC4, // Tag 4: decimal fraction
@@ -535,7 +582,9 @@ int access_bigdecimal_int64_exp()
         std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto bigdecimal_result = (*item_result).get_bigdecimal_int64_exp();
+    auto item = *item_result;
+
+    auto bigdecimal_result = item.get_bigdecimal();
     if (!bigdecimal_result)
     {
         std::cout << bigdecimal_result.error().message() << "\n";
@@ -575,7 +624,42 @@ int access_bigdecimal_int64_exp()
     return 0;
 }
 
-int access_bigfloat_int64_exp()
+int access_bigdecimal_full_exp()
+{
+    std::vector<uint8_t> data = {
+        0xc4, // Tag 4 (decimal fraction)
+        0x82, // Array of 2 elements
+        0x1b, // Major Type 0, 8-byte unsigned integer
+        0x80, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, // Exponent: 2^63
+        0x01  // Mantissa: 1
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
+    auto bigdecimal_result = item.get_bigdecimal_full_exp();
+    if (!bigdecimal_result)
+    {
+        std::cout << bigdecimal_result.error().message() << "\n";
+        return 1;
+    }
+
+    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigdecimal_result).exponent;
+    cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
+
+    std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
+    std::cout << std::noboolalpha;
+
+    return 0;
+}
+
+int access_bigfloat()
 {
     const std::vector<uint8_t> data = {
         0xC5, // Tag 5: bigfloat
@@ -593,7 +677,9 @@ int access_bigfloat_int64_exp()
         std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto bigfloat_result = (*item_result).get_bigfloat_int64_exp();
+    auto item = *item_result;
+
+    auto bigfloat_result = item.get_bigfloat();
     if (!bigfloat_result)
     {
         std::cout << bigfloat_result.error().message() << "\n";
@@ -603,40 +689,7 @@ int access_bigfloat_int64_exp()
     return 0;
 }
 
-int access_bigdecimal_cbor_exp()
-{
-    std::vector<uint8_t> data = {
-        0xc4, // Tag 4 (decimal fraction)
-        0x82, // Array of 2 elements
-        0x1b, // Major Type 0, 8-byte unsigned integer
-        0x80, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, // Exponent: 2^63
-        0x01  // Mantissa: 1
-    };
-
-    auto item_result = cbor::ondemand::read_item(data);
-    if (!item_result)
-    {
-        std::cout << item_result.error().message() << "\n";
-        return 1;
-    }
-    auto bigdecimal_result = (*item_result).get_bigdecimal();
-    if (!bigdecimal_result)
-    {
-        std::cout << bigdecimal_result.error().message() << "\n";
-        return 1;
-    }
-
-    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigdecimal_result).exponent;
-    cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
-
-    std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
-    std::cout << std::noboolalpha;
-
-    return 0;
-}
-
-int access_bigfloat_cbor_exp()
+int access_bigfloat_full_exp()
 {
     std::vector<uint8_t> data = {
         0xc5, // Tag 5 (bigfloat)
@@ -653,7 +706,9 @@ int access_bigfloat_cbor_exp()
         std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto bigfloat_result = (*item_result).get_bigfloat();
+    auto item = *item_result;
+
+    auto bigfloat_result = item.get_bigfloat_full_exp();
     if (!bigfloat_result)
     {
         std::cout << bigfloat_result.error().message() << "\n";
@@ -686,7 +741,9 @@ int find_by_string_key()
     {
         return 1;
     }
-    auto map_view = (*item_result).as_map();
+    auto item = *item_result;
+
+    auto map_view = item.as_map();
     auto it = map_view.find("foo");
     assert(it != map_view.end());
     std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
@@ -717,7 +774,9 @@ int find_by_string_key_with_hint()
     {
         return 1;
     }
-    auto map_view = (*item_result).as_map();
+    auto item = *item_result;
+
+    auto map_view = item.as_map();
     auto it = map_view.find("foo");
     assert(it != map_view.end());
     std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
@@ -753,8 +812,13 @@ int copy_typed_array_of_double_big_endian()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     assert(item.type() == cbor::ondemand::cbor_type::typed_array           );
     assert(cbor::typed_array_type::float64 == item.element_type());
     std::vector<double> vec;
@@ -789,8 +853,13 @@ int copy_typed_array_of_double_little_endian()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     assert(item.type() == cbor::ondemand::cbor_type::typed_array           );
     assert(cbor::typed_array_type::float64 == item.element_type());
     std::vector<double> vec;
@@ -825,8 +894,13 @@ int copy_typed_array_of_double_type_mismatch()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     assert(item.type() == cbor::ondemand::cbor_type::typed_array           );
     assert(item.element_type() == cbor::typed_array_type::float64);
     std::vector<float> vec;
@@ -861,8 +935,13 @@ int tag_40_row_major_storage()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
     auto value_result = item.get_multi_dim_array();
@@ -914,8 +993,13 @@ int tag_1040_column_major_storage()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
     auto value_result = item.get_multi_dim_array();
@@ -963,8 +1047,13 @@ int copy_array_of_mixed_floating_point()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     assert(item.type() == cbor::ondemand::cbor_type::array);
     std::vector<double> vec;
     auto r = item.copy_array(vec);
@@ -1008,8 +1097,13 @@ int copy_array_of_mixed_integers()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
+
     assert(item.type() == cbor::ondemand::cbor_type::array);
     std::vector<int64_t> vec;
     auto r = item.copy_array(vec);
@@ -1032,15 +1126,7 @@ int main()
     std::cout << "\n";
     access_bignum();
     std::cout << "\n";
-    access_bigfloat_int64_exp();
-    std::cout << "\n";
     access_integer();
-    std::cout << "\n";
-    access_bigdecimal_int64_exp();
-    std::cout << "\n";
-    access_bigdecimal_cbor_exp();
-    std::cout << "\n";
-    access_bigfloat_cbor_exp();
     std::cout << "\n";
     access_mapped_value_with_string_key();
     std::cout << "\n";
@@ -1087,5 +1173,13 @@ int main()
     get_definite_length_byte_string();
     std::cout << "\n";
     indefinite_length_byte_string();
+    std::cout << "\n";
+    access_bigdecimal();
+    std::cout << "\n";
+    access_bigdecimal_full_exp();
+    std::cout << "\n";
+    access_bigfloat();
+    std::cout << "\n";
+    access_bigfloat_full_exp();
 }
 

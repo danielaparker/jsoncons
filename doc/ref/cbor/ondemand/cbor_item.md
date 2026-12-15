@@ -43,19 +43,19 @@ template <typename T>
 using access_result = jsoncons::expected<T,jsoncons::cbor::ondemand::access_error>;
 ```
 
-#### Nested types
+#### Member types
 
 Type               |Definition
 -------------------|------------------------------
 `cbor_integer`              |`struct cbor_integer{bool is_negative; std::uint64_t argument;};`
 `cbor_bignum`               |`struct cbor_bignum{bool is_negative; jsoncons::span<const uint8_t> argument;};`
-`cbor_bigdecimal`           |`struct cbor_bigdecimal{cbor_integer exponent; cbor_item mantissa; };`
-`cbor_bigdecimal_int64_exp` |`struct cbor_bigdecimal_int64_exp{std::int64_t exponent; cbor_item mantissa;};`
-`cbor_bigfloat`             |`struct cbor_bigfloat{cbor_integer exponent;cbor_item mantissa;};`
-`cbor_bigfloat_int64_exp`   |`struct cbor_bigfloat_int64_exp{std::int64_t exponent;cbor_item mantissa;};`
+`cbor_bigdecimal`           |`struct cbor_bigdecimal{std::int64_t exponent; cbor_item mantissa;};`
+`cbor_bigdecimal_full_exp`  |`struct cbor_bigdecimal_full_exp{cbor_integer exponent; cbor_item mantissa; };`
+`cbor_bigfloat`             |`struct cbor_bigfloat{std::int64_t exponent;cbor_item mantissa;};`
+`cbor_bigfloat_full_exp`    |`struct cbor_bigfloat_full_exp{cbor_integer exponent;cbor_item mantissa;};`
 `cbor_multi_dim_array`      |`struct cbor_multi_dim_array{array_layout layout;cbor_item shape;cbor_item elements;};`
-[child_view](./child_view.md) | A view of a cbor_item as a list of child items  
-[map_view](./map_view.md)     | A view of a cbor_item as a list of key-value pairs
+[child_view](./child_view.md) | A view of the child items of a `cbor_item`.
+[map_view](./map_view.md)     | A view of the key-value pairs of a CBOR map.
 
 #### Type discovery
 
@@ -98,8 +98,7 @@ Type               |Definition
   </tr>
   <tr>
     <td><code>uint64_t argument() const noexcept</code></td>
-    <td>Returns an integer's value, a string's length, a container's count,
-or a simple value's number (the bit pattern of a float).</td> 
+    <td>Returns the decoded CBOR argument, representing an integer argument, string length, array or map size, tag number, simple value, or floating-point bit pattern.</td> 
   </tr>
   <tr>
     <td><code>bool indefinite() const noexcept</code></td>
@@ -151,11 +150,11 @@ or a simple value's number (the bit pattern of a float).</td>
     <td>Access a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigdecimal.md>get_bigdecimal<br/>get_bigdecimal_int64_exp</a></td>
+    <td><a href=get_bigdecimal.md>get_bigdecimal<br/>get_bigdecimal_full_exp</a></td>
     <td>Accesses a CBOR big decimal value.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigfloat.md>get_bigfloat<br/>get_bigfloat_int64_exp</a></td>
+    <td><a href=get_bigfloat.md>get_bigfloat<br/>get_bigfloat_full_exp</a></td>
     <td>Accesses a CBOR big float value.</td> 
   </tr>
   <tr>

@@ -1135,10 +1135,10 @@ public:
     // Helper types
     struct cbor_integer;
     struct cbor_bignum;
+    struct cbor_bigdecimal_full_exp;
     struct cbor_bigdecimal;
-    struct cbor_bigdecimal_int64_exp;
+    struct cbor_bigfloat_full_exp;
     struct cbor_bigfloat;
-    struct cbor_bigfloat_int64_exp;
     struct cbor_multi_dim_array;
 
     cbor_item(const cbor_item& other) = default;
@@ -1330,13 +1330,13 @@ public:
         std::is_signed<typename BackInsertable::value_type>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
-    access_result<cbor_bigdecimal_int64_exp> get_bigdecimal_int64_exp() const noexcept;
-
     access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;
+
+    access_result<cbor_bigdecimal_full_exp> get_bigdecimal_full_exp() const noexcept;
 
     access_result<cbor_bigfloat> get_bigfloat() const noexcept;
 
-    access_result<cbor_bigfloat_int64_exp> get_bigfloat_int64_exp() const noexcept;
+    access_result<cbor_bigfloat_full_exp> get_bigfloat_full_exp() const noexcept;
 
     access_result<cbor_bignum> get_bignum() const noexcept;
 
@@ -1369,25 +1369,25 @@ struct cbor_item::cbor_bignum
     jsoncons::span<const uint8_t> argument;
 };
 
-struct cbor_item::cbor_bigdecimal
+struct cbor_item::cbor_bigdecimal_full_exp
 {
     cbor_integer exponent{};
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_bigdecimal_int64_exp
+struct cbor_item::cbor_bigdecimal
 {
     std::int64_t exponent{};
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_bigfloat
+struct cbor_item::cbor_bigfloat_full_exp
 {
     cbor_integer exponent{};
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_bigfloat_int64_exp
+struct cbor_item::cbor_bigfloat
 {
     std::int64_t exponent{};
     cbor_item mantissa;
@@ -2441,7 +2441,7 @@ access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noex
         return result_type(jsoncons::unexpect, access_errc::type_mismatch);
     }
 
-    cbor_integer exponent{};
+    std::int64_t exponent{};
     cbor_item mantissa{};
 
     std::size_t index = 0;
@@ -2449,7 +2449,7 @@ access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noex
     {
         if (index == 0)
         {
-            auto r = child.get_integer();
+            auto r = child.get_int64();
             if (!r)
             {
                 return result_type(jsoncons::unexpect, r.error());
@@ -2482,9 +2482,9 @@ access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noex
     return result_type{value_type{exponent, mantissa}};
 }
 
-access_result<cbor_item::cbor_bigdecimal_int64_exp> cbor_item::get_bigdecimal_int64_exp() const noexcept
+access_result<cbor_item::cbor_bigdecimal_full_exp> cbor_item::get_bigdecimal_full_exp() const noexcept
 {
-    using value_type = cbor_item::cbor_bigdecimal_int64_exp;
+    using value_type = cbor_item::cbor_bigdecimal_full_exp;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -2501,7 +2501,7 @@ access_result<cbor_item::cbor_bigdecimal_int64_exp> cbor_item::get_bigdecimal_in
         return result_type(jsoncons::unexpect, access_errc::type_mismatch);
     }
 
-    std::int64_t exponent{};
+    cbor_integer exponent{};
     cbor_item mantissa{};
 
     std::size_t index = 0;
@@ -2509,7 +2509,7 @@ access_result<cbor_item::cbor_bigdecimal_int64_exp> cbor_item::get_bigdecimal_in
     {
         if (index == 0)
         {
-            auto r = child.get_int64();
+            auto r = child.get_integer();
             if (!r)
             {
                 return result_type(jsoncons::unexpect, r.error());
@@ -2560,7 +2560,7 @@ access_result<cbor_item::cbor_bigfloat> cbor_item::get_bigfloat() const noexcept
         return result_type(jsoncons::unexpect, access_errc::type_mismatch);
     }
 
-    cbor_integer exponent{};
+    std::int64_t exponent{};
     cbor_item mantissa{};
 
     std::size_t index = 0;
@@ -2568,12 +2568,12 @@ access_result<cbor_item::cbor_bigfloat> cbor_item::get_bigfloat() const noexcept
     {
         if (index == 0)
         {
-            auto integer_result = child.get_integer();
-            if (!integer_result)
+            auto r = child.get_int64();
+            if (!r)
             {
-                return result_type(jsoncons::unexpect, integer_result.error());
+                return result_type(jsoncons::unexpect, r.error());
             }
-            exponent = *integer_result;
+            exponent = *r;
         }
         if (index == 1)
         {
@@ -2601,9 +2601,9 @@ access_result<cbor_item::cbor_bigfloat> cbor_item::get_bigfloat() const noexcept
     return result_type{value_type{exponent, mantissa}};
 }
 
-access_result<cbor_item::cbor_bigfloat_int64_exp> cbor_item::get_bigfloat_int64_exp() const noexcept
+access_result<cbor_item::cbor_bigfloat_full_exp> cbor_item::get_bigfloat_full_exp() const noexcept
 {
-    using value_type = cbor_item::cbor_bigfloat_int64_exp;
+    using value_type = cbor_item::cbor_bigfloat_full_exp;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -2619,7 +2619,7 @@ access_result<cbor_item::cbor_bigfloat_int64_exp> cbor_item::get_bigfloat_int64_
         return result_type(jsoncons::unexpect, access_errc::type_mismatch);
     }
 
-    std::int64_t exponent{};
+    cbor_integer exponent{};
     cbor_item mantissa{};
 
     std::size_t index = 0;
@@ -2627,12 +2627,12 @@ access_result<cbor_item::cbor_bigfloat_int64_exp> cbor_item::get_bigfloat_int64_
     {
         if (index == 0)
         {
-            auto r = child.get_int64();
-            if (!r)
+            auto integer_result = child.get_integer();
+            if (!integer_result)
             {
-                return result_type(jsoncons::unexpect, r.error());
+                return result_type(jsoncons::unexpect, integer_result.error());
             }
-            exponent = *r;
+            exponent = *integer_result;
         }
         if (index == 1)
         {
