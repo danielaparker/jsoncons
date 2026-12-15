@@ -21,7 +21,7 @@ If an unexpected value is returned, `dest` may have been modified.
     <td>A container type that supports clearing and appending elements. 
     It must have member type <code>value_type</code> and provide the following member functions with the usual semantics:
     <ul>
-      <li><code>clear()</code></li>
+      <li><code>clear() noexcept</code></li>
       <li><code>push_back(value_type)</code></li>
     </ul>
     The standard containers <code>std::vector</code>, <code>std::deque</code>, and <code>std::list</code> satisfy these requirements.
@@ -31,11 +31,11 @@ If an unexpected value is returned, `dest` may have been modified.
 
 #### Exceptions
 
-Any exceptions thrown by `clear()` or `push_back()`. If an exception is thrown, dest may have been modified.
+Any exceptions thrown by `push_back()`. If an exception is thrown, dest may have been modified.
 
 ### Examples
 
-#### Copy an array of float32 and float64 values into a caller-provided back insertable container
+#### Copy an array of float16, float32 and float64 values into a caller-provided container
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -45,18 +45,13 @@ Any exceptions thrown by `clear()` or `push_back()`. If an exception is thrown, 
 int main()
 {
     const std::vector<uint8_t> data = {
-        0x83, // Array of 3 elements
-
-        // float32: 1.0f
-        0xFA, 0x3F, 0x80, 0x00, 0x00,
-
-        // float64: 2.5
-        0xFB, 0x40, 0x04, 0x00, 0x00,
-              0x00, 0x00, 0x00, 0x00,
-
-        // float64: -3.75
-        0xFB, 0xC0, 0x0E, 0x00, 0x00,
-              0x00, 0x00, 0x00, 0x00
+        0x86,                                                 // array(6)
+        0xf9, 0x3e, 0x00,                                     // float16(1.5)
+        0xfa, 0x40, 0x20, 0x00, 0x00,                         // float32(2.5)
+        0xfb, 0x40, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // float64(3.5)
+        0xf9, 0x44, 0x00,                                     // float16(4.0)
+        0xfa, 0x40, 0xb0, 0x00, 0x00,                         // float32(5.5)
+        0xfb, 0x40, 0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // float64(6.25)
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
@@ -76,12 +71,15 @@ int main()
 ```
 Output:
 ```
-1
+1.5
 2.5
--3.75
+3.5
+4
+5.5
+6.25
 ```
 
-#### Copy an array of float32 and float64 values into a caller-provided back insertable container
+#### Copy an array of int16, int32, and int64 values into a caller-provided container
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>

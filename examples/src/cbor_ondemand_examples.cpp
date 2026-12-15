@@ -894,18 +894,13 @@ int tag_1040_column_major_storage()
 int copy_array_of_mixed_floating_point()
 {
     const std::vector<uint8_t> data = {
-        0x83, // Array of 3 elements
-
-        // float32: 1.0f
-        0xFA, 0x3F, 0x80, 0x00, 0x00,
-
-        // float64: 2.5
-        0xFB, 0x40, 0x04, 0x00, 0x00,
-              0x00, 0x00, 0x00, 0x00,
-
-        // float64: -3.75
-        0xFB, 0xC0, 0x0E, 0x00, 0x00,
-              0x00, 0x00, 0x00, 0x00
+        0x86,                                           // array(6)
+        0xf9, 0x3e, 0x00,                               // float16(1.5)
+        0xfa, 0x40, 0x20, 0x00, 0x00,                   // float32(2.5)
+        0xfb, 0x40, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // float64(3.5)
+        0xf9, 0x44, 0x00,                               // float16(4.0)
+        0xfa, 0x40, 0xb0, 0x00, 0x00,                   // float32(5.5)
+        0xfb, 0x40, 0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // float64(6.25)
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
@@ -1027,5 +1022,7 @@ int main()
     indefinite_length_string_invalid_utf8();
     std::cout << "\n";
     indefinite_length_byte_string();
+    std::cout << "\n";
+    copy_array_of_mixed_floating_point();
 }
 

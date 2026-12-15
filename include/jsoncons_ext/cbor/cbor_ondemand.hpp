@@ -1298,11 +1298,13 @@ public:
     // Floating point
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_floating_point<typename BackInsertable::value_type>::value && 
         sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_floating_point<typename BackInsertable::value_type>::value && 
         sizeof(typename BackInsertable::value_type) < sizeof(double), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
@@ -1310,17 +1312,20 @@ public:
     // Integral
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_integral<typename BackInsertable::value_type>::value && 
         std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_integral<typename BackInsertable::value_type>::value && 
         std::is_unsigned<typename BackInsertable::value_type>::value &&
         !std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_integral<typename BackInsertable::value_type>::value && 
         std::is_signed<typename BackInsertable::value_type>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
@@ -2118,6 +2123,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 // Floating point
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_floating_point<typename BackInsertable::value_type>::value && 
     sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
@@ -2144,6 +2150,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 }
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_floating_point<typename BackInsertable::value_type>::value && 
     sizeof(typename BackInsertable::value_type) < sizeof(double), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
@@ -2178,6 +2185,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 // Integral
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_integral<typename BackInsertable::value_type>::value && 
     std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
@@ -2203,6 +2211,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 }
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_integral<typename BackInsertable::value_type>::value && 
     std::is_unsigned<typename BackInsertable::value_type>::value &&
     !std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
@@ -2235,6 +2244,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 }
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_integral<typename BackInsertable::value_type>::value && 
     std::is_signed<typename BackInsertable::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const

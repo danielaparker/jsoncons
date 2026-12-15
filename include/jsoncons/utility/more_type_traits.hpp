@@ -660,6 +660,31 @@ namespace ext_traits {
     using
     has_size_exact = is_detected_exact<Ret, container_size_t, Container>;
 
+    // has_clear
+
+    template <typename Container>
+    using
+    container_clear_t = decltype(std::declval<Container>().clear());
+
+    template <typename Container>
+    using
+    has_clear = is_detected<container_clear_t, Container>;
+
+    // has_nothrow_clear
+
+    template <typename Container, typename = void>
+    struct has_nothrow_clear : std::false_type
+    {
+    };
+
+    template <typename Container>
+    struct has_nothrow_clear<Container,
+        void_t<decltype(std::declval<Container&>().clear())>>
+        : std::integral_constant<bool,
+            noexcept(std::declval<Container&>().clear())>
+    {
+    };
+
     // has_resize
 
     template <typename Container>
