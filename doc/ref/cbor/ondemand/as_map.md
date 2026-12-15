@@ -9,6 +9,10 @@ Returns a map view of a cbor item.
 
 The return value is a value of type [map_view](./map_view.md).
 
+#### Exceptions
+
+May throw std::bad_alloc if allocation of internal stack storage is required due to deep nesting and fails.
+
 ### Examples
 
 #### Access mapped value with string key
@@ -32,9 +36,12 @@ int main()
     auto item_result = cbor::ondemand::read_item(data);   
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto map_view = (*item_result).as_map();
+    auto item = *item_result;
+
+    auto map_view = item.as_map();
     if (auto key_result = map_view.at("bar"); key_result)
     {
         if (auto val_result = (*key_result).get_uint64(); val_result)
@@ -57,7 +64,6 @@ int main()
     {
         std::cout << "(2) " << key_result.error().message() << "\n";
     }
-    return 0;
 }
 ```
 Output:
@@ -87,9 +93,12 @@ int main()
     auto item_result = cbor::ondemand::read_item(data);   
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto map_view = (*item_result).as_map();
+    auto item = *item_result;
+
+    auto map_view = item.as_map();
     if (auto key_result = map_view.at(1u); key_result)
     {
         if (auto val_result = (*key_result).get_uint64(); val_result)
@@ -112,7 +121,6 @@ int main()
     {
         std::cout << "(2) " << key_result.error().message() << "\n";
     }
-    return 0;
 }
 ```
 Output:
@@ -126,6 +134,7 @@ Output:
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <iostream>
+#include <cassert>
 
 int main()
 {
@@ -144,7 +153,9 @@ int main()
     {
         return 1;
     }
-    auto map_view = (*item_result).as_map();
+    auto item = *item_result;
+
+    auto map_view = item.as_map();
     auto it = map_view.find("foo");
     assert(it != map_view.end());
     std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
@@ -154,8 +165,6 @@ int main()
     it = map_view.find(it, "baz");
     assert(it != map_view.end());
     std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
-
-    return 0;
 }
 ```
 Output:

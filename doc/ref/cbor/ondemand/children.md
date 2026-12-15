@@ -14,6 +14,10 @@ it ends where its parent does.
 
 The return value is a value of type [child_view](./child_view.md).
 
+#### Exceptions
+
+May throw std::bad_alloc if allocation of internal stack storage is required due to deep nesting and fails.
+
 ### Examples
 
 #### Indefinite length string chunks
@@ -76,18 +80,19 @@ int main()
     auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    assert(item_result.has_value());
+    auto item = *item_result;
 
     std::vector<cbor::ondemand::cbor_item> children;
-    for (cbor::ondemand::cbor_item child : item_result.value().children())
+    for (cbor::ondemand::cbor_item child : item.children())
     {
         children.push_back(child);
     }
     assert(children.size() == 3);
     assert(children[0].major_type() == cbor::cbor_major_type::unsigned_integer);
-    assert(children[0].type() == cbor::ondemand::cbor_type::integer);
+    assert(children[0].type() == cbor::ondemand::cbor_type::unsigned_integer);
     assert(children[0].argument() == 1);
     assert(children[1].type() == cbor::ondemand::cbor_type::array);
     assert(children[1].encoded_bytes().data() == data.data() + 2);
@@ -107,8 +112,6 @@ int main()
     assert(nested.size() == 2);
     assert(nested[0] == 2);
     assert(nested[1] == 3);
-
-    return 0;
 }
 
 #### Definite length map children
@@ -127,16 +130,20 @@ int main()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result.has_value());
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
     std::vector<uint64_t> values;
-    for (cbor::ondemand::cbor_item child : item_result.value().children())
+    for (cbor::ondemand::cbor_item child : item.children())
     {
         auto result = child.get_uint64();
         assert(result);
         std::cout << *result << "\n";
     }
-
-    return 0;
 }
 ```
 Output:
@@ -164,16 +171,20 @@ int main()
     };
 
     auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
-    assert(item_result.has_value());
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
     std::vector<uint64_t> values;
-    for (cbor::ondemand::cbor_item child : item_result.value().children())
+    for (cbor::ondemand::cbor_item child : item.children())
     {
         auto result = child.get_uint64();
         assert(result);
         std::cout << *result << "\n";
     }
-
-    return 0;
 }
 ```
 Output:
