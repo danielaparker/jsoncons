@@ -26,6 +26,7 @@
 #include <jsoncons/utility/binary.hpp>
 #include <jsoncons/utility/byte_string.hpp>
 #include <jsoncons/utility/unicode_traits.hpp>
+#include <jsoncons/utility/small_stack.hpp>
 
 #include <jsoncons_ext/msgpack/msgpack_error.hpp>
 #include <jsoncons_ext/msgpack/msgpack_options.hpp>
@@ -39,18 +40,8 @@ enum class parse_mode {root,accept,array,map_key,map_value};
 struct parse_state 
 {
     parse_mode mode; 
-    std::size_t length{0};
-    std::size_t index{0};
-
-    parse_state(parse_mode mode, std::size_t length) noexcept
-        : mode(mode), length(length)
-    {
-    }
-
-    parse_state(const parse_state&) = default;
-    parse_state(parse_state&&) = default;
-    
-    ~parse_state() = default;
+    std::size_t length;
+    std::size_t index;
 };
 
 template <typename Source,typename Allocator=std::allocator<char>>
@@ -76,7 +67,7 @@ class basic_msgpack_parser : public ser_context
     int max_nesting_depth_;
     std::basic_string<char,std::char_traits<char>,char_allocator_type> text_buffer_;
     std::vector<uint8_t,byte_allocator_type> bytes_buffer_;
-    std::vector<parse_state,parse_state_allocator_type> state_stack_;
+    small_stack<parse_state,8,parse_state_allocator_type> state_stack_;
 
 public:
     template <typename Sourceable>
@@ -89,7 +80,7 @@ public:
          bytes_buffer_(alloc),
          state_stack_(alloc)
     {
-        state_stack_.emplace_back(parse_mode::root,0);
+        state_stack_.push(parse_state{parse_mode::root,0,0});
     }
 
     void restart()
@@ -104,7 +95,7 @@ public:
         text_buffer_.clear();
         bytes_buffer_.clear();
         state_stack_.clear();
-        state_stack_.emplace_back(parse_mode::root,0);
+        state_stack_.push(parse_state{parse_mode::root,0,0});
         nesting_depth_ = 0;
     }
 
@@ -159,13 +150,13 @@ public:
     {
         while (!done_ && more_)
         {
-            switch (state_stack_.back().mode)
+            switch (state_stack_.top().mode)
             {
                 case parse_mode::array:
                 {
-                    if (state_stack_.back().index < state_stack_.back().length)
+                    if (state_stack_.top().index < state_stack_.top().length)
                     {
-                        ++state_stack_.back().index;
+                        ++state_stack_.top().index;
                         read_item(visitor, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
@@ -180,10 +171,10 @@ public:
                 }
                 case parse_mode::map_key:
                 {
-                    if (state_stack_.back().index < state_stack_.back().length)
+                    if (state_stack_.top().index < state_stack_.top().length)
                     {
-                        ++state_stack_.back().index;
-                        state_stack_.back().mode = parse_mode::map_value;
+                        ++state_stack_.top().index;
+                        state_stack_.top().mode = parse_mode::map_value;
                         read_item(visitor, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
@@ -198,7 +189,7 @@ public:
                 }
                 case parse_mode::map_value:
                 {
-                    state_stack_.back().mode = parse_mode::map_key;
+                    state_stack_.top().mode = parse_mode::map_key;
                     read_item(visitor, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
@@ -208,7 +199,7 @@ public:
                 }
                 case parse_mode::root:
                 {
-                    state_stack_.back().mode = parse_mode::accept;
+                    state_stack_.top().mode = parse_mode::accept;
                     read_item(visitor, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
@@ -683,7 +674,7 @@ private:
         {
             return;
         }
-        state_stack_.emplace_back(parse_mode::array,length);
+        state_stack_.push(parse_state{parse_mode::array,length,0});
         visitor.begin_array(length, semantic_tag::none, *this, ec);
         more_ = !cursor_mode_;
     }
@@ -694,7 +685,7 @@ private:
 
         visitor.end_array(*this, ec);
         more_ = !cursor_mode_;
-        state_stack_.pop_back();
+        state_stack_.pop();
     }
 
     void begin_object(generic_visitor& visitor, uint8_t type, std::error_code& ec)
@@ -710,7 +701,7 @@ private:
         {
             return;
         }
-        state_stack_.emplace_back(parse_mode::map_key,length);
+        state_stack_.push(parse_state{parse_mode::map_key,length,0});
         visitor.begin_object(length, semantic_tag::none, *this, ec);
         more_ = !cursor_mode_;
     }
@@ -720,7 +711,7 @@ private:
         --nesting_depth_;
         visitor.end_object(*this, ec);
         more_ = !cursor_mode_;
-        state_stack_.pop_back();
+        state_stack_.pop();
     }
 
     std::size_t get_size(uint8_t type, std::error_code& ec)

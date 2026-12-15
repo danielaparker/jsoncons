@@ -29,6 +29,7 @@
 #include <jsoncons/semantic_tag.hpp>
 #include <jsoncons/ser_common.hpp>
 #include <jsoncons/utility/unicode_traits.hpp>
+#include <jsoncons/utility/small_stack.hpp>
 
 #define JSONCONS_ILLEGAL_CONTROL_CHARACTER \
         case 0x00:case 0x01:case 0x02:case 0x03:case 0x04:case 0x05:case 0x06:case 0x07:case 0x08:case 0x0b: \
@@ -160,7 +161,7 @@ private:
     semantic_tag escape_tag_;
     std::basic_string<char_type,std::char_traits<char_type>,char_allocator_type> buffer_;
 
-    std::vector<parse_state,parse_state_allocator_type> state_stack_;
+    small_stack<parse_state,32,parse_state_allocator_type> state_stack_;
 
     // Noncopyable and nonmoveable
     basic_json_parser(const basic_json_parser&) = delete;
@@ -201,8 +202,6 @@ public:
     {
         buffer_.reserve(initial_buffer_capacity);
 
-        std::size_t initial_stack_capacity = options.max_nesting_depth() <= (default_initial_stack_capacity-2) ? (options.max_nesting_depth()+2) : default_initial_stack_capacity;
-        state_stack_.reserve(initial_stack_capacity );
         push_state(parse_state::root);
     }
 #if !defined(JSONCONS_NO_DEPRECATED)
@@ -232,8 +231,6 @@ public:
     {
         buffer_.reserve(initial_buffer_capacity);
 
-        std::size_t initial_stack_capacity = options.max_nesting_depth() <= (default_initial_stack_capacity-2) ? (options.max_nesting_depth()+2) : default_initial_stack_capacity;
-        state_stack_.reserve(initial_stack_capacity );
         push_state(parse_state::root);
     }
 #endif
@@ -275,7 +272,7 @@ public:
     parse_state parent() const
     {
         JSONCONS_ASSERT(state_stack_.size() >= 1);
-        return state_stack_.back();
+        return state_stack_.top();
     }
 
     bool done() const
@@ -2721,15 +2718,15 @@ private:
 
     void push_state(parse_state state)
     {
-        state_stack_.push_back(state);
+        state_stack_.push(state);
         //std::cout << "max_nesting_depth: " << max_nesting_depth_ << ", capacity: " << state_stack_.capacity() << ", nesting_depth: " << level_ << ", stack size: " << state_stack_.size() << "\n";
     }
 
     parse_state pop_state()
     {
         JSONCONS_ASSERT(!state_stack_.empty())
-        parse_state state = state_stack_.back();
-        state_stack_.pop_back();
+        parse_state state = state_stack_.top();
+        state_stack_.pop();
         return state;
     }
  
