@@ -41,55 +41,21 @@ Map                           | [children](children.md) or [as_map](as_map.md) |
 ```cpp
 template <typename T>
 using access_result = jsoncons::expected<T,jsoncons::cbor::ondemand::access_error>;
-
-struct cbor_item::cbor_integer
-{
-    bool is_negative;
-    std::uint64_t argument;
-};
-
-struct cbor_item::cbor_bignum
-{
-    bool is_negative;
-    jsoncons::span<const uint8_t> argument;
-};
-
-struct cbor_item::cbor_bigdecimal
-{
-    cbor_integer exponent;
-    cbor_item mantissa;
-};
-
-struct cbor_item::cbor_bigdecimal_int64_exp
-{
-    std::int64_t exponent;
-    cbor_item mantissa;
-};
-
-struct cbor_item::cbor_bigfloat
-{
-    cbor_integer exponent;
-    cbor_item mantissa;
-};
-
-struct cbor_item::cbor_bigfloat_int64_exp
-{
-    std::int64_t exponent;
-    cbor_item mantissa;
-};
-
-struct cbor_item::cbor_multi_dim_array
-{
-    array_layout layout;
-    cbor_item shape;
-    cbor_item elements;
-};
 ```
 
-Member type    |Definition
----------------|------------------------------
-[child_view](./child_view.md)  | A view of a cbor_item as a list of child items  
-[map_view](./map_view.md)      | A view of a cbor_item as a list of key-value pairs
+#### Nested types
+
+Type               |Definition
+-------------------|------------------------------
+cbor_integer              |struct cbor_integer{bool is_negative; std::uint64_t argument;};
+cbor_bignum               |struct cbor_bignum{bool is_negative; jsoncons::span<const uint8_t> argument;};
+cbor_bigdecimal           |struct cbor_bigdecimal{cbor_integer exponent; cbor_item mantissa; };
+cbor_bigdecimal_int64_exp |struct cbor_bigdecimal_int64_exp{std::int64_t exponent; cbor_item mantissa;};
+cbor_bigfloat             |struct cbor_bigfloat{cbor_integer exponent;cbor_item mantissa;};
+cbor_bigfloat_int64_exp   |struct cbor_bigfloat_int64_exp{std::int64_t exponent;cbor_item mantissa;};
+cbor_multi_dim_array      |struct cbor_multi_dim_array{array_layout layout;cbor_item shape;cbor_item elements;};
+[child_view](./child_view.md) | A view of a cbor_item as a list of child items  
+[map_view](./map_view.md)     | A view of a cbor_item as a list of key-value pairs
 
 #### Type discovery
 
