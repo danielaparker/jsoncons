@@ -32,6 +32,25 @@ namespace jsonschema {
         return c >= '0' && c <= '9';
     }
     
+    // One octet of a dotted quad: one to three decimal digits with a value of 0 to 255
+    inline bool is_dec_byte(jsoncons::string_view sv)
+    {
+        if (sv.empty() || sv.size() > 3)
+        {
+            return false;
+        }
+        std::size_t value = 0;
+        for (const char c : sv)
+        {
+            if (!is_digit(c))
+            {
+                return false;
+            }
+            value = value*10 + static_cast<std::size_t>(c - '0');
+        }
+        return value <= 0xff;
+    }
+    
     inline bool is_vchar(char c)
     {
         return c >= 0x21 && c <= 0x7E;        
@@ -288,10 +307,6 @@ namespace jsonschema {
                     switch (c)
                     {
                         case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7':case '8': case '9':
-                            dec_value = dec_value*10 + static_cast<std::size_t>(c - '0'); // just in case this piece is followed by a dot
-                            state = state_t::hexdig;
-                            ++digit_count;
-                            break;
                         case 'A':case 'B':case 'C':case 'D':case 'E':case 'F':
                         case 'a':case 'b':case 'c':case 'd':case 'e':case 'f':
                             state = state_t::hexdig;
@@ -349,10 +364,12 @@ namespace jsonschema {
                             }
                             break;
                         case '.':
-                            if (piece_count == 6 || has_unspecified)
+                            // The piece just read is the first octet of a dotted quad
+                            if ((piece_count == 6 || has_unspecified) && is_dec_byte(sv.substr(i - digit_count, digit_count)))
                             {
                                 ++piece_count2;
                                 state = state_t::decdig;
+                                digit_count = 0;
                                 dec_value = 0;
                             }
                             else
@@ -370,6 +387,10 @@ namespace jsonschema {
                     switch (c)
                     {
                         case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7':case '8': case '9':
+                            if (digit_count >= 3)
+                            {
+                                return false;
+                            }
                             dec_value = dec_value*10 + static_cast<std::size_t>(c - '0');
                             ++digit_count;
                             break;
@@ -460,7 +481,7 @@ namespace jsonschema {
                             state = state_t::decbyte;
                             decbyte_count = 0;
                             digit_count = 1;
-                            value = 0;
+                            value = static_cast<std::size_t>(c - '0');
                             break;
                         case 'b':
                             state = state_t::bindig;
