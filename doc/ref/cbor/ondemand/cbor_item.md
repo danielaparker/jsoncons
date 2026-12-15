@@ -22,6 +22,20 @@ support both contiguous and non-contiguous representations.  These
 functions may propagate exceptions thrown by the destination container's 
 resize() member function.  
 
+The following table summarizes the available functions for accessing or copying strings and arrays.
+
+CBOR representation	          | Zero-copy payload access | Copying access
+------------------------------|--------------------------|---------------
+Definite-length text string	  | get_string               | [copy_string](copy_string.md)
+Indefinite-length text string |	&mdash;     	         | [copy_string](copy_string.md)
+Definite-length byte string	  | get_byte_string          | [copy_byte_string](copy_byte_string.md)
+Indefinite-length byte string | &mdash;     	         | [copy_byte_string](copy_byte_string.md)
+Definite length typed array   | &mdash;                  | [copy_typed_array](copy_typed_array)
+Indefinite length typed array | &mdash;                  | [copy_typed_array](copy_typed_array)
+Array                         | &mdash;                  | [copy_array](copy_array.md)
+
+Arrays can also be traversed without copying using [children](children.md).
+
 #### Helper types
 
 ```cpp
