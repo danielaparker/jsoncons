@@ -22,6 +22,7 @@
 #include <jsoncons/ser_common.hpp>
 #include <jsoncons/semantic_tag.hpp>
 #include <jsoncons/utility/unicode_traits.hpp>
+#include <jsoncons/utility/small_stack.hpp>
 
 #include <jsoncons_ext/jsonpath/token_evaluator.hpp>
 #include <jsoncons_ext/jsonpath/jsonpath_error.hpp>
@@ -133,7 +134,7 @@ namespace detail {
 
         using argument_type = std::vector<pointer>;
         std::vector<argument_type> function_stack_;
-        std::vector<path_state> state_stack_;
+        small_stack<path_state,32> state_stack_;
         std::vector<token_type> output_stack_;
         std::vector<token_type> operator_stack_;
 
@@ -189,10 +190,10 @@ namespace detail {
             bool paths_required = false;
             int ancestor_depth = 0;
 
-            state_stack_.emplace_back(path_state::start);
+            state_stack_.push(path_state::start);
             while (p_ < input_end_ && !state_stack_.empty())
             {
-                switch (state_stack_.back())
+                switch (state_stack_.top())
                 {
                     case path_state::start: 
                     {
@@ -206,16 +207,16 @@ namespace detail {
                             {
                                 push_token(resources, token_type(resources.new_selector(current_node_selector<Json,JsonReference>())), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.emplace_back(path_state::relative_location);
+                                state_stack_.push(path_state::relative_location);
                                 ++p_;
                                 ++column_;
                                 break;
                             }
                             default:
                             {
-                                state_stack_.emplace_back(path_state::relative_location);
-                                state_stack_.emplace_back(path_state::expect_function_expr);
-                                state_stack_.emplace_back(path_state::unquoted_string);
+                                state_stack_.push(path_state::relative_location);
+                                state_stack_.push(path_state::expect_function_expr);
+                                state_stack_.push(path_state::unquoted_string);
                                 break;
                             }
                         }
@@ -231,7 +232,7 @@ namespace detail {
                                 push_token(resources, token_type(root_node_arg), ec);
                                 push_token(resources, token_type(resources.new_selector(root_selector<Json,JsonReference>(selector_id++))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
@@ -239,7 +240,7 @@ namespace detail {
                                 push_token(resources, token_type(current_node_arg), ec); // ISSUE
                                 push_token(resources, token_type(resources.new_selector(current_node_selector<Json,JsonReference>())), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
@@ -256,10 +257,10 @@ namespace detail {
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 ++p_;
                                 ++column_;
-                                state_stack_.back() = path_state::name_or_lbracket;
+                                state_stack_.top() = path_state::name_or_lbracket;
                                 break;
                             default:
-                                state_stack_.back() = path_state::relative_path;
+                                state_stack_.top() = path_state::relative_path;
                                 break;
                         }
                         break;
@@ -270,13 +271,13 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case '[': // [ can follow ..
-                                state_stack_.back() = path_state::bracket_specifier_or_union;
+                                state_stack_.top() = path_state::bracket_specifier_or_union;
                                 ++p_;
                                 ++column_;
                                 break;
                             default:
                                 buffer.clear();
-                                state_stack_.back() = path_state::relative_path;
+                                state_stack_.top() = path_state::relative_path;
                                 break;
                         }
                         break;
@@ -286,7 +287,7 @@ namespace detail {
                         push_token(resources, token_type(literal_arg, Json(buffer,semantic_tag::none,alloc_)), ec);
                         if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                         buffer.clear();
-                        state_stack_.pop_back(); // json_value
+                        state_stack_.pop(); // json_value
                         break;
                     }
                     case path_state::path_or_literal_or_function: 
@@ -298,8 +299,8 @@ namespace detail {
                                 break;
                             case '$':
                             case '@':
-                                state_stack_.back() = path_state::relative_location;
-                                state_stack_.push_back(path_state::root_or_current_node);
+                                state_stack_.top() = path_state::relative_location;
+                                state_stack_.push(path_state::root_or_current_node);
                                 break;
                             case '(':
                             {
@@ -307,20 +308,20 @@ namespace detail {
                                 ++column_;
                                 push_token(resources, lparen_arg, ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::expect_rparen;
-                                state_stack_.emplace_back(path_state::expression_rhs);
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.top() = path_state::expect_rparen;
+                                state_stack_.push(path_state::expression_rhs);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 break;
                             }
                             case '\'':
-                                state_stack_.back() = path_state::json_text;
-                                state_stack_.emplace_back(path_state::single_quoted_string);
+                                state_stack_.top() = path_state::json_text;
+                                state_stack_.push(path_state::single_quoted_string);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\"':
-                                state_stack_.back() = path_state::json_text;
-                                state_stack_.emplace_back(path_state::double_quoted_string);
+                                state_stack_.top() = path_state::json_text;
+                                state_stack_.push(path_state::double_quoted_string);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -342,13 +343,13 @@ namespace detail {
                             }
                             case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7':case '8':case '9':
                             {
-                                state_stack_.back() = path_state::json_value;
-                                state_stack_.emplace_back(path_state::number);
+                                state_stack_.top() = path_state::json_value;
+                                state_stack_.push(path_state::number);
                                 break;
                             }
                             default:
                             {
-                                state_stack_.back() = path_state::json_text_or_function_name;
+                                state_stack_.top() = path_state::json_text_or_function_name;
                                 break;
                             }
                         }
@@ -370,8 +371,8 @@ namespace detail {
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 push_token(resources, token_type(f), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::function_expression;
-                                state_stack_.emplace_back(path_state::zero_or_one_arguments);
+                                state_stack_.top() = path_state::function_expression;
+                                state_stack_.push(path_state::zero_or_one_arguments);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -394,7 +395,7 @@ namespace detail {
                                 push_token(resources, token_type(literal_arg, decoder.get_result()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             }
                         }
@@ -418,7 +419,7 @@ namespace detail {
                         push_token(resources, token_type(literal_arg, decoder.get_result()), ec);
                         if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                         buffer.clear();
-                        state_stack_.pop_back();
+                        state_stack_.pop();
                         break;
                     }
                     case path_state::json_text_or_function_name:
@@ -446,28 +447,28 @@ namespace detail {
                                 push_token(resources, token_type(literal_arg, decoder.get_result()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 p_ = parser.current();
                                 column_ = column_ + parser.column() - 1;
                                 break;
                             }
                             case '-':case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7':case '8':case '9':
-                                state_stack_.back() = path_state::json_text_or_function;
-                                state_stack_.emplace_back(path_state::number);
+                                state_stack_.top() = path_state::json_text_or_function;
+                                state_stack_.push(path_state::number);
                                 buffer.push_back(*p_);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\"':
-                                state_stack_.back() = path_state::json_text_or_function;
-                                state_stack_.emplace_back(path_state::json_text_string);
+                                state_stack_.top() = path_state::json_text_or_function;
+                                state_stack_.push(path_state::json_text_string);
                                 buffer.push_back(*p_);
                                 ++p_;
                                 ++column_;
                                 break;
                             default:
-                                state_stack_.back() = path_state::json_text_or_function;
-                                state_stack_.emplace_back(path_state::unquoted_string);
+                                state_stack_.top() = path_state::json_text_or_function;
+                                state_stack_.push(path_state::unquoted_string);
                                 buffer.push_back(*p_);
                                 ++p_;
                                 ++column_;
@@ -494,11 +495,11 @@ namespace detail {
                                 }
                                 else
                                 {
-                                    state_stack_.pop_back(); // number
+                                    state_stack_.pop(); // number
                                 }
                                 break;
                             default:
-                                state_stack_.pop_back(); // number
+                                state_stack_.pop(); // number
                                 break;
                         };
                         break;
@@ -520,7 +521,7 @@ namespace detail {
                                 break;
                             case '\"':
                                 buffer.push_back(*p_);
-                                state_stack_.pop_back(); 
+                                state_stack_.pop(); 
                                 ++p_;
                                 ++column_;
                                 break;
@@ -540,19 +541,19 @@ namespace detail {
                             case '*':
                                 push_token(resources, token_type(resources.new_selector(wildcard_selector<Json,JsonReference>())), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\'':
-                                state_stack_.back() = path_state::identifier;
-                                state_stack_.emplace_back(path_state::single_quoted_string);
+                                state_stack_.top() = path_state::identifier;
+                                state_stack_.push(path_state::single_quoted_string);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\"':
-                                state_stack_.back() = path_state::identifier;
-                                state_stack_.emplace_back(path_state::double_quoted_string);
+                                state_stack_.top() = path_state::identifier;
+                                state_stack_.push(path_state::double_quoted_string);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -562,8 +563,8 @@ namespace detail {
                                 return path_expression_type(alloc_);
                             default:
                                 buffer.clear();
-                                state_stack_.back() = path_state::identifier_or_function_expr;
-                                state_stack_.emplace_back(path_state::unquoted_string);
+                                state_stack_.top() = path_state::identifier_or_function_expr;
+                                state_stack_.push(path_state::unquoted_string);
                                 break;
                         }
                         break;
@@ -585,8 +586,8 @@ namespace detail {
                                 push_token(resources, current_node_arg, ec);
                                 push_token(resources, token_type(f), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::function_expression;
-                                state_stack_.emplace_back(path_state::zero_or_one_arguments);
+                                state_stack_.top() = path_state::function_expression;
+                                state_stack_.push(path_state::zero_or_one_arguments);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -596,7 +597,7 @@ namespace detail {
                                 push_token(resources, token_type(resources.new_selector(identifier_selector<Json,JsonReference>(buffer))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.pop_back(); 
+                                state_stack_.pop(); 
                                 break;
                             }
                         }
@@ -620,8 +621,8 @@ namespace detail {
                                 push_token(resources, current_node_arg, ec);
                                 push_token(resources, token_type(f), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::function_expression;
-                                state_stack_.emplace_back(path_state::zero_or_one_arguments);
+                                state_stack_.top() = path_state::function_expression;
+                                state_stack_.push(path_state::zero_or_one_arguments);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -647,9 +648,9 @@ namespace detail {
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 push_token(resources, token_type(begin_expression_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.emplace_back(path_state::argument);
-                                state_stack_.emplace_back(path_state::expression_rhs);
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::argument);
+                                state_stack_.push(path_state::expression_rhs);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -657,7 +658,7 @@ namespace detail {
                             {
                                 push_token(resources, token_type(end_function_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back(); 
+                                state_stack_.pop(); 
                                 ++p_;
                                 ++column_;
                                 break;
@@ -676,15 +677,15 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case ')':
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             default:
                                 push_token(resources, token_type(begin_expression_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::one_or_more_arguments;
-                                state_stack_.emplace_back(path_state::argument);
-                                state_stack_.emplace_back(path_state::expression_rhs);
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.top() = path_state::one_or_more_arguments;
+                                state_stack_.push(path_state::argument);
+                                state_stack_.push(path_state::expression_rhs);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 break;
                         }
                         break;
@@ -697,14 +698,14 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case ')':
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case ',':
                                 push_token(resources, token_type(begin_expression_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.emplace_back(path_state::argument);
-                                state_stack_.emplace_back(path_state::expression_rhs);
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::argument);
+                                state_stack_.push(path_state::expression_rhs);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -725,7 +726,7 @@ namespace detail {
                                 push_token(resources, argument_arg, ec);
                                 //push_token(resources, argument_arg, ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             }
                             default:
@@ -754,7 +755,7 @@ namespace detail {
                                 }
                                 else
                                 {
-                                    state_stack_.pop_back(); // unquoted_string
+                                    state_stack_.pop(); // unquoted_string
                                 }
                                 break;
                         };
@@ -766,22 +767,22 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case '.':
-                                state_stack_.emplace_back(path_state::recursive_descent_or_expression_lhs);
+                                state_stack_.push(path_state::recursive_descent_or_expression_lhs);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '[':
-                                state_stack_.emplace_back(path_state::bracket_specifier_or_union);
+                                state_stack_.push(path_state::bracket_specifier_or_union);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '^':
                                 ancestor_depth = 0;
-                                state_stack_.emplace_back(path_state::parent_operator);
-                                state_stack_.emplace_back(path_state::ancestor_depth);
+                                state_stack_.push(path_state::parent_operator);
+                                state_stack_.push(path_state::ancestor_depth);
                                 break;
                             default:
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                         };
                         break;
@@ -792,7 +793,7 @@ namespace detail {
                         ancestor_depth = 0;
                         ++p_;
                         ++column_;
-                        state_stack_.pop_back();
+                        state_stack_.pop();
                         break;
                     }
                     case path_state::ancestor_depth: 
@@ -811,7 +812,7 @@ namespace detail {
                             }
                             default:
                             {
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             }
                         }
@@ -824,41 +825,41 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case '.':
-                                state_stack_.emplace_back(path_state::recursive_descent_or_expression_lhs);
+                                state_stack_.push(path_state::recursive_descent_or_expression_lhs);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '[':
-                                state_stack_.emplace_back(path_state::bracket_specifier_or_union);
+                                state_stack_.push(path_state::bracket_specifier_or_union);
                                 ++p_;
                                 ++column_;
                                 break;
                             case ')':
                             {
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             }
                             case '|':
                                 ++p_;
                                 ++column_;
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
-                                state_stack_.emplace_back(path_state::expect_or);
+                                state_stack_.push(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::expect_or);
                                 break;
                             case '&':
                                 ++p_;
                                 ++column_;
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
-                                state_stack_.emplace_back(path_state::expect_and);
+                                state_stack_.push(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::expect_and);
                                 break;
                             case '<':
                             case '>':
                             {
-                                state_stack_.emplace_back(path_state::comparator_expression);
+                                state_stack_.push(path_state::comparator_expression);
                                 break;
                             }
                             case '=':
                             {
-                                state_stack_.emplace_back(path_state::eq_or_regex);
+                                state_stack_.push(path_state::eq_or_regex);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -867,40 +868,40 @@ namespace detail {
                             {
                                 ++p_;
                                 ++column_;
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
-                                state_stack_.emplace_back(path_state::cmp_ne);
+                                state_stack_.push(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::cmp_ne);
                                 break;
                             }
                             case '+':
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 push_token(resources, token_type(resources.get_plus_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 ++p_;
                                 ++column_;
                                 break;
                             case '-':
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 push_token(resources, token_type(resources.get_minus_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 ++p_;
                                 ++column_;
                                 break;
                             case '*':
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 push_token(resources, token_type(resources.get_mult_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 ++p_;
                                 ++column_;
                                 break;
                             case '/':
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 push_token(resources, token_type(resources.get_div_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 ++p_;
                                 ++column_;
                                 break;
                             case '%':
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 push_token(resources, token_type(resources.get_modulus_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 ++p_;
@@ -908,7 +909,7 @@ namespace detail {
                                 break;
                             case ']':
                             case ',':
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             default:
                                 ec = jsonpath_errc::expected_separator;
@@ -922,7 +923,7 @@ namespace detail {
                             case '|':
                                 push_token(resources, token_type(resources.get_or_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back(); 
+                                state_stack_.pop(); 
                                 ++p_;
                                 ++column_;
                                 break;
@@ -939,7 +940,7 @@ namespace detail {
                             case '&':
                                 push_token(resources, token_type(resources.get_and_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back(); // expect_and
+                                state_stack_.pop(); // expect_and
                                 ++p_;
                                 ++column_;
                                 break;
@@ -958,19 +959,19 @@ namespace detail {
                             case '<':
                                 ++p_;
                                 ++column_;
-                                state_stack_.back() = path_state::path_or_literal_or_function;
-                                state_stack_.emplace_back(path_state::cmp_lt_or_lte);
+                                state_stack_.top() = path_state::path_or_literal_or_function;
+                                state_stack_.push(path_state::cmp_lt_or_lte);
                                 break;
                             case '>':
                                 ++p_;
                                 ++column_;
-                                state_stack_.back() = path_state::path_or_literal_or_function;
-                                state_stack_.emplace_back(path_state::cmp_gt_or_gte);
+                                state_stack_.top() = path_state::path_or_literal_or_function;
+                                state_stack_.push(path_state::cmp_gt_or_gte);
                                 break;
                             default:
                                 if (state_stack_.size() > 1)
                                 {
-                                    state_stack_.pop_back();
+                                    state_stack_.pop();
                                 }
                                 else
                                 {
@@ -990,7 +991,7 @@ namespace detail {
                             {
                                 push_token(resources, token_type(resources.get_eq_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::path_or_literal_or_function;
+                                state_stack_.top() = path_state::path_or_literal_or_function;
                                 ++p_;
                                 ++column_;
                                 break;
@@ -999,13 +1000,13 @@ namespace detail {
                             {
                                 ++p_;
                                 ++column_;
-                                state_stack_.emplace_back(path_state::expect_regex);
+                                state_stack_.push(path_state::expect_regex);
                                 break;
                             }
                             default:
                                 if (state_stack_.size() > 1)
                                 {
-                                    state_stack_.pop_back();
+                                    state_stack_.pop();
                                 }
                                 else
                                 {
@@ -1022,9 +1023,9 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case '/':
-                                state_stack_.back() = path_state::regex;
-                                state_stack_.emplace_back(path_state::regex_options);
-                                state_stack_.emplace_back(path_state::regex_pattern);
+                                state_stack_.top() = path_state::regex;
+                                state_stack_.push(path_state::regex_options);
+                                state_stack_.push(path_state::regex_pattern);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1045,7 +1046,7 @@ namespace detail {
                         if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                         buffer.clear();
                         buffer2.clear();
-                        state_stack_.pop_back();
+                        state_stack_.pop();
                         break;
                     }
                     case path_state::regex_pattern: 
@@ -1054,7 +1055,7 @@ namespace detail {
                         {                   
                             case '/':
                                 {
-                                    state_stack_.pop_back();
+                                    state_stack_.pop();
                                     ++p_;
                                     ++column_;
                                 }
@@ -1078,7 +1079,7 @@ namespace detail {
                         }
                         else
                         {
-                            state_stack_.pop_back();
+                            state_stack_.pop();
                         }
                         break;
                     }
@@ -1089,14 +1090,14 @@ namespace detail {
                             case '=':
                                 push_token(resources, token_type(resources.get_lte_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
                             default:
                                 push_token(resources, token_type(resources.get_lt_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                         }
                         break;
@@ -1108,7 +1109,7 @@ namespace detail {
                             case '=':
                                 push_token(resources, token_type(resources.get_gte_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back(); 
+                                state_stack_.pop(); 
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1116,7 +1117,7 @@ namespace detail {
                                 //std::cout << "Parse: gt_operator\n";
                                 push_token(resources, token_type(resources.get_gt_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back(); 
+                                state_stack_.pop(); 
                                 break;
                         }
                         break;
@@ -1128,7 +1129,7 @@ namespace detail {
                             case '=':
                                 push_token(resources, token_type(resources.get_ne_operator()), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back(); 
+                                state_stack_.pop(); 
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1142,18 +1143,18 @@ namespace detail {
                         push_token(resources, token_type(resources.new_selector(identifier_selector<Json,JsonReference>(buffer))), ec);
                         if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                         buffer.clear();
-                        state_stack_.pop_back(); 
+                        state_stack_.pop(); 
                         break;
                     case path_state::single_quoted_string:
                         switch (*p_)
                         {
                             case '\'':
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\\':
-                                state_stack_.emplace_back(path_state::quoted_string_escape_char);
+                                state_stack_.push(path_state::quoted_string_escape_char);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1168,12 +1169,12 @@ namespace detail {
                         switch (*p_)
                         {
                             case '\"':
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\\':
-                                state_stack_.emplace_back(path_state::quoted_string_escape_char);
+                                state_stack_.push(path_state::quoted_string_escape_char);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1191,12 +1192,12 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case ',':
-                                state_stack_.back() = path_state::bracket_specifier_or_union;
+                                state_stack_.top() = path_state::bracket_specifier_or_union;
                                 ++p_;
                                 ++column_;
                                 break;
                             case ']':
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1212,7 +1213,7 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case ']':
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1232,7 +1233,7 @@ namespace detail {
                                 ++column_;
                                 push_token(resources, rparen_arg, ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::expression_rhs;
+                                state_stack_.top() = path_state::expression_rhs;
                                 break;
                             default:
                                 ec = jsonpath_errc::expected_rparen;
@@ -1251,11 +1252,11 @@ namespace detail {
                                 push_token(resources, token_type(begin_expression_arg), ec);
                                 push_token(resources, lparen_arg, ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::expression);
-                                state_stack_.emplace_back(path_state::expect_rparen);
-                                state_stack_.emplace_back(path_state::expression_rhs);
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::expression);
+                                state_stack_.push(path_state::expect_rparen);
+                                state_stack_.push(path_state::expression_rhs);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1265,44 +1266,44 @@ namespace detail {
                                 push_token(resources, token_type(begin_union_arg), ec);
                                 push_token(resources, token_type(begin_filter_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::filter_expression);
-                                state_stack_.emplace_back(path_state::expression_rhs);
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::filter_expression);
+                                state_stack_.push(path_state::expression_rhs);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 ++p_;
                                 ++column_;
                                 break;
                             }
                             case '*':
-                                state_stack_.back() = path_state::wildcard_or_union;
+                                state_stack_.top() = path_state::wildcard_or_union;
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\'':
-                                state_stack_.back() = path_state::identifier_or_union;
-                                state_stack_.push_back(path_state::single_quoted_string);
+                                state_stack_.top() = path_state::identifier_or_union;
+                                state_stack_.push(path_state::single_quoted_string);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\"':
-                                state_stack_.back() = path_state::identifier_or_union;
-                                state_stack_.push_back(path_state::double_quoted_string);
+                                state_stack_.top() = path_state::identifier_or_union;
+                                state_stack_.push(path_state::double_quoted_string);
                                 ++p_;
                                 ++column_;
                                 break;
                             case ':': // slice_expression
-                                state_stack_.back() = path_state::index_or_slice_or_union;
+                                state_stack_.top() = path_state::index_or_slice_or_union;
                                 break;
                             case '-':case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7':case '8':case '9':
-                                state_stack_.back() = path_state::index_or_slice_or_union;
-                                state_stack_.emplace_back(path_state::integer);
+                                state_stack_.top() = path_state::index_or_slice_or_union;
+                                state_stack_.push(path_state::integer);
                                 break;
                             case '$':
                                 push_token(resources, token_type(begin_union_arg), ec);
                                 push_token(resources, root_node_arg, ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::relative_location);                                
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::relative_location);                                
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1311,8 +1312,8 @@ namespace detail {
                                 push_token(resources, token_type(current_node_arg), ec); // ISSUE
                                 push_token(resources, token_type(resources.new_selector(current_node_selector<Json,JsonReference>())), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::relative_location);
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::relative_location);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1328,21 +1329,21 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case ':': // slice_expression
-                                state_stack_.back() = path_state::index_or_slice;
+                                state_stack_.top() = path_state::index_or_slice;
                                 break;
                             case '-':case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7':case '8':case '9':
-                                state_stack_.back() = path_state::index_or_slice;
-                                state_stack_.emplace_back(path_state::integer);
+                                state_stack_.top() = path_state::index_or_slice;
+                                state_stack_.push(path_state::integer);
                                 break;
                             case '(':
                             {
                                 push_token(resources, token_type(begin_expression_arg), ec);
                                 push_token(resources, lparen_arg, ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::expression;
-                                state_stack_.emplace_back(path_state::expect_rparen);
-                                state_stack_.emplace_back(path_state::expression_rhs);
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.top() = path_state::expression;
+                                state_stack_.push(path_state::expect_rparen);
+                                state_stack_.push(path_state::expression_rhs);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1351,9 +1352,9 @@ namespace detail {
                             {
                                 push_token(resources, token_type(begin_filter_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::filter_expression;
-                                state_stack_.emplace_back(path_state::expression_rhs);
-                                state_stack_.emplace_back(path_state::path_or_literal_or_function);
+                                state_stack_.top() = path_state::filter_expression;
+                                state_stack_.push(path_state::expression_rhs);
+                                state_stack_.push(path_state::path_or_literal_or_function);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1361,7 +1362,7 @@ namespace detail {
                             case '*':
                                 push_token(resources, token_type(resources.new_selector(wildcard_selector<Json,JsonReference>())), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::relative_location;
+                                state_stack_.top() = path_state::relative_location;
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1369,7 +1370,7 @@ namespace detail {
                                 push_token(resources, token_type(root_node_arg), ec);
                                 push_token(resources, token_type(resources.new_selector(root_selector<Json,JsonReference>(selector_id++))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::relative_location;
+                                state_stack_.top() = path_state::relative_location;
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1377,19 +1378,19 @@ namespace detail {
                                 push_token(resources, token_type(current_node_arg), ec); // ISSUE
                                 push_token(resources, token_type(resources.new_selector(current_node_selector<Json,JsonReference>())), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::relative_location;
+                                state_stack_.top() = path_state::relative_location;
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\'':
-                                state_stack_.back() = path_state::identifier;
-                                state_stack_.push_back(path_state::single_quoted_string);
+                                state_stack_.top() = path_state::identifier;
+                                state_stack_.push(path_state::single_quoted_string);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '\"':
-                                state_stack_.back() = path_state::identifier;
-                                state_stack_.push_back(path_state::double_quoted_string);
+                                state_stack_.top() = path_state::identifier;
+                                state_stack_.push(path_state::double_quoted_string);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1404,12 +1405,12 @@ namespace detail {
                         {
                             case '-':
                                 buffer.push_back(*p_);
-                                state_stack_.back() = path_state::digit;
+                                state_stack_.top() = path_state::digit;
                                 ++p_;
                                 ++column_;
                                 break;
                             default:
-                                state_stack_.back() = path_state::digit;
+                                state_stack_.top() = path_state::digit;
                                 break;
                         }
                         break;
@@ -1422,7 +1423,7 @@ namespace detail {
                                 ++column_;
                                 break;
                             default:
-                                state_stack_.pop_back(); // digit
+                                state_stack_.pop(); // digit
                                 break;
                         }
                         break;
@@ -1449,7 +1450,7 @@ namespace detail {
                                 push_token(resources, token_type(resources.new_selector(index_selector<Json,JsonReference>(n))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.pop_back(); // index_or_slice_or_union
+                                state_stack_.pop(); // index_or_slice_or_union
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1479,8 +1480,8 @@ namespace detail {
                                 push_token(resources, token_type(separator_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::union_element);
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::union_element);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1501,9 +1502,9 @@ namespace detail {
                                 }
                                 push_token(resources, token_type(begin_union_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::slice_expression_stop);
-                                state_stack_.emplace_back(path_state::integer);
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::slice_expression_stop);
+                                state_stack_.push(path_state::integer);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1537,11 +1538,11 @@ namespace detail {
                                 push_token(resources, token_type(resources.new_selector(slice_selector<Json,JsonReference>(slic))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 slic = slice{};
-                                state_stack_.pop_back(); // bracket_specifier2
+                                state_stack_.pop(); // bracket_specifier2
                                 break;
                             case ':':
-                                state_stack_.back() = path_state::slice_expression_step;
-                                state_stack_.emplace_back(path_state::integer);
+                                state_stack_.top() = path_state::slice_expression_step;
+                                state_stack_.push(path_state::integer);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1581,7 +1582,7 @@ namespace detail {
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
                                 slic = slice{};
-                                state_stack_.pop_back(); // slice_expression_step
+                                state_stack_.pop(); // slice_expression_step
                                 break;
                             default:
                                 ec = jsonpath_errc::expected_rbracket;
@@ -1600,7 +1601,7 @@ namespace detail {
                                 push_token(resources, token_type(resources.new_selector(identifier_selector<Json,JsonReference>(buffer))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1609,8 +1610,8 @@ namespace detail {
                                 push_token(resources, token_type(resources.new_selector(identifier_selector<Json,JsonReference>(buffer))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::relative_path);                                
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::relative_path);                                
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1618,8 +1619,8 @@ namespace detail {
                                 push_token(resources, token_type(begin_union_arg), ec);
                                 push_token(resources, token_type(resources.new_selector(identifier_selector<Json,JsonReference>(buffer))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::relative_path);                                
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::relative_path);                                
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1629,8 +1630,8 @@ namespace detail {
                                 push_token(resources, token_type(separator_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::relative_path);                                
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::relative_path);                                
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1648,26 +1649,26 @@ namespace detail {
                                 advance_past_space_character();
                                 break;
                             case '.':
-                                state_stack_.emplace_back(path_state::relative_path);
+                                state_stack_.push(path_state::relative_path);
                                 ++p_;
                                 ++column_;
                                 break;
                             case '[':
-                                state_stack_.emplace_back(path_state::bracket_specifier_or_union);
+                                state_stack_.push(path_state::bracket_specifier_or_union);
                                 ++p_;
                                 ++column_;
                                 break;
                             case ',': 
                                 push_token(resources, token_type(separator_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.emplace_back(path_state::union_element);
+                                state_stack_.push(path_state::union_element);
                                 ++p_;
                                 ++column_;
                                 break;
                             case ']': 
                                 push_token(resources, token_type(end_union_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1686,7 +1687,7 @@ namespace detail {
                                 push_token(resources, token_type(resources.new_selector(identifier_selector<Json,JsonReference>(buffer))), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1696,8 +1697,8 @@ namespace detail {
                                 push_token(resources, token_type(separator_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::union_element);                                
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::union_element);                                
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1719,7 +1720,7 @@ namespace detail {
                                 push_token(resources, token_type(resources.new_selector(wildcard_selector<Json,JsonReference>())), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             default:
                                 ec = jsonpath_errc::expected_rbracket;
@@ -1753,7 +1754,7 @@ namespace detail {
 
                                 buffer.clear();
                                 
-                                state_stack_.pop_back(); // bracket_specifier
+                                state_stack_.pop(); // bracket_specifier
                                 break;
                             }
                             case ':':
@@ -1770,8 +1771,8 @@ namespace detail {
                                     slic.start_ = n;
                                     buffer.clear();
                                 }
-                                state_stack_.back() = path_state::slice_expression_stop;
-                                state_stack_.emplace_back(path_state::integer);
+                                state_stack_.top() = path_state::slice_expression_stop;
+                                state_stack_.push(path_state::integer);
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1791,7 +1792,7 @@ namespace detail {
                                 push_token(resources, token_type(resources.new_selector(wildcard_selector<Json,JsonReference>())), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1801,8 +1802,8 @@ namespace detail {
                                 push_token(resources, token_type(separator_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                                 buffer.clear();
-                                state_stack_.back() = path_state::union_expression; // union
-                                state_stack_.emplace_back(path_state::union_element);                                
+                                state_stack_.top() = path_state::union_expression; // union
+                                state_stack_.push(path_state::union_element);                                
                                 ++p_;
                                 ++column_;
                                 break;
@@ -1818,60 +1819,60 @@ namespace detail {
                                 buffer.push_back('\"');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case '\'':
                                 buffer.push_back('\'');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case '\\': 
                                 buffer.push_back('\\');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case '/':
                                 buffer.push_back('/');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case 'b':
                                 buffer.push_back('\b');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case 'f':
                                 buffer.push_back('\f');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case 'n':
                                 buffer.push_back('\n');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case 'r':
                                 buffer.push_back('\r');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case 't':
                                 buffer.push_back('\t');
                                 ++p_;
                                 ++column_;
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             case 'u':
                                 ++p_;
                                 ++column_;
-                                state_stack_.back() = path_state::escape_u1;
+                                state_stack_.top() = path_state::escape_u1;
                                 break;
                             default:
                                 ec = jsonpath_errc::illegal_escaped_character;
@@ -1886,7 +1887,7 @@ namespace detail {
                         }
                         ++p_;
                         ++column_;
-                        state_stack_.back() = path_state::escape_u2;
+                        state_stack_.top() = path_state::escape_u2;
                         break;
                     case path_state::escape_u2:
                         cp = append_to_codepoint(cp, *p_, ec);
@@ -1896,7 +1897,7 @@ namespace detail {
                         }
                         ++p_;
                         ++column_;
-                        state_stack_.back() = path_state::escape_u3;
+                        state_stack_.top() = path_state::escape_u3;
                         break;
                     case path_state::escape_u3:
                         cp = append_to_codepoint(cp, *p_, ec);
@@ -1906,7 +1907,7 @@ namespace detail {
                         }
                         ++p_;
                         ++column_;
-                        state_stack_.back() = path_state::escape_u4;
+                        state_stack_.top() = path_state::escape_u4;
                         break;
                     case path_state::escape_u4:
                         cp = append_to_codepoint(cp, *p_, ec);
@@ -1918,7 +1919,7 @@ namespace detail {
                         {
                             ++p_;
                             ++column_;
-                            state_stack_.back() = path_state::escape_expect_surrogate_pair1;
+                            state_stack_.top() = path_state::escape_expect_surrogate_pair1;
                         }
                         else if (JSONCONS_UNLIKELY(unicode_traits::is_low_surrogate(cp)))
                         {
@@ -1930,7 +1931,7 @@ namespace detail {
                             unicode_traits::convert(&cp, 1, buffer);
                             ++p_;
                             ++column_;
-                            state_stack_.pop_back();
+                            state_stack_.pop();
                         }
                         break;
                     case path_state::escape_expect_surrogate_pair1:
@@ -1939,7 +1940,7 @@ namespace detail {
                             case '\\': 
                                 ++p_;
                                 ++column_;
-                                state_stack_.back() = path_state::escape_expect_surrogate_pair2;
+                                state_stack_.top() = path_state::escape_expect_surrogate_pair2;
                                 break;
                             default:
                                 ec = jsonpath_errc::invalid_codepoint;
@@ -1952,7 +1953,7 @@ namespace detail {
                             case 'u': 
                                 ++p_;
                                 ++column_;
-                                state_stack_.back() = path_state::escape_u5;
+                                state_stack_.top() = path_state::escape_u5;
                                 break;
                             default:
                                 ec = jsonpath_errc::invalid_codepoint;
@@ -1967,7 +1968,7 @@ namespace detail {
                         }
                         ++p_;
                         ++column_;
-                        state_stack_.back() = path_state::escape_u6;
+                        state_stack_.top() = path_state::escape_u6;
                         break;
                     case path_state::escape_u6:
                         cp2 = append_to_codepoint(cp2, *p_, ec);
@@ -1977,7 +1978,7 @@ namespace detail {
                         }
                         ++p_;
                         ++column_;
-                        state_stack_.back() = path_state::escape_u7;
+                        state_stack_.top() = path_state::escape_u7;
                         break;
                     case path_state::escape_u7:
                         cp2 = append_to_codepoint(cp2, *p_, ec);
@@ -1987,7 +1988,7 @@ namespace detail {
                         }
                         ++p_;
                         ++column_;
-                        state_stack_.back() = path_state::escape_u8;
+                        state_stack_.top() = path_state::escape_u8;
                         break;
                     case path_state::escape_u8:
                     {
@@ -2003,7 +2004,7 @@ namespace detail {
                         }
                         uint32_t codepoint = 0x10000 + ((cp & 0x3FF) << 10) + (cp2 & 0x3FF);
                         unicode_traits::convert(&codepoint, 1, buffer);
-                        state_stack_.pop_back();
+                        state_stack_.pop();
                         ++p_;
                         ++column_;
                         break;
@@ -2020,7 +2021,7 @@ namespace detail {
                             {
                                 push_token(resources, token_type(end_filter_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             }
                             default:
@@ -2041,7 +2042,7 @@ namespace detail {
                             {
                                 push_token(resources, token_type(end_index_expression_arg), ec);
                                 if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
-                                state_stack_.pop_back();
+                                state_stack_.pop();
                                 break;
                             }
                             default:
@@ -2065,14 +2066,14 @@ namespace detail {
 
             while (state_stack_.size() > 1)
             {
-                switch (state_stack_.back())
+                switch (state_stack_.top())
                 {
                     case path_state::name_or_lbracket: 
-                        state_stack_.back() = path_state::relative_path;
+                        state_stack_.top() = path_state::relative_path;
                         break;
                     case path_state::relative_path: 
-                        state_stack_.back() = path_state::identifier_or_function_expr;
-                        state_stack_.emplace_back(path_state::unquoted_string);
+                        state_stack_.top() = path_state::identifier_or_function_expr;
+                        state_stack_.push(path_state::unquoted_string);
                         break;
                     case path_state::identifier_or_function_expr:
                         if (!buffer.empty()) // Can't be quoted string
@@ -2080,13 +2081,13 @@ namespace detail {
                             push_token(resources, token_type(resources.new_selector(identifier_selector<Json,JsonReference>(buffer))), ec);
                             if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                         }
-                        state_stack_.pop_back(); 
+                        state_stack_.pop(); 
                         break;
                     case path_state::unquoted_string: 
-                        state_stack_.pop_back(); // unquoted_string
+                        state_stack_.pop(); // unquoted_string
                         break;                    
                     case path_state::relative_location: 
-                        state_stack_.pop_back();
+                        state_stack_.pop();
                         break;
                     case path_state::identifier:
                         if (!buffer.empty()) // Can't be quoted string
@@ -2094,18 +2095,18 @@ namespace detail {
                             push_token(resources, token_type(resources.new_selector(identifier_selector<Json,JsonReference>(buffer))), ec);
                             if (JSONCONS_UNLIKELY(ec)) {return path_expression_type(alloc_);}
                         }
-                        state_stack_.pop_back(); 
+                        state_stack_.pop(); 
                         break;
                     case path_state::parent_operator: 
                     {
                         push_token(resources, token_type(resources.new_selector(parent_node_selector<Json,JsonReference>(ancestor_depth))), ec);
                         if (JSONCONS_UNLIKELY(ec)) { return path_expression_type(alloc_); }
                         paths_required = true;
-                        state_stack_.pop_back(); 
+                        state_stack_.pop(); 
                         break;
                     }
                     case path_state::ancestor_depth: 
-                        state_stack_.pop_back(); 
+                        state_stack_.pop(); 
                         break;
                     default:
                         ec = jsonpath_errc::syntax_error;
