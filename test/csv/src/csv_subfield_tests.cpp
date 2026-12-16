@@ -175,3 +175,35 @@ TEST_CASE("test_m_columns empty subfield with ignore_empty_values")
         CHECK(expected == j);
     }
 }
+
+TEST_CASE("test_m_columns nested subfield array")
+{
+    // A subfield inside a column_types group opens a second array in the same
+    // column, so only the outermost end_array may advance the column cursor.
+    SECTION("single column")
+    {
+        auto options = csv::csv_options{}
+            .assume_header(true)
+            .mapping_kind(csv::csv_mapping_kind::m_columns)
+            .subfield_delimiter(';')
+            .column_types("[string]*");
+
+        const std::string s = "a\nx;y\n";
+        jsoncons::json expected = R"({"a":[[["x","y"]]]})"_json;
+        jsoncons::json j = csv::decode_csv<jsoncons::json>(s, options);
+        CHECK(expected == j);
+    }
+    SECTION("subfield in last of several columns")
+    {
+        auto options = csv::csv_options{}
+            .assume_header(true)
+            .mapping_kind(csv::csv_mapping_kind::m_columns)
+            .subfield_delimiter(';')
+            .column_types("string,[string]*");
+
+        const std::string s = "a,b\np,x;y\n";
+        jsoncons::json expected = R"({"a":["p"],"b":[[["x","y"]]]})"_json;
+        jsoncons::json j = csv::decode_csv<jsoncons::json>(s, options);
+        CHECK(expected == j);
+    }
+}

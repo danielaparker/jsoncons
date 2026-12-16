@@ -413,8 +413,11 @@ namespace detail {
             if (level2_ > 0)
             {
                 cached_events_[name_index_].emplace_back(staj_events::end_array, semantic_tag::none, alloc_);
-                ++name_index_;
                 --level2_;
+                if (level2_ == 0)
+                {
+                    ++name_index_;
+                }
             }
             else
             {
