@@ -24,6 +24,7 @@
 #include <jsoncons/source.hpp>
 #include <jsoncons/utility/binary.hpp>
 #include <jsoncons/utility/unicode_traits.hpp>
+#include <jsoncons/utility/small_stack.hpp>
 
 #include <jsoncons_ext/ubjson/ubjson_error.hpp>
 #include <jsoncons_ext/ubjson/ubjson_options.hpp>
@@ -37,17 +38,9 @@ enum class parse_mode {root,accept,array,indefinite_array,strongly_typed_array,m
 struct parse_state 
 {
     parse_mode mode; 
-    std::size_t length{0};
+    std::size_t length;
     uint8_t type;
-    std::size_t index{0};
-
-    parse_state(parse_mode mode, std::size_t length, uint8_t type = 0) noexcept
-        : mode(mode), length(length), type(type)
-    {
-    }
-
-    parse_state(const parse_state&) = default;
-    parse_state(parse_state&&) = default;
+    std::size_t index;
 };
 
 template <typename Source,typename Allocator=std::allocator<char>>
@@ -70,7 +63,7 @@ class basic_ubjson_parser : public ser_context
     int max_nesting_depth_;
     std::size_t max_items_;
     std::basic_string<char,std::char_traits<char>,char_allocator_type> text_buffer_;
-    std::vector<parse_state,parse_state_allocator_type> state_stack_;
+    small_stack<parse_state,8,parse_state_allocator_type> state_stack_;
 public:
     template <typename Sourceable>
         basic_ubjson_parser(Sourceable&& source,
@@ -82,7 +75,7 @@ public:
          text_buffer_(alloc),
          state_stack_(alloc)
     {
-        state_stack_.emplace_back(parse_mode::root,0);
+        state_stack_.push(parse_state{parse_mode::root,0,0,0});
     }
 
     void restart()
@@ -96,7 +89,7 @@ public:
         done_ = false;
         text_buffer_.clear();
         state_stack_.clear();
-        state_stack_.emplace_back(parse_mode::root,0,uint8_t(0));
+        state_stack_.push(parse_state{parse_mode::root,0,uint8_t(0),0});
         nesting_depth_ = 0;
     }
 
@@ -151,13 +144,13 @@ public:
     {
         while (!done_ && more_)
         {
-            switch (state_stack_.back().mode)
+            switch (state_stack_.top().mode)
             {
                 case parse_mode::array:
                 {
-                    if (state_stack_.back().index < state_stack_.back().length)
+                    if (state_stack_.top().index < state_stack_.top().length)
                     {
-                        ++state_stack_.back().index;
+                        ++state_stack_.top().index;
                         read_type_and_value(visitor, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
@@ -172,10 +165,10 @@ public:
                 }
                 case parse_mode::strongly_typed_array:
                 {
-                    if (state_stack_.back().index < state_stack_.back().length)
+                    if (state_stack_.top().index < state_stack_.top().length)
                     {
-                        ++state_stack_.back().index;
-                        read_value(visitor, state_stack_.back().type, ec);
+                        ++state_stack_.top().index;
+                        read_value(visitor, state_stack_.top().type, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
                             return;
@@ -207,7 +200,7 @@ public:
                     }
                     else
                     {
-                        if (++state_stack_.back().index > max_items_)
+                        if (++state_stack_.top().index > max_items_)
                         {
                             ec = ubjson_errc::max_items_exceeded;
                             more_ = false;
@@ -223,15 +216,15 @@ public:
                 }
                 case parse_mode::map_key:
                 {
-                    if (state_stack_.back().index < state_stack_.back().length)
+                    if (state_stack_.top().index < state_stack_.top().length)
                     {
-                        ++state_stack_.back().index;
+                        ++state_stack_.top().index;
                         read_key(visitor, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
                             return;
                         }
-                        state_stack_.back().mode = parse_mode::map_value;
+                        state_stack_.top().mode = parse_mode::map_value;
                     }
                     else
                     {
@@ -241,7 +234,7 @@ public:
                 }
                 case parse_mode::map_value:
                 {
-                    state_stack_.back().mode = parse_mode::map_key;
+                    state_stack_.top().mode = parse_mode::map_key;
                     read_type_and_value(visitor, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
@@ -251,15 +244,15 @@ public:
                 }
                 case parse_mode::strongly_typed_map_key:
                 {
-                    if (state_stack_.back().index < state_stack_.back().length)
+                    if (state_stack_.top().index < state_stack_.top().length)
                     {
-                        ++state_stack_.back().index;
+                        ++state_stack_.top().index;
                         read_key(visitor, ec);
                         if (JSONCONS_UNLIKELY(ec))
                         {
                             return;
                         }
-                        state_stack_.back().mode = parse_mode::strongly_typed_map_value;
+                        state_stack_.top().mode = parse_mode::strongly_typed_map_value;
                     }
                     else
                     {
@@ -269,8 +262,8 @@ public:
                 }
                 case parse_mode::strongly_typed_map_value:
                 {
-                    state_stack_.back().mode = parse_mode::strongly_typed_map_key;
-                    read_value(visitor, state_stack_.back().type, ec);
+                    state_stack_.top().mode = parse_mode::strongly_typed_map_key;
+                    read_value(visitor, state_stack_.top().type, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
                         return;
@@ -297,7 +290,7 @@ public:
                     }
                     else
                     {
-                        if (++state_stack_.back().index > max_items_)
+                        if (++state_stack_.top().index > max_items_)
                         {
                             ec = ubjson_errc::max_items_exceeded;
                             more_ = false;
@@ -308,13 +301,13 @@ public:
                         {
                             return;
                         }
-                        state_stack_.back().mode = parse_mode::indefinite_map_value;
+                        state_stack_.top().mode = parse_mode::indefinite_map_value;
                     }
                     break;
                 }
                 case parse_mode::indefinite_map_value:
                 {
-                    state_stack_.back().mode = parse_mode::indefinite_map_key;
+                    state_stack_.top().mode = parse_mode::indefinite_map_key;
                     read_type_and_value(visitor, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
@@ -324,7 +317,7 @@ public:
                 }
                 case parse_mode::root:
                 {
-                    state_stack_.back().mode = parse_mode::accept;
+                    state_stack_.top().mode = parse_mode::accept;
                     read_type_and_value(visitor, ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
@@ -630,7 +623,7 @@ private:
                     more_ = false;
                     return;
                 }
-                state_stack_.emplace_back(parse_mode::strongly_typed_array,length,b);
+                state_stack_.push(parse_state{parse_mode::strongly_typed_array,length,b,0});
                 visitor.begin_array(length, semantic_tag::none, *this, ec);
                 more_ = !cursor_mode_;
             }
@@ -655,13 +648,13 @@ private:
                 more_ = false;
                 return;
             }
-            state_stack_.emplace_back(parse_mode::array,length);
+            state_stack_.push(parse_state{parse_mode::array,length,0,0});
             visitor.begin_array(length, semantic_tag::none, *this, ec);
             more_ = !cursor_mode_;
         }
         else
         {
-            state_stack_.emplace_back(parse_mode::indefinite_array,0);
+            state_stack_.push(parse_state{parse_mode::indefinite_array,0,0,0});
             visitor.begin_array(semantic_tag::none, *this, ec);
             more_ = !cursor_mode_;
         }
@@ -677,7 +670,7 @@ private:
         {
             more_ = false;
         }
-        state_stack_.pop_back();
+        state_stack_.pop();
     }
 
     void begin_object(json_visitor& visitor, std::error_code& ec)
@@ -727,7 +720,7 @@ private:
                     more_ = false;
                     return;
                 }
-                state_stack_.emplace_back(parse_mode::strongly_typed_map_key,length,b);
+                state_stack_.push(parse_state{parse_mode::strongly_typed_map_key,length,b,0});
                 visitor.begin_object(length, semantic_tag::none, *this, ec);
                 more_ = !cursor_mode_;
             }
@@ -761,13 +754,13 @@ private:
                     more_ = false;
                     return;
                 }
-                state_stack_.emplace_back(parse_mode::map_key,length);
+                state_stack_.push(parse_state{parse_mode::map_key,length,0,0});
                 visitor.begin_object(length, semantic_tag::none, *this, ec);
                 more_ = !cursor_mode_;
             }
             else
             {
-                state_stack_.emplace_back(parse_mode::indefinite_map_key,0);
+                state_stack_.push(parse_state{parse_mode::indefinite_map_key,0,0});
                 visitor.begin_object(semantic_tag::none, *this, ec);
                 more_ = !cursor_mode_;
             }
@@ -783,7 +776,7 @@ private:
         {
             more_ = false;
         }
-        state_stack_.pop_back();
+        state_stack_.pop();
     }
 
     std::size_t get_length(std::error_code& ec)
