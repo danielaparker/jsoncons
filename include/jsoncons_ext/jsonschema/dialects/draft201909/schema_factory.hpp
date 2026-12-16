@@ -41,7 +41,7 @@ namespace draft201909 {
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
 
         using schema_readers_type = schema_readers<Json>;
-        using validator_factory_factory_type = typename schema_factory_base<Json>::validator_factory_factory_type;
+        using schema_factory_factory_type = typename schema_factory_base<Json>::schema_factory_factory_type;
         using keyword_validator_ptr_type = typename std::unique_ptr<keyword_validator<Json>>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using recursive_ref_validator_type = recursive_ref_validator<Json>;
@@ -96,7 +96,7 @@ namespace draft201909 {
 
     public:
         schema_factory(std::unique_ptr<Json>&& root_schema,
-            const validator_factory_factory_type& factory_factory, 
+            const schema_factory_factory_type& factory_factory, 
             const evaluation_options& options, 
             const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary) noexcept

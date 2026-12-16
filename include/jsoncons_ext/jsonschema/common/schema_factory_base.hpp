@@ -34,7 +34,7 @@ namespace jsonschema {
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
 
         using schema_registry_type = schema_registry<Json>;
-        using validator_factory_factory_type = std::function<std::unique_ptr<schema_factory_base<Json>>(std::unique_ptr<Json>&&,
+        using schema_factory_factory_type = std::function<std::unique_ptr<schema_factory_base<Json>>(std::unique_ptr<Json>&&,
             const evaluation_options&,const std::vector<resolve_uri_type>&,
             const std::unordered_map<std::string,bool>&)>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
@@ -46,7 +46,7 @@ namespace jsonschema {
     private:
         std::string spec_version_;
         std::unique_ptr<Json> root_schema_{}; // reg
-        validator_factory_factory_type factory_factory_;
+        schema_factory_factory_type factory_factory_;
         evaluation_options options_;
         std::vector<resolve_uri_type> resolve_funcs_; // reg
         std::unordered_map<std::string,bool> vocabulary_;  // reg
@@ -56,7 +56,7 @@ namespace jsonschema {
 
         schema_factory_base(const std::string& version, 
             std::unique_ptr<Json>&& root_schema, 
-            const validator_factory_factory_type& factory_factory,
+            const schema_factory_factory_type& factory_factory,
             const evaluation_options& options, 
             const std::vector<resolve_uri_type>& resolve_funcs)
             : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
@@ -66,7 +66,7 @@ namespace jsonschema {
 
         schema_factory_base(const std::string& version, 
             std::unique_ptr<Json>&& root_schema, 
-            const validator_factory_factory_type& factory_factory,
+            const schema_factory_factory_type& factory_factory,
             const evaluation_options& options,
             const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary)
