@@ -264,8 +264,9 @@ namespace jsonschema {
                         {
                             auto schema_factory_base = factory_factory_(jsoncons::make_unique<Json>(sch), options_, 
                                 resolve_funcs_, vocabulary_);
-                            schema_factory_base->build_schema(context.get_base_uri().string(), registry);
-                            schema_val = schema_factory_base->get_document_schema(registry);
+                            schema_registry_type local_registry;
+                            schema_factory_base->build_schema(context.get_base_uri().string(), local_registry);
+                            schema_val = schema_factory_base->get_document_schema(local_registry);
                         }
                     }
                     else
