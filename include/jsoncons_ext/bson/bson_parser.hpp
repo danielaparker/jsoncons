@@ -24,6 +24,7 @@
 #include <jsoncons/source.hpp>
 #include <jsoncons/utility/binary.hpp>
 #include <jsoncons/utility/unicode_traits.hpp>
+#include <jsoncons/utility/small_stack.hpp>
 
 #include <jsoncons_ext/bson/bson_decimal128.hpp>
 #include <jsoncons_ext/bson/bson_error.hpp>
@@ -42,17 +43,7 @@ struct parse_state
     std::size_t length;
     std::size_t pos;
     uint8_t type;
-    std::size_t index{0};
-
-    parse_state(parse_mode mode_, std::size_t length_, std::size_t pos_, uint8_t type_ = 0) noexcept
-        : mode(mode_), length(length_), pos(pos_), type(type_)
-    {
-    }
-
-    parse_state(const parse_state&) = default;
-    parse_state(parse_state&&) = default;
-    parse_state& operator=(const parse_state&) = default;
-    parse_state& operator=(parse_state&&) = default;
+    std::size_t index;
 };
 
 template <typename Source,typename TempAlloc =std::allocator<char>>
@@ -76,7 +67,7 @@ class basic_bson_parser : public ser_context
     std::vector<uint8_t,byte_allocator_type> bytes_buffer_;
     string_type name_buffer_;
     string_type text_buffer_;
-    std::vector<parse_state,parse_state_allocator_type> state_stack_;
+    small_stack<parse_state,8,parse_state_allocator_type> state_stack_;
 public:
     template <typename Sourceable>
     basic_bson_parser(Sourceable&& source,
@@ -89,7 +80,7 @@ public:
          text_buffer_(temp_alloc),
          state_stack_(temp_alloc)
     {
-        state_stack_.emplace_back(parse_mode::root,0,0);
+        state_stack_.push(parse_state{parse_mode::root,0,0,0,0});
     }
 
     void restart()
@@ -105,7 +96,7 @@ public:
         name_buffer_.clear();
         text_buffer_.clear();
         state_stack_.clear();
-        state_stack_.emplace_back(parse_mode::root,0,0);
+        state_stack_.push(parse_state{parse_mode::root,0,0,0,0});
     }
 
     template <typename Sourceable>
@@ -157,9 +148,9 @@ public:
 
     void array_expected(json_visitor& visitor, std::error_code& ec)
     {
-        if (state_stack_.size() == 2 && state_stack_.back().mode == parse_mode::document)
+        if (state_stack_.size() == 2 && state_stack_.top().mode == parse_mode::document)
         {
-            state_stack_.back().mode = parse_mode::array;
+            state_stack_.top().mode = parse_mode::array;
             visitor.begin_array(semantic_tag::none, *this, ec);
             more_ = !cursor_mode_;
         }
@@ -176,17 +167,17 @@ public:
         
         while (!done_ && more_)
         {
-            switch (state_stack_.back().mode)
+            switch (state_stack_.top().mode)
             {
                 case parse_mode::root:
-                    state_stack_.back().mode = parse_mode::accept;
+                    state_stack_.top().mode = parse_mode::accept;
                     begin_document(visitor, ec);
                     break;
                 case parse_mode::document:
                 {
                     uint8_t type;
                     std::size_t n = source_.read(&type, 1);
-                    state_stack_.back().pos += n;
+                    state_stack_.top().pos += n;
                     if (JSONCONS_UNLIKELY(n != 1))
                     {
                         ec = bson_errc::unexpected_eof;
@@ -201,8 +192,8 @@ public:
                             more_ = false;
                             return;
                         }
-                        state_stack_.back().mode = parse_mode::value;
-                        state_stack_.back().type = type;
+                        state_stack_.top().mode = parse_mode::value;
+                        state_stack_.top().type = type;
                     }
                     else
                     {
@@ -219,7 +210,7 @@ public:
                 {
                     uint8_t type;
                     std::size_t n = source_.read(&type, 1);
-                    state_stack_.back().pos += n;
+                    state_stack_.top().pos += n;
                     if (JSONCONS_UNLIKELY(n != 1))
                     {
                         ec = bson_errc::unexpected_eof;
@@ -253,8 +244,8 @@ public:
                     break;
                 }
                 case parse_mode::value:
-                    state_stack_.back().mode = parse_mode::document;
-                    read_value(visitor,state_stack_.back().type,ec);
+                    state_stack_.top().mode = parse_mode::document;
+                    read_value(visitor,state_stack_.top().type,ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
                         more_ = false;
@@ -298,7 +289,7 @@ private:
 
         visitor.begin_object(semantic_tag::none, *this, ec);
         more_ = !cursor_mode_;
-        state_stack_.emplace_back(parse_mode::document,length,n);
+        state_stack_.push(parse_state{parse_mode::document,std::size_t(length),n,0,0});
     }
 
     void end_document(json_visitor& visitor, std::error_code& ec)
@@ -311,15 +302,15 @@ private:
         {
             more_ = false;
         }
-        if (JSONCONS_UNLIKELY(state_stack_.back().pos != state_stack_.back().length))
+        if (JSONCONS_UNLIKELY(state_stack_.top().pos != state_stack_.top().length))
         {
             ec = bson_errc::size_mismatch;
             more_ = false;
             return;
         }
-        std::size_t pos = state_stack_.back().pos;
-        state_stack_.pop_back();
-        state_stack_.back().pos += pos;
+        std::size_t pos = state_stack_.top().pos;
+        state_stack_.pop();
+        state_stack_.top().pos += pos;
     }
 
     void begin_array(json_visitor& visitor, std::error_code& ec)
@@ -346,7 +337,7 @@ private:
         {
             return;
         }
-        state_stack_.emplace_back(parse_mode::array, length, n);
+        state_stack_.push(parse_state{parse_mode::array, std::size_t(length), n,0,0});
     }
 
     void end_array(json_visitor& visitor, std::error_code& ec)
@@ -359,15 +350,15 @@ private:
         {
             more_ = false;
         }
-        if (JSONCONS_UNLIKELY(state_stack_.back().pos != state_stack_.back().length))
+        if (JSONCONS_UNLIKELY(state_stack_.top().pos != state_stack_.top().length))
         {
             ec = bson_errc::size_mismatch;
             more_ = false;
             return;
         }
-        std::size_t pos = state_stack_.back().pos;
-        state_stack_.pop_back();
-        state_stack_.back().pos += pos;
+        std::size_t pos = state_stack_.top().pos;
+        state_stack_.pop();
+        state_stack_.top().pos += pos;
     }
 
     void read_e_name(json_visitor& visitor, jsoncons::bson::container_type type, std::error_code& ec)
@@ -400,7 +391,7 @@ private:
             {
                 uint8_t buf[sizeof(double)]; 
                 std::size_t n = source_.read(buf, sizeof(double));
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != sizeof(double)))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -497,7 +488,7 @@ private:
             {
                 uint8_t c;
                 std::size_t n = source_.read(&c, 1);
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != 1))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -518,7 +509,7 @@ private:
             {
                 uint8_t buf[sizeof(int32_t)]; 
                 std::size_t n = source_.read(buf, sizeof(int32_t));
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != sizeof(int32_t)))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -535,7 +526,7 @@ private:
             {
                 uint8_t buf[sizeof(uint64_t)]; 
                 std::size_t n = source_.read(buf, sizeof(uint64_t));
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != sizeof(uint64_t)))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -552,7 +543,7 @@ private:
             {
                 uint8_t buf[sizeof(int64_t)]; 
                 std::size_t n = source_.read(buf, sizeof(int64_t));
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != sizeof(int64_t)))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -569,7 +560,7 @@ private:
             {
                 uint8_t buf[sizeof(int64_t)]; 
                 std::size_t n = source_.read(buf, sizeof(int64_t));
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != sizeof(int64_t)))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -585,7 +576,7 @@ private:
             {
                 uint8_t buf[sizeof(int32_t)]; 
                 std::size_t n = source_.read(buf, sizeof(int32_t));
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != sizeof(int32_t)))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -601,7 +592,7 @@ private:
                 }
                 uint8_t subtype;
                 n = source_.read(&subtype, 1);
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != 1))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -616,7 +607,7 @@ private:
                     more_ = false;
                     return;
                 }
-                state_stack_.back().pos += data.size();
+                state_stack_.top().pos += data.size();
 
                 visitor.byte_string_value(byte_string_view(data.data(), data.size()), subtype, *this, ec);
                 more_ = !cursor_mode_;
@@ -626,7 +617,7 @@ private:
             {
                 uint8_t buf[sizeof(uint64_t)*2]; 
                 std::size_t n = source_.read(buf, sizeof(buf));
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != sizeof(buf)))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -649,7 +640,7 @@ private:
             {
                 uint8_t buf[12]; 
                 std::size_t n = source_.read(buf, sizeof(buf));
-                state_stack_.back().pos += n;
+                state_stack_.top().pos += n;
                 if (JSONCONS_UNLIKELY(n != sizeof(buf)))
                 {
                     ec = bson_errc::unexpected_eof;
@@ -679,7 +670,7 @@ private:
         while (true)
         {
             std::size_t n = source_.read(&c, 1);
-            state_stack_.back().pos += n;
+            state_stack_.top().pos += n;
             if (JSONCONS_UNLIKELY(n != 1))
             {
                 ec = bson_errc::unexpected_eof;
@@ -735,7 +726,7 @@ private:
         }
         ++offset;
 
-        state_stack_.back().pos += offset;
+        state_stack_.top().pos += offset;
         return string_view{reinterpret_cast<const char*>(data.data()), data.size()};
     }
 };
