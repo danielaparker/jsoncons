@@ -489,10 +489,10 @@ namespace detail {
     };
 
 #if !defined(JSONCONS_NO_DEPRECATED)
+    template <typename BytesViewLike, typename CharT,
+    typename std::enable_if<ext_traits::is_bytes_view_like<BytesViewLike>::value,int>::type = 0>
     JSONCONS_DEPRECATED_MSG("Instead, use byte_string_view")
-    template <typename BytesViewLike, typename CharT>
-    typename std::enable_if<ext_traits::is_bytes_view_like<BytesViewLike>::value,void>::type
-    print_bytes(const BytesViewLike& bytes, std::basic_ostream<CharT>& os)
+    void print_bytes(const BytesViewLike& bytes, std::basic_ostream<CharT>& os)
     {
         std::basic_ostringstream<CharT> ss;
         ss.flags(std::ios::hex);
