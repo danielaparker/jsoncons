@@ -37,6 +37,7 @@ private:
     schema_store_type schema_store_; 
     std::vector<schema_ptr_type> subschemas_;
     std::vector<schema_location_type> unresolved_refs_;
+    std::map<jsoncons::uri, Json> unknown_keywords_;  // reg 
 
 public:
 
@@ -52,9 +53,24 @@ public:
         return unresolved_refs_ ;
     }
 
+    const std::map<jsoncons::uri, Json>& unknown_keywords() const
+    {
+        return unknown_keywords_;
+    }
+
+    std::map<jsoncons::uri, Json>& unknown_keywords() 
+    {
+        return unknown_keywords_ ;
+    }
+
     const schema_store_type& store() const
     {
         return schema_store_;
+    }
+
+    void add_unknown_keyword(const jsoncons::uri& uri, const Json& value)
+    {
+        this->unknown_keywords_.emplace(uri, value);
     }
 
     void save_schema(schema_ptr_type&& schema)

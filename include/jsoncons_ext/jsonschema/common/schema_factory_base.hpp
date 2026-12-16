@@ -50,11 +50,7 @@ namespace jsonschema {
         evaluation_options options_;
         std::vector<resolve_uri_type> resolve_funcs_; // reg
         std::unordered_map<std::string,bool> vocabulary_;  // reg
-
-        schema_ptr_type root_; // reg      
-        
-        // Owns external schemas
-        std::map<jsoncons::uri, Json> unknown_keywords_;  // reg 
+        schema_ptr_type root_; // reg             
 
     public:
 
@@ -84,11 +80,6 @@ namespace jsonschema {
         const Json& root_schema() const 
         {
             return *root_schema_;
-        }
-
-        void add_unknown_keyword(const jsoncons::uri& uri, const Json& value)
-        {
-            this->unknown_keywords_.emplace(uri, value);
         }
 
         const std::string& schema() const
@@ -188,8 +179,8 @@ namespace jsonschema {
                 else // no, nothing ref'd it, keep for later
                 {
                     //file.unknown_keywords.emplace(fragment, value);
-                    //this->unknown_keywords_.emplace(new_uri.uri(), value);
-                    add_unknown_keyword(new_uri.uri(), value);
+                    //registry.unknown_keywords().emplace(new_uri.uri(), value);
+                    registry.add_unknown_keyword(new_uri.uri(), value);
                 }
 
                 // recursively add possible subschemas of unknown keywords
@@ -221,13 +212,13 @@ namespace jsonschema {
             {
                 //std::string fragment = std::string(target.fragment());
 
-                auto it2 = this->unknown_keywords_.find(target.uri());
-                if (it2 != this->unknown_keywords_.end())
+                auto it2 = registry.unknown_keywords().find(target.uri());
+                if (it2 != registry.unknown_keywords().end())
                 {
                     auto& subsch = it2->second;
                     anchor_uri_map_type anchor_dict2;
                     auto s = make_cross_draft_schema(compilation_context<Json>(target), subsch, {}, anchor_dict2, registry);
-                    this->unknown_keywords_.erase(it2);
+                    registry.unknown_keywords().erase(it2);
                     auto orig = jsoncons::make_unique<ref_validator_type>(schema, target.uri(), s.get());
                     registry.save_schema(std::move(s));
                     return orig;
