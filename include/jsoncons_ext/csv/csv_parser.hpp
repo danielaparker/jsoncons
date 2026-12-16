@@ -20,6 +20,7 @@
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/config/jsoncons_config.hpp>
 #include <jsoncons/utility/number_readers.hpp>
+#include <jsoncons/utility/small_stack.hpp>
 #include <jsoncons/json_exception.hpp>
 #include <jsoncons/json_filter.hpp>
 #include <jsoncons/json_reader.hpp>
@@ -613,7 +614,7 @@ private:
     std::vector<string_type,string_allocator_type> column_names_;
     std::vector<csv_type_info,csv_type_info_allocator_type> column_types_;
     std::vector<string_type,string_allocator_type> column_defaults_;
-    std::vector<csv_parse_state,csv_parse_state_allocator_type> state_stack_;
+    small_stack<csv_parse_state,32,csv_parse_state_allocator_type> state_stack_;
     string_type buffer_;
 
 public:
@@ -2392,14 +2393,14 @@ private:
 
     void push_state(csv_parse_state state)
     {
-        state_stack_.push_back(state);
+        state_stack_.push(state);
     }
 
     csv_parse_state pop_state()
     {
         JSONCONS_ASSERT(!state_stack_.empty())
-        csv_parse_state state = state_stack_.back();
-        state_stack_.pop_back();
+        csv_parse_state state = state_stack_.top();
+        state_stack_.pop();
         return state;
     }
 };
