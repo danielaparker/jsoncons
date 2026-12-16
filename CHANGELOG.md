@@ -1,4 +1,4 @@
-master
+master (1.11.0 preview)
 ------
 
 - Fixed bugs
@@ -107,7 +107,15 @@ master
 
   - Git PR #842: json, jsonpath, jmespath: reject unpaired \u surrogate escapes
 
+  - Git PR #845: jsonschema: report every unevaluated property for unevaluatedProperties false
+
+  - Git PR #847: jsonschema: check every dotted quad octet in the ipv4/ipv6 validators
+
 - Changes:
+
+  - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has
+  been deprecated and will be removed in a future release. Instead, use
+  `byte_string_view`.
 
   - Until 1.11.0, the CBOR parser converted bigfloats to a hexadecimal 
   string tagged with **semantic_tag::bigfloat**. Since 1.11.0, the

@@ -332,9 +332,7 @@ int main()
     encoder.typed_array(jsoncons::half_arg, values);
 
     // buffer contains a half precision floating-point, native endian, typed array 
-    std::cout << "(1) ";
-    jsoncons::print_bytes(buffer, std::cout);   // (since 1.8.0)
-    std::cout << "\n\n";
+    std::cout << "(1) " << jsoncons::byte_string_view(buffer) << "\n\n";
 
     // Read from cursor as array of uint16_t
     cbor::cbor_bytes_cursor cursor1(buffer);
@@ -403,9 +401,7 @@ int main()
     encoder.typed_array(jsoncons::span<const uint8_t>(data.data(),data.size()));
     encoder.end_multi_dim();
 
-    std::cout << "(1) ";
-    jsoncons::print_bytes(buffer, std::cout);   // (since 1.8.0)
-    std::cout << "\n\n";
+    std::cout << "(1) " << byte_string_view(buffer) << "\n\n";
 
     auto j = cbor::decode_cbor<jsoncons::json>(buffer);
     auto format_options = jsoncons::json_options{}.line_splits(jsoncons::line_split_kind::same_line).
@@ -434,9 +430,7 @@ Output
     encoder.typed_array(jsoncons::span<const uint8_t>(data.data(), data.size()));
     encoder.end_multi_dim();
 
-    std::cout << "(1) ";
-    jsoncons::print_bytes(buffer, std::cout);   // (since 1.8.0)
-    std::cout << "\n\n";
+    std::cout << "(1) " << byte_string_view(buffer) << "\n\n";
 
     auto j = cbor::decode_cbor<jsoncons::json>(buffer);
     auto format_options = jsoncons::json_options{}.line_splits(jsoncons::line_split_kind::same_line).

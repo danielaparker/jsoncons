@@ -760,7 +760,7 @@ private:
             }
             else
             {
-                state_stack_.push(parse_state{parse_mode::indefinite_map_key,0,0});
+                state_stack_.push(parse_state{parse_mode::indefinite_map_key,0,0,0});
                 visitor.begin_object(semantic_tag::none, *this, ec);
                 more_ = !cursor_mode_;
             }

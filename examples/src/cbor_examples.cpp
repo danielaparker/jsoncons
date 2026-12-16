@@ -217,9 +217,7 @@ void query_cbor()
     std::vector<uint8_t> v;
     cbor::encode_cbor(j, v);
 
-    std::cout << "(3)\n"; 
-    jsoncons::print_bytes(v, std::cout);
-    std::cout << "\n\n";
+    std::cout << "(3)\n" << byte_string_view(v) << "\n\n";
     /*
         85 -- Array of length 5
           fa -- float
@@ -602,17 +600,20 @@ int main()
 {
     std::cout << "\ncbor examples\n\n";
 
-    encode_byte_string_with_encoding_hint();
     encode_cbor_byte_string();
+    std::cout << "\n";
     encode_to_cbor_stream();
+    std::cout << "\n";
     cbor_reputon_example();
+    std::cout << "\n";
     encode_cbor_with_packed_strings();
-
+    std::cout << "\n";
     decode_cbor_with_packed_strings();
-
+    std::cout << "\n";
     decode_cbor_byte_string();
+    std::cout << "\n";
     decode_byte_string_with_encoding_hint();
-
+    std::cout << "\n";
     working_with_cbor3();
     std::cout << "\n";
     working_with_cbor4();
@@ -622,12 +623,17 @@ int main()
     working_with_cbor2();
     std::cout << '\n';
     encode_to_cbor_buffer();
-    query_cbor();
-
+    std::cout << "\n";
     ext_type_example();
+    std::cout << "\n";
     duration_example1();
+    std::cout << "\n";
     duration_example2();
-    
+    std::cout << "\n";    
     encode_with_raw_cbor_tags();
+    std::cout << "\n";
+    encode_byte_string_with_encoding_hint();
+    std::cout << "\n";
+    query_cbor();
 }
 

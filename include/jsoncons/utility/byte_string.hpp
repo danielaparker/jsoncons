@@ -488,6 +488,8 @@ namespace detail {
         }
     };
 
+#if !defined(JSONCONS_NO_DEPRECATED)
+    JSONCONS_DEPRECATED_MSG("Instead, use byte_string_view")
     template <typename BytesViewLike, typename CharT>
     typename std::enable_if<ext_traits::is_bytes_view_like<BytesViewLike>::value,void>::type
     print_bytes(const BytesViewLike& bytes, std::basic_ostream<CharT>& os)
@@ -511,6 +513,7 @@ namespace detail {
         }
         os << ss.str();
     }
+#endif
 
     // basic_byte_string
     template <typename Allocator = std::allocator<uint8_t>>

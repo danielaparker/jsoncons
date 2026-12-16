@@ -25,16 +25,18 @@ resize() member function.
 The following table summarizes the available functions for accessing or copying strings,
 byte strings, arrays and maps.
 
-CBOR representation	          | Zero-copy payload access              | Copying access
+CBOR representation	          | Borrowed access                       | Copying access
 ------------------------------|---------------------------------------|---------------
-Definite-length text string	  | [get_string](get_string.md)           | [copy_string](copy_string.md)
-Indefinite-length text string |	&mdash;     	                      | [copy_string](copy_string.md)
+Definite-length text string	  | [get_string](get_string.md), [get_u8string](get_string.md) | [copy_string](copy_string.md)
+Indefinite-length text string |	[children](children.md)               | [copy_string](copy_string.md)
 Definite-length byte string	  | [get_byte_string](get_byte_string.md) | [copy_byte_string](copy_byte_string.md)
-Indefinite-length byte string | &mdash;     	                      | [copy_byte_string](copy_byte_string.md)
-Definite length typed array   | [get_byte_string](get_byte_string.md) | [copy_typed_array](copy_typed_array)
-Indefinite length typed array | &mdash;                               | [copy_typed_array](copy_typed_array)
+Indefinite-length byte string | [children](children.md)               | [copy_byte_string](copy_byte_string.md)
+Typed array                   | &mdash;                               | [copy_typed_array](copy_typed_array)
 Array                         | [children](children.md)               | [copy_array](copy_array.md)
 Map                           | [children](children.md) or [as_map](as_map.md) | [copy_array](copy_array.md)
+
+For arrays and maps, borrowed access is provided through views of their child items, whose values can be accessed individually.
+For indefinite-length strings, arrays, and maps, borrowed access is provided through views of their child items, whose values can be accessed individually.
 
 #### Helper types
 
@@ -218,35 +220,36 @@ int main()
         0xFF                    // Break
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    if (auto bstr = (*item).get_byte_string(); bstr)
+    auto item = *item_result;
+
+    // An indefinite-length byte string cannot be accessed 
+    // through a zero-copy view.
+    if (auto bstr_result = item.get_byte_string(); bstr_result)
     {
-        std::cout << "(1) ";
-        jsoncons::print_bytes(*bstr, std::cout);
-        std::cout << "\n";
+        std::cout << "(1) " << jsoncons::byte_string_view(*bstr_result) << "\n";
     }
     else
     {
-        std::cout << "(1) " << bstr.error().message() << "\n";
+        std::cout << "(1) " << bstr_result.error().message() << "\n";
     }
     std::cout << "\n";
 
+    // copy_byte_string concatenates the chunks.
     std::vector<uint8_t> buf;
-    if (auto bstr = (*item).get_byte_string(buf); bstr)
+    if (auto bstr_result = item.copy_byte_string(buf); bstr_result)
     {
-        std::cout << "(2) ";
-        jsoncons::print_bytes(buf, std::cout);
-        std::cout << "\n";
+        std::cout << "(2) " << jsoncons::byte_string_view(buf) << "\n";
     }
     else
     {
-        std::cout << "(2) " << bstr.error().message() << "\n";
+        std::cout << "(2) " << bstr_result.error().message() << "\n";
     }
-    return 0;
 }
 ```
 Output:

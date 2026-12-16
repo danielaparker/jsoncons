@@ -1128,9 +1128,6 @@ TEST_CASE("Fuzz target: fuzz_cbor_encoder")
             //std::cout << std::hex << "0x" << (uint8_t)is.get() << ",";
         }
 
-        //jsoncons::print_bytes(data, std::cout);
-        //std::cout << "\n";
-
         //std::vector<uint8_t> buf;
         //cbor::cbor_bytes_encoder encoder(buf);
         jsoncons::default_json_visitor encoder;

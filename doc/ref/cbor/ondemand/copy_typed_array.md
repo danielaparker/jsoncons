@@ -29,6 +29,13 @@ An access_result<void> indicating success or containing an unexpected value of t
   </tr>
 </table>
 
+The underlying bytes of a typed array can also be accessed as a CBOR byte string, 
+but interpretation of the encoded elements is left to the caller.
+
+#### Exceptions
+
+Any exceptions thrown by `resize()`. If `resize()` throws, `dest` is unchanged.
+
 ### Examples
 
 #### Copy a tag 0x52 typed array (big-endian IEEE 754 64-bit floating-point), encoded as an indefinite-length byte string with three chunks,
