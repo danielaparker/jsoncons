@@ -34,8 +34,8 @@ namespace jsonschema {
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
 
         using schema_registry_type = schema_registry<Json>;
-        using schema_factory_factory_type = std::function<std::unique_ptr<schema_factory_base<Json>>(std::unique_ptr<Json>&&,
-            const evaluation_options&,const std::vector<resolve_uri_type>&,
+        using schema_factory_factory_type = std::function<std::unique_ptr<schema_factory_base<Json>>(
+            const Json& root_schema, const evaluation_options&,const std::vector<resolve_uri_type>&,
             const std::unordered_map<std::string,bool>&)>;
         using schema_ptr_type = typename std::unique_ptr<compiled_schema<Json>>;
         using ref_validator_type = ref_validator<Json>;
@@ -45,7 +45,6 @@ namespace jsonschema {
 
     private:
         std::string spec_version_;
-        std::unique_ptr<Json> root_schema_{}; // reg
         schema_factory_factory_type factory_factory_;
         evaluation_options options_;
         std::vector<resolve_uri_type> resolve_funcs_; // reg
@@ -55,32 +54,25 @@ namespace jsonschema {
     public:
 
         schema_factory_base(const std::string& version, 
-            std::unique_ptr<Json>&& root_schema, 
             const schema_factory_factory_type& factory_factory,
             const evaluation_options& options, 
             const std::vector<resolve_uri_type>& resolve_funcs)
-            : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
+            : spec_version_(version), factory_factory_(factory_factory), options_(options),
               resolve_funcs_(resolve_funcs)
         {
         }
 
         schema_factory_base(const std::string& version, 
-            std::unique_ptr<Json>&& root_schema, 
             const schema_factory_factory_type& factory_factory,
             const evaluation_options& options,
             const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary)
-            : spec_version_(version), root_schema_(std::move(root_schema)), factory_factory_(factory_factory), options_(options),
+            : spec_version_(version), factory_factory_(factory_factory), options_(options),
               resolve_funcs_(resolve_funcs), vocabulary_(vocabulary)
         {
         }
 
         virtual ~schema_factory_base() = default;
-
-        const Json& root_schema() const 
-        {
-            return *root_schema_;
-        }
 
         const std::string& schema() const
         {
@@ -90,13 +82,13 @@ namespace jsonschema {
         void build_schema(schema_registry_type& registry) 
         {
             anchor_uri_map_type anchor_dict;
-            root_ = make_schema(compilation_context<Json>(schema_uri(options_.default_base_uri())), root_schema(), {}, anchor_dict, registry);
+            root_ = make_schema(compilation_context<Json>(schema_uri(options_.default_base_uri())), registry.root_schema(), {}, anchor_dict, registry);
         }
 
         void build_schema(const std::string& retrieval_uri, schema_registry_type& registry) 
         {
             anchor_uri_map_type anchor_dict;
-            root_ = make_schema(compilation_context<Json>(schema_uri(retrieval_uri)), root_schema(), {}, anchor_dict, registry);
+            root_ = make_schema(compilation_context<Json>(schema_uri(retrieval_uri)), registry.root_schema(), {}, anchor_dict, registry);
         }
 
         const evaluation_options& options() const
@@ -157,7 +149,7 @@ namespace jsonschema {
                 }
             }
 
-            return registry.get_document_schema(std::move(root_schema_), std::move(root_));
+            return registry.get_document_schema(std::move(root_));
         }
 
         void insert_unknown_keyword(const schema_uri& uri, const std::string& key, const Json& value,
@@ -262,9 +254,9 @@ namespace jsonschema {
                         }
                         else
                         {
-                            auto schema_factory_base = factory_factory_(jsoncons::make_unique<Json>(sch), options_, 
+                            auto schema_factory_base = factory_factory_(registry.root_schema(), options_, 
                                 resolve_funcs_, vocabulary_);
-                            schema_registry_type local_registry;
+                            schema_registry_type local_registry{jsoncons::make_unique<Json>(sch)};
                             schema_factory_base->build_schema(context.get_base_uri().string(), local_registry);
                             schema_val = schema_factory_base->get_document_schema(local_registry);
                         }

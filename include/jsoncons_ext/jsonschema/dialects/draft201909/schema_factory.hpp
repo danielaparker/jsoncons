@@ -95,12 +95,11 @@ namespace draft201909 {
         keyword_validator_factory<Json> factory_;
 
     public:
-        schema_factory(std::unique_ptr<Json>&& root_schema,
-            const schema_factory_factory_type& factory_factory, 
+        schema_factory(const schema_factory_factory_type& factory_factory, 
             const evaluation_options& options, 
             const std::vector<resolve_uri_type>& resolve_funcs,
             const std::unordered_map<std::string,bool>& vocabulary) noexcept
-            : schema_factory_base<Json>(schema_version::draft201909(), std::move(root_schema), 
+            : schema_factory_base<Json>(schema_version::draft201909(), 
               factory_factory, options, resolve_funcs, vocabulary),
               factory_(this) 
         {

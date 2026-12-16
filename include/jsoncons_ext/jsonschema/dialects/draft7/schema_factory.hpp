@@ -53,12 +53,11 @@ namespace draft7 {
         keyword_validator_factory<Json> factory_;
 
     public:
-        schema_factory(std::unique_ptr<Json>&& root_schema,
-            const schema_factory_factory_type& factory_factory, 
+        schema_factory(const schema_factory_factory_type& factory_factory, 
             const evaluation_options& options, 
             const std::vector<resolve_uri_type>& resolve_funcs) 
             : schema_factory_base<Json>(schema_version::draft7(), 
-                  std::move(root_schema), factory_factory, options, resolve_funcs),
+                  factory_factory, options, resolve_funcs),
               factory_(this)
         {
             init();

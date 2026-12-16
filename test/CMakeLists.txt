@@ -186,22 +186,22 @@ add_executable(unit_tests
               #jsonpath/src/path_node_tests.cpp
               #jsonpointer/src/jsonpointer_flatten_tests.cpp
               #jsonpointer/src/jsonpointer_tests.cpp
-              #jsonschema/src/abort_early_tests.cpp
-              #jsonschema/src/custom_message_tests.cpp
-              #jsonschema/src/dynamic_ref_tests.cpp
-              #jsonschema/src/format_validators_tests.cpp
-              #jsonschema/src/json_schema_walk_tests.cpp
-              #jsonschema/src/jsonschema_defaults_tests.cpp
-              #jsonschema/src/jsonschema_draft201909_tests.cpp
+               jsonschema/src/abort_early_tests.cpp
+               jsonschema/src/custom_message_tests.cpp
+               jsonschema/src/dynamic_ref_tests.cpp
+               jsonschema/src/format_validators_tests.cpp
+               jsonschema/src/json_schema_walk_tests.cpp
+               jsonschema/src/jsonschema_defaults_tests.cpp
+               jsonschema/src/jsonschema_draft201909_tests.cpp
                jsonschema/src/jsonschema_draft202012_tests.cpp
-              #jsonschema/src/jsonschema_draft4_tests.cpp
-              #jsonschema/src/jsonschema_draft6_tests.cpp
-              #jsonschema/src/jsonschema_draft7_tests.cpp
-              #jsonschema/src/jsonschema_keyword_tests.cpp
-              #jsonschema/src/jsonschema_type_constraints_tests.cpp
-              #jsonschema/src/schema_version_tests.cpp
-              #jsonschema/src/validation_report_tests.cpp
-              #jsonschema/src/validation_with_pmr_allocator_tests.cpp
+               jsonschema/src/jsonschema_draft4_tests.cpp
+               jsonschema/src/jsonschema_draft6_tests.cpp
+               jsonschema/src/jsonschema_draft7_tests.cpp
+               jsonschema/src/jsonschema_keyword_tests.cpp
+               jsonschema/src/jsonschema_type_constraints_tests.cpp
+               jsonschema/src/schema_version_tests.cpp
+               jsonschema/src/validation_report_tests.cpp
+               jsonschema/src/validation_with_pmr_allocator_tests.cpp
               #mergepatch/src/mergepatch_test_suite.cpp
               #msgpack/src/decode_msgpack_tests.cpp
               #msgpack/src/encode_msgpack_tests.cpp
