@@ -46,7 +46,7 @@ The member type ResizableArray::value_type must be one of the following:
 - `int8_t`, `int16_t`, `int32_t`, or `int64_t`.
 - A 4-byte `float` with an IEEE 754 binary32 representation.
 - An 8-byte `double` with an IEEE 754 binary64 representation.
-- A trivially copyable type `T` such that `sizeof(T) == 16`, with an object representation suitable for storing IEEE 754 binary128 representations.
+- A trivially copyable 16-byte type with an object representation suitable for storing IEEE 754 binary128
 
 The following combinations of destination element types and CBOR typed array tags are supported:
 
@@ -60,8 +60,8 @@ Destination element type        | CBOR typed array tag
 `int16_t`                       |`ta-sint16be`,`ta-sint16le`
 `int32_t`                       |`ta-sint32be`,`ta-sint32le` 
 `int64_t`                       |`ta-sint64be`,`ta-sint64le`
-4 byte `float`                  |`ta-float32be`,`ta-float32le`  
-8 byte `double`                 |`ta-float64be`,`ta-float64le`
+`float`                         |`ta-float32be`,`ta-float32le`  
+`double`                        |`ta-float64be`,`ta-float64le`
 `T` such that `sizeof(T) = 16`  |`ta-float128be`,`ta-float128le` 
 
 If the item is not a CBOR typed array or its typed array 

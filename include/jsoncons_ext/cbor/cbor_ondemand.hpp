@@ -2095,7 +2095,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     using value_type = typename ResizableArray::value_type;
     using result_type = access_result<void>;
 
-    static_assert(std::numeric_limits<value_type>::is_iec559);
+    static_assert(std::numeric_limits<value_type>::is_iec559, "floating point must have an IEEE 754 binary32 representation");
 
     if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
     {
