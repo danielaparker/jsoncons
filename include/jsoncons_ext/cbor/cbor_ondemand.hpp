@@ -1252,7 +1252,27 @@ public:
     template <typename ByteStringLike,typename std::enable_if<!ext_traits::is_string_like<ByteStringLike>::value && ext_traits::is_byte_string_like<ByteStringLike>::value, int>::type = 0>
     access_result<void> copy_byte_string(ByteStringLike& dest) const;
 
-    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
+    // copy_typed_array
+
+    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+        std::is_integral<typename ResizableArray::value_type>::value && 
+        std::is_signed<typename ResizableArray::value_type>::value && 
+        sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type = 0>
+    access_result<void> copy_typed_array(ResizableArray& dest) const;
+
+    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+        std::is_integral<typename ResizableArray::value_type>::value && 
+        std::is_unsigned<typename ResizableArray::value_type>::value && 
+        sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type = 0>
+    access_result<void> copy_typed_array(ResizableArray& dest) const;
+
+    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+        std::is_floating_point<typename ResizableArray::value_type>::value && 
+        sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type = 0>
+    access_result<void> copy_typed_array(ResizableArray& dest) const;
+
+    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+        sizeof(typename ResizableArray::value_type) == sizeof(uint64_t)*2, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
     // Floating point
@@ -1273,8 +1293,7 @@ public:
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
-        std::is_integral<typename BackInsertable::value_type>::value && 
-        std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type = 0>
+        std::is_same<typename BackInsertable::value_type, uint64_t>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
@@ -1330,6 +1349,9 @@ private:
     // A string's content: its payload, or its chunks' payloads in order.
     std::size_t content_size() const noexcept;
     void copy_content(uint8_t* out) const noexcept;
+
+    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
+    access_result<void> copy_typed_array_(uint64_t tag, ResizableArray& dest) const;
 };
 
 struct cbor_item::cbor_integer
@@ -1999,7 +2021,41 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
     return result_type{};
 }
 
-template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type>
+template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+    std::is_integral<typename ResizableArray::value_type>::value && 
+    std::is_signed<typename ResizableArray::value_type>::value && 
+    sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type>
+access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
+{
+    using value_type = typename ResizableArray::value_type;
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
+
+    if (reverse_tags().empty())
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    uint64_t tag = *(reverse_tags().begin());
+    typed_array_type element_type = to_typed_array_type(tag);
+    if (!is_signed_integer(element_type))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    if (element_size(element_type) != sizeof(value_type))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    return copy_typed_array_(tag, dest);
+}
+
+template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+    std::is_integral<typename ResizableArray::value_type>::value && 
+    std::is_unsigned<typename ResizableArray::value_type>::value && 
+    sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type>
 access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 {
     using value_type = typename ResizableArray::value_type;
@@ -2020,10 +2076,82 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch);
     }
+    if (!is_unsigned_integer(element_type) && (element_type != typed_array_type::float16))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
     if (element_size(element_type) != sizeof(value_type))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch);
     }
+    return copy_typed_array_(tag, dest);
+}
+
+template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+    std::is_floating_point<typename ResizableArray::value_type>::value && 
+    sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type>
+access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
+{
+    using value_type = typename ResizableArray::value_type;
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
+
+    if (reverse_tags().empty())
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    uint64_t tag = *(reverse_tags().begin());
+    typed_array_type element_type = to_typed_array_type(tag);
+    if (!(element_type == typed_array_type::float32 || element_type == typed_array_type::float64))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    if (element_size(element_type) != sizeof(value_type))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    return copy_typed_array_(tag, dest);
+}
+
+template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value && 
+    sizeof(typename ResizableArray::value_type) == sizeof(uint64_t)*2, int>::type>
+access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
+{
+    using value_type = typename ResizableArray::value_type;
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
+
+    if (reverse_tags().empty())
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    uint64_t tag = *(reverse_tags().begin());
+    typed_array_type element_type = to_typed_array_type(tag);
+    if (element_type != typed_array_type::float128)
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    if (element_size(element_type) != sizeof(value_type))
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+    }
+    return copy_typed_array_(tag, dest);
+}
+
+template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type>
+access_result<void> cbor_item::copy_typed_array_(uint64_t tag, ResizableArray& dest) const
+{
+    using value_type = typename ResizableArray::value_type;
+    using result_type = access_result<void>;
+
     jsoncons::endian e = typed_array_endian(tag);
 
     if (head_.indefinite())
@@ -2154,8 +2282,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     ext_traits::has_nothrow_clear<BackInsertable>::value &&
-    std::is_integral<typename BackInsertable::value_type>::value && 
-    std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
+    std::is_same<typename BackInsertable::value_type, uint64_t>::value, int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using result_type = access_result<void>;

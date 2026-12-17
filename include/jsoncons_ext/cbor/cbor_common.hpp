@@ -63,6 +63,16 @@ enum class typed_array_type : uint8_t
     float128      = 0x53  // 0x53, 0x57
 };
 
+constexpr bool is_unsigned_integer(typed_array_type type) noexcept
+{
+    return (uint8_t)type >= 0x40 && (uint8_t)type <= 0x44;
+}
+
+constexpr bool is_signed_integer(typed_array_type type) noexcept
+{
+    return (uint8_t)type >= 0x48 && (uint8_t)type <= 0x4b;
+}
+
 constexpr typed_array_type to_typed_array_type(uint64_t tag) noexcept
 {
     return (tag >= 0x40 && tag <= 0x57 && tag != 0x4C)
