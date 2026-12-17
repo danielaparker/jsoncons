@@ -212,3 +212,35 @@ TEST_CASE("as byte string tests")
     }
 }
 
+TEST_CASE("json::as<std::vector<jsoncons::json>>()")
+{
+    SECTION("array of objects")
+    {
+        jsoncons::json doc = jsoncons::json::parse(R"([{"a":1},{"b":2}])");
+
+        std::vector<jsoncons::json> v = doc.as<std::vector<jsoncons::json>>();
+
+        REQUIRE(v.size() == 2);
+        CHECK(v[0]["a"] == 1);
+        CHECK(v[1]["b"] == 2);
+    }
+    SECTION("empty array")
+    {
+        jsoncons::json doc = jsoncons::json::parse(R"([])");
+
+        std::vector<jsoncons::json> v = doc.as<std::vector<jsoncons::json>>();
+
+        CHECK(v.empty());
+    }
+    SECTION("array of arrays")
+    {
+        jsoncons::json doc = jsoncons::json::parse(R"([[1,2],[]])");
+
+        std::vector<jsoncons::json> v = doc.as<std::vector<jsoncons::json>>();
+
+        REQUIRE(v.size() == 2);
+        CHECK(v[0].size() == 2);
+        CHECK(v[1].size() == 0);
+    }
+}
+
