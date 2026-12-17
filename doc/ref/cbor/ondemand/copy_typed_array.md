@@ -32,6 +32,42 @@ An access_result<void> indicating success or containing an unexpected value of t
 The underlying bytes of a typed array can also be accessed as a CBOR byte string, 
 but interpretation of the encoded elements is left to the caller.
 
+The member type ResizableArray::value_type must be one of the following:
+
+- `uint8_t`, `uint16_t`, `uint32_t`, or `uint64_t`.
+- `int8_t`, `int16_t`, `int32_t`, or `int64_t`.
+- `float` with an IEEE 754 binary32 representation.
+- `double` with an IEEE 754 binary64 representation.
+- A trivially copyable type `T` such that `sizeof(T) == 16`, with an object representation suitable for storing IEEE 754 binary128 representations.
+
+The following combinations of destination element types and CBOR typed array tags are supported:
+
+Destination element type        | CBOR typed array tag
+--------------------------------|---------------------
+`uint8_t`                       |`ta-uint8`,`ta-uint8-clamped`
+`uint16_t`                      |`ta-uint16be`,`ta-uint16le`,`ta-float16be`,`ta-float16le`
+`uint32_t`                      |`ta-uint32be`,`ta-uint32le`
+`uint64_t`                      |`ta-uint64be`,`ta-uint64le`
+`int8_t`                        |`ta-sint8`
+`int16_t`                       |`ta-sint16be`,`ta-sint16le`
+`int32_t`                       |`ta-sint32be`,`ta-sint32le` 
+`int64_t`                       |`ta-sint64be`,`ta-sint64le`
+`float`                         |`ta-float32be`,`ta-float32le`  
+`double`                        |`ta-float64be`,`ta-float64le`
+`T` such that `sizeof(T) = 16`  |`ta-float128be`,`ta-float128le` 
+
+If the item is not a CBOR typed array or its typed array 
+tag is incompatible with the destination element type, 
+a type_mismatch error is returned. 
+
+#### Conversions 
+ 
+No numerical conversions are performed. The byte order of each encoded element is adjusted to match that of the destination representation.
+
+Half-precision and quadruple-precision floating-point elements are copied 
+as their binary representations rather than converted to floating-point 
+values.  
+
 #### Exceptions
 
 Any exceptions thrown by `resize()`. If `resize()` throws, `dest` is unchanged.
