@@ -4,8 +4,8 @@
 template <typename BackInsertable>
 access_result<void> copy_array(BackInsertable& dest) const;
 ```
-Copies the elements of a CBOR array into the destination container, first clearing it 
-and then appending elements.
+Copies the elements of a CBOR array into the destination container, first clearing it and 
+then appending each element converted to `BackInsertable::value_type`.
 
 #### Return value
 
@@ -24,10 +24,35 @@ If an unexpected value is returned, `dest` may have been modified.
       <li><code>clear() noexcept</code></li>
       <li><code>push_back(value_type)</code></li>
     </ul>
-    The standard containers <code>std::vector</code>, <code>std::deque</code>, and <code>std::list</code> satisfy these requirements.
+    The standard containers <code>std::vector</code>, <code>std::deque</code>, and <code>std::list</code> satisfy these requirements
+    when instantiated with a supported element type.
     </td>
   </tr>
 </table>
+
+The member type BackInsertable::value_type must be one of the following:
+
+- A signed integer type of width 8, 16, 32, 64, or 128 bits.
+- An unsigned integer type of width 8, 16, 32, 64, or 128 bits, other than `bool`.
+- float or double.
+
+Support for 128-bit integer types is implementation-dependent.
+
+#### Conversions
+
+The following conversions are supported:
+
+Destination element type | Accepted CBOR types
+-------------------------|----------------------
+Unsigned integer type	 | Unsigned integer
+Signed integer type	     | Unsigned integer, negative integer
+float	                 | Half-precision and single-precision floating-point
+double	                 | Half-precision, single-precision, and double-precision floating-point
+
+A CBOR type not accepted for the destination element type results in a `type_mismatch` error.
+
+If an accepted CBOR integer value is not representable in the destination element type, a 
+`result_out_of_range` error is returned.
 
 #### Exceptions
 
@@ -35,7 +60,7 @@ Any exceptions thrown by `push_back()`. If an exception is thrown, dest may have
 
 ### Examples
 
-#### Copy an array of float16, float32 and float64 values into a caller-provided container
+#### Copy an array of floating-point values into a container of doubles
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -79,7 +104,7 @@ Output:
 6.25
 ```
 
-#### Copy an array of int16, int32, and int64 values into a caller-provided container
+#### Copy an array of integer values into a container of 64-bit integers
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -91,27 +116,27 @@ int main()
     const std::vector<uint8_t> data = {
         0x87, // Array of 7 elements
 
-        // int16_t: 1000
+        // 1000
         0x19, 0x03, 0xE8,
 
-        // int16_t: -1000
+        // -1000
         0x39, 0x03, 0xE7,
 
-        // int32_t: 100000
+        // 100000
         0x1A, 0x00, 0x01, 0x86, 0xA0,
 
-        // int32_t: -100000
+        // -100000
         0x3A, 0x00, 0x01, 0x86, 0x9F,
 
-        // int64_t: 5000000000
+        // 5000000000
         0x1B, 0x00, 0x00, 0x00, 0x01,
               0x2A, 0x05, 0xF2, 0x00,
 
-        // int64_t: -5000000000
+        // -5000000000
         0x3B, 0x00, 0x00, 0x00, 0x01,
               0x2A, 0x05, 0xF1, 0xFF,
 
-        // uint64_t: 6000000000
+        // 6000000000
         0x1B, 0x00, 0x00, 0x00, 0x01,
               0x65, 0xA0, 0xBC, 0x00
     };
@@ -140,5 +165,73 @@ Output:
 5000000000
 -5000000000
 6000000000
+```
+
+#### Copy an array of integer values into a container of 128-bit integers
+
+```cpp
+#include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <iostream>
+#include <cassert>
+
+int main()
+{
+    const std::vector<uint8_t> data = {
+        0x87, // array(7)
+
+        // 42
+        0x18, 0x2A,
+
+        // -42
+        0x38, 0x29,
+
+        // 100000
+        0x1A, 0x00, 0x01, 0x86, 0xA0,
+
+        // 9223372036854775807 (INT64_MAX)
+        0x1B, 0x7F, 0xFF, 0xFF, 0xFF,
+              0xFF, 0xFF, 0xFF, 0xFF,
+
+        // -9223372036854775808 (INT64_MIN)
+        0x3B, 0x7F, 0xFF, 0xFF, 0xFF,
+              0xFF, 0xFF, 0xFF, 0xFF,
+
+        // 18446744073709551615 (UINT64_MAX)
+        0x1B, 0xFF, 0xFF, 0xFF, 0xFF,
+              0xFF, 0xFF, 0xFF, 0xFF,
+
+        // -18446744073709551616 (minimum CBOR integer)
+        0x3B, 0xFF, 0xFF, 0xFF, 0xFF,
+              0xFF, 0xFF, 0xFF, 0xFF
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
+    assert(item.type() == cbor::ondemand::cbor_type::array);
+    std::vector<jsoncons::int128> vec;
+    auto r = item.copy_array(vec);
+    assert(r);
+
+    for (auto element : vec)
+    {
+        std::cout << element << "\n";
+    }
+}
+```
+Output:
+```
+42
+-42
+100000
+9223372036854775807
+-9223372036854775808
+18446744073709551615
+-18446744073709551616
 ```
 

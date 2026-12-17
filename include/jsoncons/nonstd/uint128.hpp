@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <string>
 #include <stdexcept>
+#include <ostream>
 
 #include <jsoncons/nonstd/compiler_support.hpp>
 
@@ -298,6 +299,40 @@ struct uint128
     operator==(T lhs, uint128 rhs)
     {
         return rhs == lhs;
+    }
+
+    friend std::ostream& operator<<(std::ostream& os, const uint128& value)
+    {
+        // At most 39 decimal digits and a null terminator.
+        char buffer[40];
+        char* p = buffer + sizeof(buffer);
+        *--p = '\0';
+
+        // Divide the magnitude repeatedly by 10 using four 32-bit words.
+        uint32_t words[4] = {
+            static_cast<uint32_t>(value.hi_ >> 32),
+            static_cast<uint32_t>(value.hi_),
+            static_cast<uint32_t>(value.lo_ >> 32),
+            static_cast<uint32_t>(value.lo_)
+        };
+
+        do
+        {
+            uint64_t remainder = 0;
+
+            for (auto& word : words)
+            {
+                uint64_t n = (remainder << 32) | word;
+                word = static_cast<uint32_t>(n / 10);
+                remainder = n % 10;
+            }
+
+            *--p = static_cast<char>('0' + remainder);
+        }
+        while (words[0] != 0 || words[1] != 0 ||
+               words[2] != 0 || words[3] != 0);
+
+        return os << p;
     }
 };
 

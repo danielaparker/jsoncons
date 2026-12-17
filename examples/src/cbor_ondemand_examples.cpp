@@ -1116,6 +1116,57 @@ int copy_array_of_mixed_integers()
     return 0;
 }
 
+int copy_into_container_of_int128()
+{
+    const std::vector<uint8_t> data = {
+        0x87, // array(7)
+
+        // 42
+        0x18, 0x2A,
+
+        // -42
+        0x38, 0x29,
+
+        // 100000
+        0x1A, 0x00, 0x01, 0x86, 0xA0,
+
+        // 9223372036854775807 (INT64_MAX)
+        0x1B, 0x7F, 0xFF, 0xFF, 0xFF,
+              0xFF, 0xFF, 0xFF, 0xFF,
+
+        // -9223372036854775808 (INT64_MIN)
+        0x3B, 0x7F, 0xFF, 0xFF, 0xFF,
+              0xFF, 0xFF, 0xFF, 0xFF,
+
+        // 18446744073709551615 (UINT64_MAX)
+        0x1B, 0xFF, 0xFF, 0xFF, 0xFF,
+              0xFF, 0xFF, 0xFF, 0xFF,
+
+        // -18446744073709551616 (minimum CBOR integer)
+        0x3B, 0xFF, 0xFF, 0xFF, 0xFF,
+              0xFF, 0xFF, 0xFF, 0xFF
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
+    assert(item.type() == cbor::ondemand::cbor_type::array);
+    std::vector<jsoncons::int128> vec;
+    auto r = item.copy_array(vec);
+    assert(r);
+
+    for (auto element : vec)
+    {
+        std::cout << element << "\n";
+    }
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
@@ -1181,5 +1232,7 @@ int main()
     access_bigfloat();
     std::cout << "\n";
     access_bigfloat_full_exp();
+    std::cout << "\n";
+    copy_into_container_of_int128();
 }
 

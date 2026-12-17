@@ -705,6 +705,31 @@ namespace ondemand_detail {
     }
 
     inline 
+    access_result<float> get_float(const item_head& head) noexcept
+    {
+        using result_type = access_result<float>;
+
+        if (head.major_type != cbor::cbor_major_type::simple)
+        {
+            return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+        }
+        switch (head.additional_info)
+        {
+            case 25:
+                return result_type{static_cast<float>(binary::decode_half(static_cast<uint16_t>(head.value)))};
+            case 26:
+            {
+                const uint32_t bits = static_cast<uint32_t>(head.value);
+                float single;
+                std::memcpy(&single, &bits, sizeof single);
+                return result_type{single};
+            }
+            default:
+                return result_type(jsoncons::unexpect, access_errc::type_mismatch);
+        }
+    }
+
+    inline 
     access_result<jsoncons::string_view> get_string(const item_head& head, const uint8_t* content) noexcept
     {
         using result_type = access_result<jsoncons::string_view>;
@@ -1184,6 +1209,11 @@ public:
         return ondemand_detail::get_bool(head_);
     }
 
+    access_result<float> get_float() const noexcept
+    {
+        return ondemand_detail::get_float(head_);
+    }
+
     access_result<double> get_double() const noexcept
     {
         return ondemand_detail::get_double(head_);
@@ -1236,7 +1266,7 @@ public:
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_floating_point<typename BackInsertable::value_type>::value && 
-        sizeof(typename BackInsertable::value_type) < sizeof(double), int>::type = 0>
+        sizeof(typename BackInsertable::value_type) == sizeof(float), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     // Integral
@@ -1251,13 +1281,28 @@ public:
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_integral<typename BackInsertable::value_type>::value && 
         std::is_unsigned<typename BackInsertable::value_type>::value &&
-        !std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type = 0>
+        sizeof(typename BackInsertable::value_type) < sizeof(uint64_t), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_integral<typename BackInsertable::value_type>::value && 
-        std::is_signed<typename BackInsertable::value_type>::value, int>::type = 0>
+        std::is_signed<typename BackInsertable::value_type>::value &&
+        sizeof(typename BackInsertable::value_type) <= sizeof(int64_t), int>::type = 0>
+    access_result<void> copy_array(BackInsertable& dest) const;
+
+    // int128_type
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        jsoncons::ext_traits::is_int128_type<typename BackInsertable::value_type>::value, int>::type = 0>
+    access_result<void> copy_array(BackInsertable& dest) const;
+
+    // uint128_type
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        jsoncons::ext_traits::is_uint128_type<typename BackInsertable::value_type>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;
@@ -2082,7 +2127,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_floating_point<typename BackInsertable::value_type>::value && 
-    sizeof(typename BackInsertable::value_type) < sizeof(double), int>::type>
+    sizeof(typename BackInsertable::value_type) == sizeof(float), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
@@ -2095,18 +2140,12 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
     for (auto child : children())
     {
-        auto result = child.get_double();
+        auto result = child.get_float();
         if (!result)
         {
             return result_type{jsoncons::unexpect, result.error()};
         }
-        auto val = *result;
-        if (val < static_cast<double>((std::numeric_limits<value_type>::min)()) &&
-            val > static_cast<double>((std::numeric_limits<value_type>::max)()))
-        {
-            return result_type{jsoncons::unexpect, access_errc::result_out_of_range};
-        }
-        dest.push_back(static_cast<value_type>(val));
+        dest.push_back(*result);
     }
 
     return result_type{};
@@ -2144,7 +2183,7 @@ template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_in
     ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_integral<typename BackInsertable::value_type>::value && 
     std::is_unsigned<typename BackInsertable::value_type>::value &&
-    !std::is_same<typename BackInsertable::value_type,uint64_t>::value, int>::type>
+    sizeof(typename BackInsertable::value_type) < sizeof(uint64_t), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
@@ -2176,7 +2215,8 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_integral<typename BackInsertable::value_type>::value && 
-    std::is_signed<typename BackInsertable::value_type>::value, int>::type>
+    std::is_signed<typename BackInsertable::value_type>::value &&
+    sizeof(typename BackInsertable::value_type) <= sizeof(int64_t), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
@@ -2206,6 +2246,66 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
     return result_type{};
 }
 
+// int128_type
+
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
+    jsoncons::ext_traits::is_int128_type<typename BackInsertable::value_type>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
+{
+    using value_type = typename BackInsertable::value_type;
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
+
+    for (auto child : children())
+    {
+        auto integer_result = child.get_integer();
+        if (!integer_result)
+        {
+            return result_type{jsoncons::unexpect, integer_result.error()};
+        }
+        value_type big = (*integer_result).argument;
+        if ((*integer_result).is_negative)
+        {
+            big = -1 - big;  
+        }
+        dest.push_back(big);
+    }
+
+    return result_type{};
+}
+
+// uint128_type
+
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
+    jsoncons::ext_traits::is_uint128_type<typename BackInsertable::value_type>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
+{
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
+
+    for (auto child : children())
+    {
+        auto result = child.get_uint64();
+        if (!result)
+        {
+            return result_type{jsoncons::unexpect, result.error()};
+        }
+        dest.push_back(*result);
+    }
+
+    return result_type{};
+}
+
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
     && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
 access_result<cbor_item> cbor_item::map_view::at(StringViewLike key) const noexcept
@@ -2219,7 +2319,7 @@ access_result<cbor_item> cbor_item::map_view::at(StringViewLike key) const noexc
         if (sv_result)
         {
             if (*sv_result == key)
-            { 
+            {
                 return result_type{(*it).second};
             }
         }

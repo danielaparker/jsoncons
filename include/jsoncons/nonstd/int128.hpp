@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <string>
 #include <stdexcept>
+#include <ostream>
 
 #include <jsoncons/nonstd/compiler_support.hpp>
 
@@ -102,9 +103,23 @@ public:
     // Constructors
     constexpr int128() : lo_(0), hi_(0) {}
 
-    constexpr int128(int64_t x)
+    template <typename T,
+              typename std::enable_if<
+                  std::is_integral<T>::value &&
+                  std::is_signed<T>::value &&
+                  sizeof(T) <= sizeof(int64_t), int>::type = 0>
+    constexpr int128(T x)
         : lo_(static_cast<uint64_t>(x)),
           hi_(x < 0 ? UINT64_MAX : 0) {}
+
+    template <typename T,
+              typename std::enable_if<
+                  std::is_integral<T>::value &&
+                  std::is_unsigned<T>::value &&
+                  sizeof(T) <= sizeof(uint64_t), int>::type = 0>
+    constexpr int128(T x)
+        : lo_(static_cast<uint64_t>(x)),
+          hi_(0) {}
 
     static constexpr int128 from_parts(uint64_t hi,
                                      uint64_t lo) {
@@ -317,6 +332,56 @@ public:
     operator==(T lhs, int128 rhs)
     {
         return rhs == lhs;
+    }
+
+    friend std::ostream& operator<<(std::ostream& os, const int128& value)
+    {
+        uint64_t hi = value.hi_;
+        uint64_t lo = value.lo_;
+        const bool neg = value.negative();
+
+        // Obtain the unsigned magnitude.
+        if (neg)
+        {
+            lo = ~lo + 1;
+            hi = ~hi + (lo == 0 ? 1 : 0);
+        }
+
+        // At most 39 decimal digits, a sign, and a null terminator.
+        char buffer[41];
+        char* p = buffer + sizeof(buffer);
+        *--p = '\0';
+
+        // Divide the magnitude repeatedly by 10 using four 32-bit words.
+        uint32_t words[4] = {
+            static_cast<uint32_t>(hi >> 32),
+            static_cast<uint32_t>(hi),
+            static_cast<uint32_t>(lo >> 32),
+            static_cast<uint32_t>(lo)
+        };
+
+        do
+        {
+            uint64_t remainder = 0;
+
+            for (auto& word : words)
+            {
+                uint64_t n = (remainder << 32) | word;
+                word = static_cast<uint32_t>(n / 10);
+                remainder = n % 10;
+            }
+
+            *--p = static_cast<char>('0' + remainder);
+        }
+        while (words[0] != 0 || words[1] != 0 ||
+               words[2] != 0 || words[3] != 0);
+
+        if (neg)
+        {
+            *--p = '-';
+        }
+
+        return os << p;
     }
 };
 

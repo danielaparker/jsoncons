@@ -136,6 +136,10 @@ Type               |Definition
     <td>Returns an <a href="access_result.md">access_result&lt;bool&gt;</a>.</td> 
   </tr>
   <tr>
+    <td><code>access_result&lt;float&gt; get_float() const noexcept</code></td>
+    <td>Returns an <a href="access_result.md">access_result&lt;float&gt;</a>.</td> 
+  </tr>
+  <tr>
     <td><code>access_result&lt;double> get_double() const noexcept</code></td>
     <td>Returns an <a href="access_result.md">access_result&lt;double&gt;</a>.</td> 
   </tr>

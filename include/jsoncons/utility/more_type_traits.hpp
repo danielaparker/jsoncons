@@ -61,7 +61,7 @@ namespace ext_traits {
                                                    !std::is_same<CharT,bool>::value &&
                                                    (std::is_same<CharT,char32_t>::value || (!std::is_same<CharT,char16_t>::value && sizeof(uint32_t) == sizeof(CharT)))>::type> : std::true_type {};
 
-    // is_int128
+    // is_int128_type
 
     template <typename T,typename Enable=void>
     struct is_int128_type : std::false_type {};
@@ -69,7 +69,7 @@ namespace ext_traits {
     template <typename T>
     struct is_int128_type<T,typename std::enable_if<std::is_same<T,int128>::value>::type> : std::true_type {};
 
-    // is_unsigned_integer
+    // is_uint128_type
 
     template <typename T,typename Enable=void>
     struct is_uint128_type : std::false_type {};
