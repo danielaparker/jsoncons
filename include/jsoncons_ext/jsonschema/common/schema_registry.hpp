@@ -95,7 +95,7 @@ public:
     std::unique_ptr<document_schema<Json>> get_document_schema(schema_ptr_type&& root)
     {                        
         resolve_references();
-        return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_ptr_), std::move(root), std::move(subschemas_));
+        return jsoncons::make_unique<document_schema<Json>>(std::move(root_schema_ptr_), std::move(subschemas_), std::move(root));
     }
 
     void resolve_references()

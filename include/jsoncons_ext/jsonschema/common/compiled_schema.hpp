@@ -49,11 +49,11 @@ namespace jsonschema {
         using schema_ptr_type = std::unique_ptr<compiled_schema<Json>>;
 
         std::unique_ptr<Json> root_schema_;
-        schema_ptr_type schema_val_;
         std::vector<schema_ptr_type> schemas_;
+        schema_ptr_type schema_val_;
     public:
-        document_schema(std::unique_ptr<Json>&& root_schema, schema_ptr_type&& schema_val, std::vector<schema_ptr_type>&& schemas)
-            : root_schema_(std::move(root_schema)), schema_val_(std::move(schema_val)), schemas_(std::move(schemas))
+        document_schema(std::unique_ptr<Json>&& root_schema, std::vector<schema_ptr_type>&& schemas, schema_ptr_type&& schema_val)
+            : root_schema_(std::move(root_schema)), schemas_(std::move(schemas)), schema_val_(std::move(schema_val))
         {
             if (schema_val_ == nullptr)
                 JSONCONS_THROW(schema_error("There is no schema to validate an instance against"));
