@@ -1167,6 +1167,53 @@ int copy_into_container_of_int128()
     return 0;
 }
 
+#if defined(__STDCPP_FLOAT128_T__)
+    #include <stdfloat>
+#endif
+
+int copy_into_container_of_float128()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x53, // Tag 83: float128 big-endian
+        0x58, 0x30, // Byte string of 48 bytes
+
+        // 1.5
+        0x3F, 0xFF, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+
+        // -2.25
+        0xC0, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+
+        // 3.125
+        0x40, 0x00, 0x90, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
+    assert(item.is_typed_array());
+    assert(item.element_type() == cbor::typed_array_type::float128);
+
+#if defined(__STDCPP_FLOAT128_T__)
+    std::vector<std::float128_t> vec;
+    auto r = item.copy_typed_array(vec);
+    assert(r);
+
+    for (auto element : vec)
+    {
+        std::cout << element << "\n";
+    }
+#endif
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
@@ -1234,5 +1281,7 @@ int main()
     access_bigfloat_full_exp();
     std::cout << "\n";
     copy_into_container_of_int128();
+    std::cout << "\n";
+    copy_into_container_of_float128();
 }
 

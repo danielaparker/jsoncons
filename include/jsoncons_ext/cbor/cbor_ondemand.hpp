@@ -1268,7 +1268,6 @@ public:
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
         std::is_floating_point<typename ResizableArray::value_type>::value && 
-        std::numeric_limits<typename ResizableArray::value_type>::is_iec559 && 
         sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
@@ -2090,12 +2089,13 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 
 template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
     std::is_floating_point<typename ResizableArray::value_type>::value && 
-    std::numeric_limits<typename ResizableArray::value_type>::is_iec559 && 
     sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type>
 access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 {
     using value_type = typename ResizableArray::value_type;
     using result_type = access_result<void>;
+
+    static_assert(std::numeric_limits<value_type>::is_iec559);
 
     if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
     {
