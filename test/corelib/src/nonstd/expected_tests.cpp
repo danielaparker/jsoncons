@@ -164,15 +164,11 @@ TEST_CASE("jsoncons::expected void tests")
 }
 
 #if defined(__cpp_exceptions) || defined(__EXCEPTIONS)
-template<class F>
+template <class F>
 void throws(F f)
 {
-    bool caught = false;
-    try { f(); }
-    catch (const std::runtime_error&) { caught = true; }
-    assert(caught);
+    REQUIRE_THROWS_AS(f(), std::runtime_error);
 }
-
 TEST_CASE("jsoncons::expected exceptions tests")
 {
     // Both directions, including rollback with the old member as backup.
