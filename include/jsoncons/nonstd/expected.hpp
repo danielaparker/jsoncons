@@ -268,11 +268,16 @@ public:
     {
         if (has_value_)
         {
-            expected_detail::construct_at(std::addressof(value_), other.value_);
+            using storage_type = typename std::remove_cv<T>::type;
+
+            ::new (static_cast<void*>(std::addressof(
+                const_cast<storage_type&>(value_))))
+                T(other.value_);
         }
         else
         {
-            expected_detail::construct_at(std::addressof(error_), other.error_);
+            expected_detail::construct_at(
+                std::addressof(error_), other.error_);
         }
     }
 
@@ -283,7 +288,11 @@ public:
     {
         if (has_value_)
         {
-            expected_detail::construct_at(std::addressof(value_), std::move(other.value_));
+            using storage_type = typename std::remove_cv<T>::type;
+
+            ::new (static_cast<void*>(std::addressof(
+                const_cast<storage_type&>(value_))))
+                T(std::move(other.value_));
         }
         else
         {
