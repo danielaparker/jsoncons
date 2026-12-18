@@ -101,7 +101,8 @@ TEST_CASE("jsoncons::expected regular_tests")
     auto& val_alias = val;
     val = std::move(val_alias);
     assert(val && *val == "one");
-    err2 = err2;
+    auto& alias = err2;
+    err2 = alias;
     assert(!err2 && err2.error() == "error");
     auto& err_alias = err2;
     err2 = std::move(err_alias);
