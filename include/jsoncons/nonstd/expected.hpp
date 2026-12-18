@@ -249,7 +249,7 @@ public:
         noexcept(std::is_nothrow_move_constructible<T>::value)
         : has_value_(true), value_(std::move(value)) {}
 
-    template <class... Args, typename std::enable_if<
+    /*template <class... Args, typename std::enable_if<
         std::is_constructible<T, Args...>::value, int>::type = 0>
     explicit expected(in_place_t, Args&&... args)
         noexcept(std::is_nothrow_constructible<T, Args...>::value)
@@ -260,6 +260,36 @@ public:
     explicit expected(unexpect_t, Args&&... args)
         noexcept(std::is_nothrow_constructible<E, Args...>::value)
         : has_value_(false), error_(std::forward<Args>(args)...) {}
+*/
+template <class Tag, class... Args,
+    typename std::enable_if<
+        std::is_same<typename std::decay<Tag>::type,
+                     in_place_t>::value,
+        int>::type = 0,
+    typename std::enable_if<
+        std::is_constructible<T, Args...>::value,
+        int>::type = 0>
+explicit expected(Tag&&, Args&&... args)
+    noexcept(std::is_nothrow_constructible<T, Args...>::value)
+    : has_value_(true),
+      value_(std::forward<Args>(args)...)
+{
+}
+
+    template <class Tag, class... Args,
+        typename std::enable_if<
+            std::is_same<typename std::decay<Tag>::type,
+                         unexpect_t>::value,
+            int>::type = 0,
+        typename std::enable_if<
+            std::is_constructible<E, Args...>::value,
+            int>::type = 0>
+    explicit expected(Tag&&, Args&&... args)
+        noexcept(std::is_nothrow_constructible<E, Args...>::value)
+        : has_value_(false),
+          error_(std::forward<Args>(args)...)
+    {
+    }
 
     expected(const expected& other)
         noexcept(std::is_nothrow_copy_constructible<T>::value &&
@@ -498,13 +528,25 @@ private:
 
 public:
     expected() noexcept : has_value_(true) {}
-    explicit expected(in_place_t) noexcept : expected() {}
+    explicit expected(in_place_t) noexcept
+        : expected()
+    {
+    }
 
-    template <class... Args, typename std::enable_if<
-        std::is_constructible<E, Args...>::value, int>::type = 0>
-    explicit expected(unexpect_t, Args&&... args)
+    template <class Tag, class... Args,
+        typename std::enable_if<
+            std::is_same<typename std::decay<Tag>::type,
+                         unexpect_t>::value,
+            int>::type = 0,
+        typename std::enable_if<
+            std::is_constructible<E, Args...>::value,
+            int>::type = 0>
+    explicit expected(Tag&&, Args&&... args)
         noexcept(std::is_nothrow_constructible<E, Args...>::value)
-        : has_value_(false), error_(std::forward<Args>(args)...) {}
+        : has_value_(false),
+          error_(std::forward<Args>(args)...)
+    {
+    }
 
     expected(const expected& other)
         noexcept(std::is_nothrow_copy_constructible<E>::value)
