@@ -744,16 +744,14 @@ namespace ondemand_detail {
         const char* s = reinterpret_cast<const char*>(content);
         std::size_t length = static_cast<std::size_t>(head.value);
 
-        if (head.valid_utf8.load(std::memory_order_relaxed))
+        if (!head.valid_utf8.load(std::memory_order_relaxed))
         {
-            return result_type{jsoncons::in_place, s, length};
+            if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc())
+            {
+                return result_type(jsoncons::unexpect, access_errc::invalid_utf8);
+            }
+            head.valid_utf8.store(true, std::memory_order_relaxed);
         }
-
-        if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc())
-        {
-            return result_type(jsoncons::unexpect, access_errc::invalid_utf8);
-        }
-        head.valid_utf8.store(true, std::memory_order_relaxed);
         return result_type{jsoncons::in_place, s, length};
     }
 
@@ -1272,6 +1270,7 @@ public:
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+        std::is_trivially_copyable<typename ResizableArray::value_type>::value && 
         sizeof(typename ResizableArray::value_type) == sizeof(uint64_t)*2, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
@@ -1872,39 +1871,6 @@ expected<cbor_sequence, read_error> read_sequence(const Container&&, int = defau
 template <typename Container>
 expected<cbor_item, read_error> read_item(const Container&&, int = default_max_nesting_depth) = delete;
 
-// True if `text_item` is a text string of well-formed UTF-8, checking each
-// chunk of an indefinite-length string separately (RFC 8949 3.2.3).
-inline bool validate_text(const cbor_item& text_item) noexcept
-{
-    if (text_item.type() != cbor_type::text_string)
-    {
-        return false;
-    }
-    auto str = text_item.get_string();
-    if (str)
-    {
-        return true;
-    }
-    if (str.error().code() == access_errc::invalid_utf8)
-    {
-        return false;
-    }
-    if (str.error().code() == access_errc::non_contiguous)
-    {
-        for (const cbor_item chunk : text_item.children())
-        {
-            auto r = chunk.get_string();
-            if (!r)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    return true; // not text
-}
-
 template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_string(StringLike& dest) const
 {
@@ -2120,6 +2086,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 }
 
 template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value && 
+    std::is_trivially_copyable<typename ResizableArray::value_type>::value && 
     sizeof(typename ResizableArray::value_type) == sizeof(uint64_t)*2, int>::type>
 access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 {

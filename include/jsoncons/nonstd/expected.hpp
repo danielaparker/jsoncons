@@ -234,6 +234,26 @@ public:
         return std::move(this->error_);
     }
 
+    template< class G = E > 
+    JSONCONS_CPP14_CONSTEXPR E error_or(G&& default_value) const&
+    {
+        if (!has_value_)
+        {
+            return this->error_;
+        }
+        return std::move(default_value);
+    }
+
+    template< class G = E > 
+    JSONCONS_CPP14_CONSTEXPR E error_or(G&& default_value) && 
+    {
+        if (!has_value_)
+        {
+            return std::move(this->error_);
+        }
+        return std::move(default_value);
+    }
+
     JSONCONS_CPP14_CONSTEXPR const T* operator->() const noexcept
     {
         return std::addressof(this->value_);
@@ -470,6 +490,26 @@ public:
             source.destroy();
             source.error_ = target.error_;
         }
+    }
+
+    template< class G = E > 
+    JSONCONS_CPP14_CONSTEXPR E error_or(G&& default_value) const&
+    {
+        if (!has_value_)
+        {
+            return this->error_;
+        }
+        return std::move(default_value);
+    }
+
+    template< class G = E > 
+    JSONCONS_CPP14_CONSTEXPR E error_or(G&& default_value) && 
+    {
+        if (!has_value_)
+        {
+            return std::move(this->error_);
+        }
+        return std::move(default_value);
     }
 private:
     void destroy() noexcept 

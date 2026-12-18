@@ -596,27 +596,37 @@ TEST_CASE("cbor ondemand validate_text")
 {
     SECTION("well-formed UTF-8 passes")
     {
-        CHECK(cbor::ondemand::validate_text(parse({0x63,'a','b','c'})));
-        CHECK(cbor::ondemand::validate_text(parse({0x62,0xc3,0xa9})));
-        CHECK(cbor::ondemand::validate_text(parse({0x7f,0x62,0xc3,0xa9,0x61,'a',0xff})));
+        std::vector<uint8_t> data1 = {0x63,'a','b','c'};
+        CHECK(parse(data1).get_string());
+        std::vector<uint8_t> data2 = {0x62,0xc3,0xa9};
+        CHECK(parse(data2).get_string());
+        std::vector<uint8_t> data3 = {0x7f,0x62,0xc3,0xa9,0x61,'a',0xff};
+        std::string buf;
+        CHECK(parse(data3).copy_string(buf));
     }
 
     SECTION("ill-formed UTF-8 is rejected")
     {
-        CHECK_FALSE(cbor::ondemand::validate_text(parse({0x62,0xc3,0x28})));
-        CHECK_FALSE(cbor::ondemand::validate_text(parse({0x61,0x80})));
+        std::vector<uint8_t> data1 = {0x62, 0xc3, 0x28};
+        CHECK(parse(data1).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
+        std::vector<uint8_t> data2 = {0x61, 0x80};
+        CHECK(parse(data2).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
     }
 
     SECTION("a multibyte sequence may not straddle chunks")
     {
         // RFC 8949 3.2.3
-        CHECK_FALSE(cbor::ondemand::validate_text(parse({0x7f,0x61,0xc3,0x61,0xa9,0xff})));
+        std::vector<uint8_t> data1 = {0x7f,0x61,0xc3,0x61,0xa9,0xff};
+        std::string buf;
+        CHECK(parse(data1).copy_string(buf).error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
     }
 
     SECTION("non-text items are not valid text")
     {
-        CHECK_FALSE(cbor::ondemand::validate_text(parse({0x01})));
-        CHECK_FALSE(cbor::ondemand::validate_text(parse({0x41,0x61})));
+        std::vector<uint8_t> data1 = {0x01};
+        CHECK(parse(data1).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::type_mismatch);
+        std::vector<uint8_t> data2 = {0x41,0x61};
+        CHECK(parse(data2).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::type_mismatch);
     }
 }
 
