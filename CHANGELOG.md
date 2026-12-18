@@ -111,6 +111,10 @@ master (1.11.0 preview)
 
   - Git PR #847: jsonschema: check every dotted quad octet in the ipv4/ipv6 validators
 
+  - Issue #838/Git PR #848: Preserve leading-zero validation across input chunks
+
+  - Fixed defects with jsoncons::nonstd::expected detected by ChatGTP
+
 - Changes:
 
   - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has
@@ -141,7 +145,7 @@ master (1.11.0 preview)
 
   - Added checks to detect invalid CBOR multi-dimensional arrays
 
-  - Added `value_or` function to `jsoncons::expected`
+  - Added `value_or` and `error_or` functions to `jsoncons::expected`
 
 Release 1.10.0
 --------------

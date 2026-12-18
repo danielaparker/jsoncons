@@ -121,6 +121,7 @@ add_executable(unit_tests
               #corelib/src/jsoncons_tests.cpp
               #corelib/src/JSONTestSuite_tests.cpp
               #corelib/src/legacy_json_type_traits_tests.cpp
+               corelib/src/nonstd/expected_tests.cpp
               #corelib/src/nonstd/optional_tests.cpp
               #corelib/src/nonstd/span_tests.cpp
               #corelib/src/nonstd/string_view_tests.cpp
