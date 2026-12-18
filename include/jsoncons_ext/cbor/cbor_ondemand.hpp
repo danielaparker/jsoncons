@@ -552,12 +552,15 @@ namespace ondemand_detail {
 
         return tag == 0x0410 ? M : type;
     }
+
+    enum class utf8_validation_state : uint8_t {initial, valid, invalid};
+
     struct item_head
     {
         cbor::cbor_major_type major_type{};
         uint8_t additional_info{0};
         cbor_type type{};
-        mutable std::atomic<bool> valid_utf8{};
+        mutable std::atomic<utf8_validation_state> validation_state{};
         uint64_t value{0};
         const uint8_t* content;
 
@@ -567,7 +570,7 @@ namespace ondemand_detail {
             : major_type(other.major_type),
               additional_info(other.additional_info),
               type(other.type),
-              valid_utf8(other.valid_utf8.load(std::memory_order_relaxed)),
+              validation_state(other.validation_state.load(std::memory_order_relaxed)),
               value(other.value)
         {
         }
@@ -580,8 +583,8 @@ namespace ondemand_detail {
                 additional_info = other.additional_info;
                 type = other.type;
                 value = other.value;
-                valid_utf8.store(
-                    other.valid_utf8.load(std::memory_order_relaxed),
+                validation_state.store(
+                    other.validation_state.load(std::memory_order_relaxed),
                     std::memory_order_relaxed
                 );
             }
@@ -744,13 +747,20 @@ namespace ondemand_detail {
         const char* s = reinterpret_cast<const char*>(content);
         std::size_t length = static_cast<std::size_t>(head.value);
 
-        if (!head.valid_utf8.load(std::memory_order_relaxed))
+        auto state = head.validation_state.load(std::memory_order_relaxed);
+        if (state == utf8_validation_state::initial)
         {
             if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc())
             {
+                head.validation_state.store(utf8_validation_state::invalid, std::memory_order_relaxed);
                 return result_type(jsoncons::unexpect, access_errc::invalid_utf8);
             }
-            head.valid_utf8.store(true, std::memory_order_relaxed);
+            head.validation_state.store(utf8_validation_state::valid, std::memory_order_relaxed);
+            return result_type{jsoncons::in_place, s, length};
+        }
+        if (state != utf8_validation_state::valid)
+        {
+            return result_type(jsoncons::unexpect, access_errc::invalid_utf8);
         }
         return result_type{jsoncons::in_place, s, length};
     }

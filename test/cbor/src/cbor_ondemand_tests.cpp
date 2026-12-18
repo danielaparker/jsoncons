@@ -418,6 +418,10 @@ TEST_CASE("cbor ondemand typed accessors")
         cbor::ondemand::access_result<jsoncons::string_view> r;
         REQUIRE_FALSE((r = text_item.get_string()));
         CHECK((r.error().code() == cbor::ondemand::access_errc::invalid_utf8));
+
+        // utf-8 validation state is cached, check again 
+        REQUIRE_FALSE((r = text_item.get_string()));
+        CHECK((r.error().code() == cbor::ondemand::access_errc::invalid_utf8));
     }
     SECTION("text string indefinite with utf8 error")
     {
@@ -433,6 +437,9 @@ TEST_CASE("cbor ondemand typed accessors")
         CHECK((r.error().code() == cbor::ondemand::access_errc::non_contiguous));
         std::string buf;
         cbor::ondemand::access_result<void> r2;
+        REQUIRE_FALSE((r2 = text_item.copy_string(buf)));
+        CHECK((r2.error().code() == cbor::ondemand::access_errc::invalid_utf8));
+        // utf-8 validation state is cached, check again
         REQUIRE_FALSE((r2 = text_item.copy_string(buf)));
         CHECK((r2.error().code() == cbor::ondemand::access_errc::invalid_utf8));
     }
