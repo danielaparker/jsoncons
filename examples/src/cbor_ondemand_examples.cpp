@@ -1226,10 +1226,6 @@ int main()
     std::cout << "\n";
     access_integer();
     std::cout << "\n";
-    access_mapped_value_with_string_key();
-    std::cout << "\n";
-    access_mapped_value_with_unsigned_integer_key();
-    std::cout << "\n";
     indefinite_length_string_chunks();
     std::cout << "\n";
     array_children();
@@ -1283,5 +1279,9 @@ int main()
     copy_into_container_of_int128();
     std::cout << "\n";
     copy_into_container_of_float128();
+    std::cout << "\n";
+    access_mapped_value_with_unsigned_integer_key();
+    std::cout << "\n";
+    access_mapped_value_with_string_key();
 }
 

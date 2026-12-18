@@ -29,20 +29,12 @@ Member type                         |Definition
     <td>Checks whether the map is empty.</td> 
   </tr>
   <tr>
-    <td><code>access_result<cbor_item> at(const char* key) const noexcept</code></td>
-    <td>Access a cbor_item by string key.</td> 
-  </tr>
-  <tr>
-    <td><code>template &lt;typename StringViewLike&lt;<br>access_result<cbor_item> at(StringViewLike key) const noexcept</code></td>
-    <td>Access a cbor_item by string key.</td> 
-  </tr>
-  <tr>
-    <td><code>template &lt;typename UnsignedInteger><br>access_result<cbor_item> at(UnsignedInteger key) const noexcept</code></td>
-    <td>Access a cbor_item by unsigned integer key.</td> 
+    <td><code><a href=at.md>at</code></a></td>
+    <td>Access specified entry.</td> 
   </tr>
   <tr>
     <td><code><a href=find.md>find</a></code></td>
-    <td>Finds item with specific key.</td> 
+    <td>Finds entry with specific key.</td> 
   </tr>
 </table>
 

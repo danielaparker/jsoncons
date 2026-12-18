@@ -25,6 +25,7 @@
 #include <jsoncons_ext/cbor/cbor_error.hpp>
 #include <jsoncons/utility/binary.hpp>
 #include <jsoncons/utility/small_stack.hpp>
+#include <jsoncons/utility/more_type_traits.hpp>
 
 // Zero-copy access to CBOR data in its encoded form. Scanning checks
 // structural well-formedness once; the resulting items cannot fail.
@@ -1310,7 +1311,14 @@ public:
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
-        ext_traits::is_signed_integer<typename BackInsertable::value_type>::value, int>::type = 0>
+        ext_traits::is_signed_integer<typename BackInsertable::value_type>::value &&
+        sizeof(typename BackInsertable::value_type) <= sizeof(int64_t), int>::type = 0>
+    access_result<void> copy_array(BackInsertable& dest) const;
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        ext_traits::is_signed_integer<typename BackInsertable::value_type>::value &&
+        sizeof(int64_t) < sizeof(typename BackInsertable::value_type), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;
@@ -1672,44 +1680,44 @@ public:
                 ? *first_ == 0xff : remaining_ == 0);
     }
 
-    access_result<cbor_item> at(const char* key) const noexcept
+    access_result<cbor_item> at(const char* key) const
     {
         return at(jsoncons::string_view(key));
     }
 
     template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
         && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
-    access_result<cbor_item> at(StringViewLike key) const noexcept;
+    access_result<cbor_item> at(StringViewLike key) const;
 
     template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
         int>::type = 0>
-    access_result<cbor_item> at(UnsignedInteger key) const noexcept;
+    access_result<cbor_item> at(UnsignedInteger key) const;
 
-    iterator find(const char* key) const noexcept
+    iterator find(const char* key) const
     {
         return find(jsoncons::string_view(key));
     }
 
-    iterator find(iterator hint, const char* key) const noexcept
+    iterator find(iterator hint, const char* key) const
     {
         return find(hint, jsoncons::string_view(key));
     }
 
     template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
         && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
-    iterator find(StringViewLike key) const noexcept;
+    iterator find(StringViewLike key) const;
 
     template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
         && std::is_same<typename StringViewLike::value_type,char>::value, int>::type = 0>
-    iterator find(iterator hint, StringViewLike key) const noexcept;
+    iterator find(iterator hint, StringViewLike key) const;
 
     template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
         int>::type = 0>
-    iterator find(UnsignedInteger key) const noexcept;
+    iterator find(UnsignedInteger key) const;
 
     template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
         int>::type = 0>
-    iterator find(iterator hint, UnsignedInteger key) const noexcept;
+    iterator find(iterator hint, UnsignedInteger key) const;
 
 private:
     friend class cbor_item;
@@ -2295,7 +2303,8 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
-        ext_traits::is_signed_integer<typename BackInsertable::value_type>::value, int>::type>
+        ext_traits::is_signed_integer<typename BackInsertable::value_type>::value &&
+        sizeof(typename BackInsertable::value_type) <= sizeof(int64_t), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
@@ -2325,9 +2334,41 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
     return result_type{};
 }
 
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        ext_traits::is_signed_integer<typename BackInsertable::value_type>::value &&
+        sizeof(int64_t) < sizeof(typename BackInsertable::value_type), int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
+{
+    using value_type = typename BackInsertable::value_type;
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
+    }
+
+    for (auto child : children())
+    {
+        auto integer_result = child.get_integer();
+        if (!integer_result)
+        {
+            return result_type{jsoncons::unexpect, integer_result.error()};
+        }
+        value_type big = (*integer_result).argument;
+        if ((*integer_result).is_negative)
+        {
+            big = -1 - big;  
+        }
+        dest.push_back(big);
+    }
+
+    return result_type{};
+}
+
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
     && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
-access_result<cbor_item> cbor_item::map_view::at(StringViewLike key) const noexcept
+access_result<cbor_item> cbor_item::map_view::at(StringViewLike key) const
 {
     using result_type = access_result<cbor_item>;
 
@@ -2349,7 +2390,7 @@ access_result<cbor_item> cbor_item::map_view::at(StringViewLike key) const noexc
 
 template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
     int>::type>
-access_result<cbor_item> cbor_item::map_view::at(UnsignedInteger key) const noexcept
+access_result<cbor_item> cbor_item::map_view::at(UnsignedInteger key) const
 {
     using result_type = access_result<cbor_item>;
 
@@ -2371,7 +2412,7 @@ access_result<cbor_item> cbor_item::map_view::at(UnsignedInteger key) const noex
 
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
     && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
-cbor_item::map_view::iterator cbor_item::map_view::find(StringViewLike key) const noexcept
+cbor_item::map_view::iterator cbor_item::map_view::find(StringViewLike key) const
 {
     const auto last = end();
     for (auto it = begin(); it != last; ++it)
@@ -2391,7 +2432,7 @@ cbor_item::map_view::iterator cbor_item::map_view::find(StringViewLike key) cons
 
 template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
     int>::type>
-cbor_item::map_view::iterator cbor_item::map_view::find(UnsignedInteger key) const noexcept
+cbor_item::map_view::iterator cbor_item::map_view::find(UnsignedInteger key) const
 {
     const auto last = end();
     for (auto it = begin(); it != last; ++it)
@@ -2411,7 +2452,7 @@ cbor_item::map_view::iterator cbor_item::map_view::find(UnsignedInteger key) con
 
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
     && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
-cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::iterator hint, StringViewLike key) const noexcept
+cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::iterator hint, StringViewLike key) const
 {
     const auto last = end();
     for (auto it = hint; it != last; ++it)
@@ -2442,7 +2483,7 @@ cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::ite
 
 template <typename UnsignedInteger,typename std::enable_if<ext_traits::is_unsigned_integer<UnsignedInteger>::value, 
     int>::type>
-cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::iterator hint, UnsignedInteger key) const noexcept
+cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::iterator hint, UnsignedInteger key) const
 {
     const auto last = end();
     for (auto it = hint; it != last; ++it)
