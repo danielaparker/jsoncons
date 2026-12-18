@@ -258,6 +258,43 @@ TEST_CASE("test incremental parsing")
     }
 }
 
+TEMPLATE_TEST_CASE("incremental numbers preserve leading-zero validation", "", char, wchar_t)
+{
+    for (const std::string text : {"[01]", "[-012]", "[0007]", "0", "-0",
+                                    "[0]", "[-0]", "[0.5]", "[0e+2]", "[10]"})
+    {
+        const bool valid = text != "[01]" && text != "[-012]" && text != "[0007]";
+        const std::basic_string<TestType> input(text.begin(), text.end());
+        for (std::size_t split = 1; split <= input.size(); ++split)
+        {
+            INFO(text << " split at " << split);
+            json_decoder<basic_json<TestType>> decoder;
+            basic_json_parser<TestType> parser;
+            std::error_code ec;
+
+            parser.update(input.data(), split);
+            parser.parse_some(decoder, ec);
+            if (!ec && split < input.size())
+            {
+                parser.update(input.data() + split, input.size() - split);
+                parser.parse_some(decoder, ec);
+            }
+            if (!ec) parser.finish_parse(decoder, ec);
+            if (!ec) parser.check_done(ec);
+
+            if (valid)
+            {
+                REQUIRE_FALSE(ec);
+                CHECK(decoder.get_result() == basic_json<TestType>::parse(input));
+            }
+            else
+            {
+                CHECK(ec == json_errc::leading_zero);
+            }
+        }
+    }
+}
+
 TEST_CASE("test_parser_reinitialization")
 {
     jsoncons::json_decoder<jsoncons::json> decoder;
