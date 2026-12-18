@@ -1263,15 +1263,11 @@ public:
     // copy_typed_array
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
-        std::is_integral<typename ResizableArray::value_type>::value && 
-        std::is_signed<typename ResizableArray::value_type>::value && 
-        sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type = 0>
+        ext_traits::is_fixed_width_signed_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
-        std::is_integral<typename ResizableArray::value_type>::value && 
-        std::is_unsigned<typename ResizableArray::value_type>::value && 
-        sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type = 0>
+        ext_traits::is_fixed_width_unsigned_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
@@ -1298,39 +1294,23 @@ public:
         sizeof(typename BackInsertable::value_type) == sizeof(float), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
-    // Integral
+    // Integer
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
-        std::is_same<typename BackInsertable::value_type, uint64_t>::value, int>::type = 0>
+        ext_traits::is_unsigned_integer<typename BackInsertable::value_type>::value &&
+        sizeof(typename BackInsertable::value_type) >= sizeof(uint64_t), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
-        std::is_integral<typename BackInsertable::value_type>::value && 
-        std::is_unsigned<typename BackInsertable::value_type>::value &&
+        ext_traits::is_unsigned_integer<typename BackInsertable::value_type>::value &&
         sizeof(typename BackInsertable::value_type) < sizeof(uint64_t), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
-        std::is_integral<typename BackInsertable::value_type>::value && 
-        std::is_signed<typename BackInsertable::value_type>::value &&
-        sizeof(typename BackInsertable::value_type) <= sizeof(int64_t), int>::type = 0>
-    access_result<void> copy_array(BackInsertable& dest) const;
-
-    // int128_type
-
-    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
-        ext_traits::has_nothrow_clear<BackInsertable>::value &&
-        jsoncons::ext_traits::is_int128_type<typename BackInsertable::value_type>::value, int>::type = 0>
-    access_result<void> copy_array(BackInsertable& dest) const;
-
-    // uint128_type
-
-    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
-        ext_traits::has_nothrow_clear<BackInsertable>::value &&
-        jsoncons::ext_traits::is_uint128_type<typename BackInsertable::value_type>::value, int>::type = 0>
+        ext_traits::is_signed_integer<typename BackInsertable::value_type>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;
@@ -1997,10 +1977,8 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
     return result_type{};
 }
 
-template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
-    std::is_integral<typename ResizableArray::value_type>::value && 
-    std::is_signed<typename ResizableArray::value_type>::value && 
-    sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type>
+template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value  &&
+        ext_traits::is_fixed_width_signed_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 {
     using value_type = typename ResizableArray::value_type;
@@ -2028,10 +2006,8 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     return copy_typed_array_(tag, dest);
 }
 
-template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
-    std::is_integral<typename ResizableArray::value_type>::value && 
-    std::is_unsigned<typename ResizableArray::value_type>::value && 
-    sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type>
+template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value&&
+        ext_traits::is_fixed_width_unsigned_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 {
     using value_type = typename ResizableArray::value_type;
@@ -2257,11 +2233,12 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
     return result_type{};
 }
 
-// Integral
+// Integer
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
-    ext_traits::has_nothrow_clear<BackInsertable>::value &&
-    std::is_same<typename BackInsertable::value_type, uint64_t>::value, int>::type>
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        ext_traits::is_unsigned_integer<typename BackInsertable::value_type>::value &&
+        sizeof(typename BackInsertable::value_type) >= sizeof(uint64_t), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using result_type = access_result<void>;
@@ -2285,10 +2262,9 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 }
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
-    ext_traits::has_nothrow_clear<BackInsertable>::value &&
-    std::is_integral<typename BackInsertable::value_type>::value && 
-    std::is_unsigned<typename BackInsertable::value_type>::value &&
-    sizeof(typename BackInsertable::value_type) < sizeof(uint64_t), int>::type>
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        ext_traits::is_unsigned_integer<typename BackInsertable::value_type>::value &&
+        sizeof(typename BackInsertable::value_type) < sizeof(uint64_t), int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
@@ -2318,10 +2294,8 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 }
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
-    ext_traits::has_nothrow_clear<BackInsertable>::value &&
-    std::is_integral<typename BackInsertable::value_type>::value && 
-    std::is_signed<typename BackInsertable::value_type>::value &&
-    sizeof(typename BackInsertable::value_type) <= sizeof(int64_t), int>::type>
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        ext_traits::is_signed_integer<typename BackInsertable::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 {
     using value_type = typename BackInsertable::value_type;
@@ -2346,66 +2320,6 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
             return result_type{jsoncons::unexpect, access_errc::result_out_of_range};
         }
         dest.push_back(static_cast<value_type>(val));
-    }
-
-    return result_type{};
-}
-
-// int128_type
-
-template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
-    ext_traits::has_nothrow_clear<BackInsertable>::value &&
-    jsoncons::ext_traits::is_int128_type<typename BackInsertable::value_type>::value, int>::type>
-access_result<void> cbor_item::copy_array(BackInsertable& dest) const
-{
-    using value_type = typename BackInsertable::value_type;
-    using result_type = access_result<void>;
-
-    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
-    {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
-    }
-
-    for (auto child : children())
-    {
-        auto integer_result = child.get_integer();
-        if (!integer_result)
-        {
-            return result_type{jsoncons::unexpect, integer_result.error()};
-        }
-        value_type big = (*integer_result).argument;
-        if ((*integer_result).is_negative)
-        {
-            big = -1 - big;  
-        }
-        dest.push_back(big);
-    }
-
-    return result_type{};
-}
-
-// uint128_type
-
-template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
-    ext_traits::has_nothrow_clear<BackInsertable>::value &&
-    jsoncons::ext_traits::is_uint128_type<typename BackInsertable::value_type>::value, int>::type>
-access_result<void> cbor_item::copy_array(BackInsertable& dest) const
-{
-    using result_type = access_result<void>;
-
-    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
-    {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch};
-    }
-
-    for (auto child : children())
-    {
-        auto result = child.get_uint64();
-        if (!result)
-        {
-            return result_type{jsoncons::unexpect, result.error()};
-        }
-        dest.push_back(*result);
     }
 
     return result_type{};

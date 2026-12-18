@@ -333,13 +333,13 @@ namespace ext_traits {
                    typename std::enable_if<std::is_same<T,bool>::value
     >::type> : std::true_type {};
 
-    // is_u8_u16_u32_or_u64
+    // is_fixed_width_unsigned_integer_up_to_64
 
     template <typename T,typename Enable=void>
-    struct is_u8_u16_u32_or_u64 : std::false_type {};
+    struct is_fixed_width_unsigned_integer_up_to_64 : std::false_type {};
 
     template <typename T>
-    struct is_u8_u16_u32_or_u64<T, 
+    struct is_fixed_width_unsigned_integer_up_to_64<T, 
                                 typename std::enable_if<std::is_same<T,uint8_t>::value ||
                                                         std::is_same<T,uint16_t>::value ||
                                                         std::is_same<T,uint32_t>::value ||
@@ -349,10 +349,10 @@ namespace ext_traits {
     // is_int
 
     template <typename T,typename Enable=void>
-    struct is_i8_i16_i32_or_i64 : std::false_type {};
+    struct is_fixed_width_signed_integer_up_to_64 : std::false_type {};
 
     template <typename T>
-    struct is_i8_i16_i32_or_i64<T, 
+    struct is_fixed_width_signed_integer_up_to_64<T, 
                                 typename std::enable_if<std::is_same<T,int8_t>::value ||
                                                         std::is_same<T,int16_t>::value ||
                                                         std::is_same<T,int32_t>::value ||
@@ -409,7 +409,7 @@ namespace ext_traits {
     template <typename T>
     struct is_unsigned_integer<T, 
                                typename std::enable_if<integer_limits<T>::is_specialized && 
-                               !integer_limits<T>::is_signed>::type> : std::true_type {};
+                               !integer_limits<T>::is_signed && !std::is_same<T,bool>::value>::type> : std::true_type {};
 
     // is_primitive
 

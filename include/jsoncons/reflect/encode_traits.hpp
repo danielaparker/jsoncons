@@ -76,7 +76,7 @@ struct encode_traits<T,
 // uint
 template <typename T>
 struct encode_traits<T,
-    typename std::enable_if<ext_traits::is_u8_u16_u32_or_u64<T>::value 
+    typename std::enable_if<ext_traits::is_fixed_width_unsigned_integer_up_to_64<T>::value 
 >::type>
 {
     template <typename CharT, typename Alloc, typename TempAlloc>
@@ -93,7 +93,7 @@ struct encode_traits<T,
 // int
 template <typename T>
 struct encode_traits<T,
-    typename std::enable_if<ext_traits::is_i8_i16_i32_or_i64<T>::value 
+    typename std::enable_if<ext_traits::is_fixed_width_signed_integer_up_to_64<T>::value 
 >::type>
 {
     template <typename CharT, typename Alloc, typename TempAlloc>

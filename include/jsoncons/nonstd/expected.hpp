@@ -10,8 +10,6 @@
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/nonstd/utility.hpp>
 
-// Integration prerequisites: jsoncons::nonstd::in_place_t,
-// JSONCONS_INLINE_CONSTEXPR, JSONCONS_CPP14_CONSTEXPR and JSONCONS_THROW.
 namespace jsoncons {
 namespace nonstd {
 
@@ -24,7 +22,7 @@ JSONCONS_INLINE_CONSTEXPR unexpect_t unexpect{};
 
 namespace expected_detail {
 
-template <class To, class... Args>
+template <typename To, typename... Args>
 void construct_at(To* p, Args&&... args)
     noexcept(std::is_nothrow_constructible<To, Args...>::value)
 {
@@ -32,7 +30,7 @@ void construct_at(To* p, Args&&... args)
         To(std::forward<Args>(args)...);
 }
 
-template <class X>
+template <typename X>
 void destroy_at(X* p) noexcept
 {
     p->~X();
@@ -40,7 +38,7 @@ void destroy_at(X* p) noexcept
 
 // On construction, save and destroy the old active union member.
 // Unless released, restore it on scope exit (including unwinding).
-template <class X>
+template <typename X>
 class rollback_guard
 {
     static_assert(std::is_nothrow_move_constructible<X>::value,
@@ -70,7 +68,7 @@ public:
 };
 
 // Direct construction is nonthrowing.
-template <class New, class Old, class... Args>
+template <typename New, typename Old, typename... Args>
 void reinit_impl(New* dest, Old* old, std::integral_constant<int, 0>,
                  Args&&... args)
 {
@@ -79,7 +77,7 @@ void reinit_impl(New* dest, Old* old, std::integral_constant<int, 0>,
 }
 
 // Construct the temporary before changing the active union member.
-template <class New, class Old, class... Args>
+template <typename New, typename Old, typename... Args>
 void reinit_impl(New* dest, Old* old, std::integral_constant<int, 1>,
                  Args&&... args)
 {
@@ -89,7 +87,7 @@ void reinit_impl(New* dest, Old* old, std::integral_constant<int, 1>,
 }
 
 // The old member can be restored if constructing the new member throws.
-template <class New, class Old, class... Args>
+template <typename New, typename Old, typename... Args>
 void reinit_impl(New* dest, Old* old, std::integral_constant<int, 2>,
                  Args&&... args)
 {
@@ -98,7 +96,7 @@ void reinit_impl(New* dest, Old* old, std::integral_constant<int, 2>,
     guard.release();
 }
 
-template <class New, class Old, class... Args>
+template <typename New, typename Old, typename... Args>
 void reinit(New* dest, Old* old, Args&&... args)
 {
     using strategy = std::integral_constant<int,
@@ -114,7 +112,7 @@ void reinit(New* dest, Old* old, Args&&... args)
 
 // Mixed-state swap: X has a nonthrowing move constructor; Y may throw.
 // Each pair of pointers addresses the union members of one expected.
-template <class X, class Y>
+template <typename X, typename Y>
 void swap_with_backup(X* active_x, Y* inactive_y,
                       Y* active_y, X* inactive_x)
 {
@@ -125,14 +123,14 @@ void swap_with_backup(X* active_x, Y* inactive_y,
     expected_detail::construct_at(inactive_x, std::move(guard.get()));
 }
 
-template <class T, class E>
+template <typename T, typename E>
 void swap_mixed(T* value, E* vacant_error, E* error, T* vacant_value,
                 std::true_type)
 {
     expected_detail::swap_with_backup(error, vacant_value, value, vacant_error);
 }
 
-template <class T, class E>
+template <typename T, typename E>
 void swap_mixed(T* value, E* vacant_error, E* error, T* vacant_value,
                 std::false_type)
 {
@@ -142,27 +140,27 @@ void swap_mixed(T* value, E* vacant_error, E* error, T* vacant_value,
 // C++11 ADL-aware swappability and noexcept detection.
 using std::swap;
 
-template <class X>
+template <typename X>
 auto adl_swap(X& a, X& b) noexcept(noexcept(swap(a, b)))
     -> decltype(swap(a, b))
 {
     swap(a, b);
 }
 
-template <class...> struct make_void { using type = void; };
+template <typename...> struct make_void { using type = void; };
 
-template <class X, class = void>
+template <typename X, typename = void>
 struct is_swappable : std::false_type {};
 
-template <class X>
+template <typename X>
 struct is_swappable<X, typename make_void<decltype(
     expected_detail::adl_swap(std::declval<X&>(), std::declval<X&>()))>::type>
     : std::true_type {};
 
-template <class X, class = void>
+template <typename X, typename = void>
 struct is_nothrow_swappable : std::false_type {};
 
-template <class X>
+template <typename X>
 struct is_nothrow_swappable<X, typename make_void<decltype(
     expected_detail::adl_swap(std::declval<X&>(), std::declval<X&>()))>::type>
     : std::integral_constant<bool, noexcept(expected_detail::adl_swap(
@@ -170,7 +168,7 @@ struct is_nothrow_swappable<X, typename make_void<decltype(
 
 } // namespace expected_detail
 
-template <class T, class E>
+template <typename T, typename E>
 class expected
 {
     static_assert(std::is_object<T>::value && !std::is_array<T>::value,
@@ -193,7 +191,7 @@ private:
         E error_;
     };
 
-    template <class U>
+    template <typename U>
     void assign_value(U&& value)
     {
         if (has_value_)
@@ -208,7 +206,7 @@ private:
         }
     }
 
-    template <class G>
+    template <typename G>
     void assign_error(G&& error)
     {
         if (!has_value_)
@@ -236,7 +234,7 @@ private:
     }
 
 public:
-    template <class U = T, typename std::enable_if<
+    template <typename U = T, typename std::enable_if<
         std::is_default_constructible<U>::value, int>::type = 0>
     expected() noexcept(std::is_nothrow_default_constructible<T>::value)
         : has_value_(true), value_() {}
@@ -249,19 +247,7 @@ public:
         noexcept(std::is_nothrow_move_constructible<T>::value)
         : has_value_(true), value_(std::move(value)) {}
 
-    /*template <class... Args, typename std::enable_if<
-        std::is_constructible<T, Args...>::value, int>::type = 0>
-    explicit expected(in_place_t, Args&&... args)
-        noexcept(std::is_nothrow_constructible<T, Args...>::value)
-        : has_value_(true), value_(std::forward<Args>(args)...) {}
-
-    template <class... Args, typename std::enable_if<
-        std::is_constructible<E, Args...>::value, int>::type = 0>
-    explicit expected(unexpect_t, Args&&... args)
-        noexcept(std::is_nothrow_constructible<E, Args...>::value)
-        : has_value_(false), error_(std::forward<Args>(args)...) {}
-*/
-template <class Tag, class... Args,
+    template <typename Tag, typename... Args,
     typename std::enable_if<
         std::is_same<typename std::decay<Tag>::type,
                      in_place_t>::value,
@@ -269,14 +255,14 @@ template <class Tag, class... Args,
     typename std::enable_if<
         std::is_constructible<T, Args...>::value,
         int>::type = 0>
-explicit expected(Tag&&, Args&&... args)
-    noexcept(std::is_nothrow_constructible<T, Args...>::value)
-    : has_value_(true),
-      value_(std::forward<Args>(args)...)
-{
-}
+    explicit expected(Tag&&, Args&&... args)
+        noexcept(std::is_nothrow_constructible<T, Args...>::value)
+        : has_value_(true),
+          value_(std::forward<Args>(args)...)
+    {
+    }
 
-    template <class Tag, class... Args,
+    template <typename Tag, typename... Args,
         typename std::enable_if<
             std::is_same<typename std::decay<Tag>::type,
                          unexpect_t>::value,
@@ -429,31 +415,31 @@ explicit expected(Tag&&, Args&&... args)
     JSONCONS_CPP14_CONSTEXPR const T* operator->() const noexcept
     { assert(has_value_); return std::addressof(value_); }
 
-    template <class U = typename std::remove_cv<T>::type>
+    template <typename U = typename std::remove_cv<T>::type>
     JSONCONS_CPP14_CONSTEXPR T value_or(U&& fallback) const &
     {
         return has_value_ ? value_ : static_cast<T>(std::forward<U>(fallback));
     }
 
-    template <class U = typename std::remove_cv<T>::type>
+    template <typename U = typename std::remove_cv<T>::type>
     JSONCONS_CPP14_CONSTEXPR T value_or(U&& fallback) &&
     {
         return has_value_ ? std::move(value_) : static_cast<T>(std::forward<U>(fallback));
     }
 
-    template <class G = E>
+    template <typename G = E>
     JSONCONS_CPP14_CONSTEXPR E error_or(G&& fallback) const &
     {
         return !has_value_ ? error_ : static_cast<E>(std::forward<G>(fallback));
     }
 
-    template <class G = E>
+    template <typename G = E>
     JSONCONS_CPP14_CONSTEXPR E error_or(G&& fallback) &&
     {
         return !has_value_ ? std::move(error_) : static_cast<E>(std::forward<G>(fallback));
     }
 
-    template <class U = T, typename std::enable_if<
+    template <typename U = T, typename std::enable_if<
         std::is_move_constructible<U>::value && std::is_move_constructible<E>::value &&
         expected_detail::is_swappable<U>::value && expected_detail::is_swappable<E>::value &&
         (std::is_nothrow_move_constructible<U>::value ||
@@ -486,7 +472,7 @@ explicit expected(Tag&&, Args&&... args)
     }
 };
 
-template <class E>
+template <typename E>
 class expected<void, E>
 {
     static_assert(std::is_object<E>::value && !std::is_array<E>::value &&
@@ -512,7 +498,7 @@ private:
         }
     }
 
-    template <class G>
+    template <typename G>
     void assign_error(G&& error)
     {
         if (has_value_)
@@ -533,7 +519,7 @@ public:
     {
     }
 
-    template <class Tag, class... Args,
+    template <typename Tag, typename... Args,
         typename std::enable_if<
             std::is_same<typename std::decay<Tag>::type,
                          unexpect_t>::value,
@@ -615,19 +601,19 @@ public:
     JSONCONS_CPP14_CONSTEXPR const E&& error() const && noexcept
     { assert(!has_value_); return std::move(error_); }
 
-    template <class G = E>
+    template <typename G = E>
     JSONCONS_CPP14_CONSTEXPR E error_or(G&& fallback) const &
     {
         return !has_value_ ? error_ : static_cast<E>(std::forward<G>(fallback));
     }
 
-    template <class G = E>
+    template <typename G = E>
     JSONCONS_CPP14_CONSTEXPR E error_or(G&& fallback) &&
     {
         return !has_value_ ? std::move(error_) : static_cast<E>(std::forward<G>(fallback));
     }
 
-    template <class G = E, typename std::enable_if<
+    template <typename G = E, typename std::enable_if<
         std::is_move_constructible<G>::value && expected_detail::is_swappable<G>::value,
         int>::type = 0>
     void swap(expected& other)
@@ -652,7 +638,7 @@ public:
     }
 };
 
-template <class T, class E>
+template <typename T, typename E>
 auto swap(expected<T, E>& lhs, expected<T, E>& rhs)
     noexcept(noexcept(lhs.swap(rhs))) -> decltype(lhs.swap(rhs))
 {
