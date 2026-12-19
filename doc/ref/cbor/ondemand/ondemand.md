@@ -16,7 +16,9 @@ The API allows you to:
 - Obtain borrowed views of definite-length text strings and byte strings.
 - Iterate over the child items of arrays, maps, and indefinite-length strings.
 - Look up map entries by string or integer keys.
-- Copy text strings, byte strings, typed arrays, and arrays of numeric values into caller-provided containers.
+- Copy text strings, byte strings, and arrays of numeric values into caller-provided containers.
+- Copy CBOR typed arrays into caller-provided containers and obtain borrowed views
+of CBOR multi-dimensional arrays ([RFC 8746](https://www.rfc-editor.org/info/rfc8746/)).
 
 ### Classes
 
