@@ -289,7 +289,7 @@ struct decode_traits<T,
                 auto bytes = cursor.current().template get<byte_string_view>(ec);
                 if (!ec) 
                 {
-                    T v{jsoncons::make_obj_using_allocator<T>(aset.get_allocator())};
+                    T v(jsoncons::make_obj_using_allocator<T>(aset.get_allocator()));
                     if (cursor.current().size() > 0)
                     {
                         reserve_storage(typename std::integral_constant<bool, ext_traits::has_reserve<T>::value>::type(), v, cursor.current().size());
@@ -308,7 +308,7 @@ struct decode_traits<T,
             }
             case staj_events::begin_array:
             {
-                T v{jsoncons::make_obj_using_allocator<T>(aset.get_allocator())};
+                T v(jsoncons::make_obj_using_allocator<T>(aset.get_allocator()));
                 if (cursor.is_typed_array())
                 {
                     cursor.read_typed_array(v);
@@ -376,7 +376,7 @@ struct decode_traits<T,
 
         if (cursor.current().event_type() == staj_events::begin_array)
         {
-            T v{jsoncons::make_obj_using_allocator<T>(aset.get_allocator())};
+            T v(jsoncons::make_obj_using_allocator<T>(aset.get_allocator()));
             if (cursor.is_typed_array())
             {
                 cursor.read_typed_array(v);
@@ -438,7 +438,7 @@ struct decode_traits<T,
     static result_type decode(const allocator_set<Alloc,TempAlloc>& aset, basic_staj_cursor<CharT>& cursor)
     {
         std::error_code ec;
-        T v{jsoncons::make_obj_using_allocator<T>(aset.get_allocator())};
+        T v(jsoncons::make_obj_using_allocator<T>(aset.get_allocator()));
 
         cursor.array_expected(ec);
         if (JSONCONS_UNLIKELY(ec))
@@ -504,7 +504,7 @@ struct decode_traits<T,
             return result_type(jsoncons::unexpect, ec, cursor.line(), cursor.column());
         }
 
-        T v{jsoncons::make_obj_using_allocator<T>(aset.get_allocator())};
+        T v(jsoncons::make_obj_using_allocator<T>(aset.get_allocator()));
         if (cursor.current().event_type() != staj_events::begin_array)
         {
             return result_type(jsoncons::unexpect, conv_errc::not_vector, cursor.line(), cursor.column()); 
@@ -614,7 +614,7 @@ struct decode_traits<T,
     {
         std::error_code ec;
 
-        T val{jsoncons::make_obj_using_allocator<T>(aset.get_allocator())};
+        T val(jsoncons::make_obj_using_allocator<T>(aset.get_allocator()));
         if (cursor.current().event_type() != staj_events::begin_object)
         {
             return result_type{jsoncons::unexpect, conv_errc::not_map, cursor.line(), cursor.column()}; 

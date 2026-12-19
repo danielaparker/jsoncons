@@ -681,7 +681,7 @@ namespace reflect { \
         static result_type decode(const allocator_set<Alloc,TempAlloc>& aset, basic_staj_cursor<CharT>& cursor) \
         { \
             using char_type = CharT; \
-            value_type val{jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator())}; \
+            value_type val(jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator())); \
             std::error_code ec; \
             std::bitset<num_params> indices; \
             std::size_t count = 0; \
@@ -1093,7 +1093,7 @@ namespace reflect { \
         template <typename Alloc,typename TempAlloc,typename CharT> \
         static result_type decode(const allocator_set<Alloc,TempAlloc>& aset, basic_staj_cursor<CharT>& cursor) \
         { \
-            value_type val{jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator())}; \
+            value_type val(jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator())); \
             std::error_code ec; \
             std::bitset<num_params> indices; \
             std::size_t count = 0; \
