@@ -233,3 +233,65 @@ TEST_CASE("cbor json constructor unsigned __int64 tests")
 #pragma GCC diagnostic pop
 #endif
 
+TEST_CASE("cbor is_xxx(typed_array_type) tests")
+{
+    SECTION("is_unsigned_integer")
+    {
+        CHECK(is_unsigned_integer(cbor::typed_array_type::uint8));
+        CHECK(is_unsigned_integer(cbor::typed_array_type::uint8_clamped));
+        CHECK(is_unsigned_integer(cbor::typed_array_type::uint16));
+        CHECK(is_unsigned_integer(cbor::typed_array_type::uint32));
+        CHECK(is_unsigned_integer(cbor::typed_array_type::uint64));
+        CHECK_FALSE(is_unsigned_integer(cbor::typed_array_type::int8));
+        CHECK_FALSE(is_unsigned_integer(cbor::typed_array_type::int16));
+        CHECK_FALSE(is_unsigned_integer(cbor::typed_array_type::int32));
+        CHECK_FALSE(is_unsigned_integer(cbor::typed_array_type::int64));
+        CHECK_FALSE(is_unsigned_integer(cbor::typed_array_type::float16));
+        CHECK_FALSE(is_unsigned_integer(cbor::typed_array_type::float32));
+        CHECK_FALSE(is_unsigned_integer(cbor::typed_array_type::float64));
+        CHECK_FALSE(is_unsigned_integer(cbor::typed_array_type::float128));
+    }
+    SECTION("is_signed_integer")
+    {
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::uint8));
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::uint8_clamped));
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::uint16));
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::uint32));
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::uint64));
+        CHECK(is_signed_integer(cbor::typed_array_type::int8));
+        CHECK(is_signed_integer(cbor::typed_array_type::int16));
+        CHECK(is_signed_integer(cbor::typed_array_type::int32));
+        CHECK(is_signed_integer(cbor::typed_array_type::int64));
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::float16));
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::float32));
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::float64));
+        CHECK_FALSE(is_signed_integer(cbor::typed_array_type::float128));
+    }
+}
+
+
+TEST_CASE("cbor is_xxx(cbor_major_type) tests")
+{
+    SECTION("is_container")
+    {
+        CHECK_FALSE(is_container(cbor::cbor_major_type::unsigned_integer));
+        CHECK_FALSE(is_container(cbor::cbor_major_type::negative_integer));
+        CHECK_FALSE(is_container(cbor::cbor_major_type::byte_string));
+        CHECK_FALSE(is_container(cbor::cbor_major_type::text_string));
+        CHECK(is_container(cbor::cbor_major_type::array));
+        CHECK(is_container(cbor::cbor_major_type::map));
+        CHECK_FALSE(is_container(cbor::cbor_major_type::tag));
+        CHECK_FALSE(is_container(cbor::cbor_major_type::simple));
+    }
+    SECTION("is_integer")
+    {
+        CHECK(is_integer(cbor::cbor_major_type::unsigned_integer));
+        CHECK(is_integer(cbor::cbor_major_type::negative_integer));
+        CHECK_FALSE(is_integer(cbor::cbor_major_type::byte_string));
+        CHECK_FALSE(is_integer(cbor::cbor_major_type::text_string));
+        CHECK_FALSE(is_integer(cbor::cbor_major_type::array));
+        CHECK_FALSE(is_integer(cbor::cbor_major_type::map));
+        CHECK_FALSE(is_integer(cbor::cbor_major_type::tag));
+        CHECK_FALSE(is_integer(cbor::cbor_major_type::simple));
+    }
+}

@@ -1777,3 +1777,71 @@ TEST_CASE("cbor::ondemand copy_array tests")
         CHECK(expected == vec);
     }
 }
+
+TEST_CASE("cbor::ondemand is_xxx(cbor_type) tests")
+{
+    SECTION("is_container")
+    {
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::unsigned_integer));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::negative_integer));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::byte_string));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::text_string));
+        CHECK(is_container(cbor::ondemand::cbor_type::array));
+        CHECK(is_container(cbor::ondemand::cbor_type::map));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::simple));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::boolean));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::null));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::undefined));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::float16));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::float32));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::float64));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::bignum));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::bigdecimal));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::bigfloat));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::typed_array));
+        CHECK_FALSE(is_container(cbor::ondemand::cbor_type::multi_dim_array));
+    }
+    SECTION("is_integer")
+    {
+        CHECK(is_integer(cbor::ondemand::cbor_type::unsigned_integer));
+        CHECK(is_integer(cbor::ondemand::cbor_type::negative_integer));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::byte_string));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::text_string));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::array));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::map));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::simple));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::boolean));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::null));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::undefined));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::float16));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::float32));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::float64));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::bignum));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::bigdecimal));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::bigfloat));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::typed_array));
+        CHECK_FALSE(is_integer(cbor::ondemand::cbor_type::multi_dim_array));
+    }
+    SECTION("is_floating_point")
+    {
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::unsigned_integer));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::negative_integer));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::byte_string));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::text_string));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::array));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::map));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::simple));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::boolean));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::null));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::undefined));
+        CHECK(is_floating_point(cbor::ondemand::cbor_type::float16));
+        CHECK(is_floating_point(cbor::ondemand::cbor_type::float32));
+        CHECK(is_floating_point(cbor::ondemand::cbor_type::float64));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::bignum));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::bigdecimal));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::bigfloat));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::typed_array));
+        CHECK_FALSE(is_floating_point(cbor::ondemand::cbor_type::multi_dim_array));
+    }
+}
+
