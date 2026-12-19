@@ -1234,9 +1234,13 @@ void print_element(const cbor::ondemand::cbor_item& item)
                     auto val = *val_result;
                     if (val.is_negative)
                     {
-                        std::cout << "-";
+                        jsoncons::int128 temp = -1 - jsoncons::int128(val.argument);
+                        std::cout << temp << "\n";
                     }
-                    std::cout << val.argument << "\n";
+                    else
+                    {
+                        std::cout << val.argument << "\n";
+                    }
                 }
             }
             break;
@@ -1245,33 +1249,60 @@ void print_element(const cbor::ondemand::cbor_item& item)
         case cbor::ondemand::cbor_type::float32:
         case cbor::ondemand::cbor_type::float64:
         {
-            std::cout << item.get_double().value_or(0) << "\n";
+            auto val_result = item.get_double();
+            if (val_result)
+            {
+                std::cout << *val_result << "\n";
+            }
+            else
+            {
+                std::cout << val_result.error().message() << "\n";
+            }
             break;
         }
         case cbor::ondemand::cbor_type::boolean:
         {
-            std::cout << std::boolalpha << item.get_bool().value_or(0) << "\n";
+            auto val_result = item.get_bool();
+            if (val_result)
+            {
+                std::cout << std::boolalpha << *val_result << "\n";
+            }
+            else
+            {
+                std::cout << val_result.error().message() << "\n";
+            }
             break;
         }
         case cbor::ondemand::cbor_type::text_string:
         {
-            auto result = item.get_string();
-            if (result)
-            {
-                std::cout << *result << "\n";
-            }
-            else
+            if (item.indefinite())
             {
                 std::string buf;
-                auto str_result= item.copy_string(buf);
-                if (str_result)
+                auto result = item.copy_string(buf);
+                if (result)
                 {
                     std::cout << buf << "\n";
                 }
+                else
+                {
+                    std::cout << result.error().message() << "\n";
+                }
             }
-            break;
+            else
+            {
+                auto result = item.get_string();
+                if (result)
+                {
+                    std::cout << *result << "\n";
+                }
+                else
+                {
+                    std::cout << result.error().message() << "\n";
+                }
+            }
         }
         default:
+            std::cout << "Unsupported type\n";
             break;
     }
 }

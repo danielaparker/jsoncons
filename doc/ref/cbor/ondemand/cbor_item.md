@@ -12,15 +12,19 @@ may be performed when accessing a value.
 A cbor_item and any views obtained from it remain valid only while the 
 underlying encoded data remains valid and unmodified.  
 
+A cbor_item provides access to both the underlying CBOR representation and 
+the logical type of the item.  The logical type, returned by `type()`, is 
+determined from the CBOR major type, additional information, and 
+recognized tags.  
+
 Member functions prefixed by `get_` retrieve a scalar value or a borrowed 
 view without dynamic allocation or copying the encoded payload. These 
 functions never throw.  
 
-Member functions prefixed by copy_ copy a logical CBOR value into a 
-caller-provided container, first resizing it.  Where applicable, they 
-support both contiguous and non-contiguous representations.  These 
-functions may propagate exceptions thrown by the destination container's 
-resize() member function.  
+Member functions prefixed by `copy_` copy a logical CBOR value into a 
+caller-provided container, replacing its previous contents.  These 
+functions may propagate exceptions thrown by operations on the destination 
+container.  
 
 The following table summarizes the available functions for accessing or copying strings,
 byte strings, arrays and maps.
@@ -31,12 +35,13 @@ Definite-length text string	  | [get_string](get_string.md), [get_u8string](get_
 Indefinite-length text string |	[children](children.md)               | [copy_string](copy_string.md)
 Definite-length byte string	  | [get_byte_string](get_byte_string.md) | [copy_byte_string](copy_byte_string.md)
 Indefinite-length byte string | [children](children.md)               | [copy_byte_string](copy_byte_string.md)
-Typed array                   | &mdash;                               | [copy_typed_array](copy_typed_array)
+Typed array                   | &mdash;                               | [copy_typed_array](copy_typed_array.md)
 Array                         | [children](children.md)               | [copy_array](copy_array.md)
-Map                           | [children](children.md) or [as_map](as_map.md) | [copy_array](copy_array.md)
+Map                           | [children](children.md) or [as_map](as_map.md) | &mdash; 
 
-For arrays and maps, borrowed access is provided through views of their child items, whose values can be accessed individually.
-For indefinite-length strings, arrays, and maps, borrowed access is provided through views of their child items, whose values can be accessed individually.
+For indefinite-length strings, arrays, and maps, borrowed access is 
+provided through views of their child items, allowing individual values to 
+be accessed without copying the encoded payload.  
 
 #### Helper types
 
@@ -76,104 +81,104 @@ Type               |Definition
   </tr>
   <tr>
     <td><code>bool is_container() const noexcept</code></td>
-    <td>Returns <code>true</code> if array or map, otherwise <code>false</code>.</td> 
+    <td>Checks whether the item is an array or map.</td> 
   </tr>
   <tr>
     <td><code>bool is_array() const noexcept</code></td>
-    <td>Returns <code>true</code> if array, otherwise <code>false</code>.</td> 
+    <td>Checks whether the item is an array.</td> 
   </tr>
   <tr>
     <td><code>bool is_map() const noexcept</code></td>
-    <td>Returns <code>true</code> if map, otherwise <code>false</code>.</td> 
+    <td>Checks whether the item is a map.</td> 
   </tr>
   <tr>
     <td><code>bool is_integer() const noexcept</code></td>
-    <td>Returns <code>true</code> if unsigned integer or negative integer, otherwise <code>false</code>.</td> 
+    <td>Checks whether the item is an unsigned integer or negative integer.</td> 
   </tr>
   <tr>
     <td><code>bool is_floating_point() const noexcept</code></td>
-    <td>Returns <code>true</code> if float16 or float32 or float64, otherwise <code>false</code>.</td> 
+    <td>Checks whether the item is a float16, float32, or float64.</td> 
   </tr>
   <tr>
     <td><code>bool is_typed_array() const noexcept</code></td>
-    <td>Returns <code>true</code> if typed array, otherwise <code>false</code>.</td> 
+    <td>Checks whether the item is a CBOR typed array.</td> 
   </tr>
   <tr>
     <td><code>bool is_multi_dim_array() const noexcept</code></td>
-    <td>Returns <code>true</code> if multi-dimensional array, otherwise <code>false</code>.</td> 
+    <td>Checks whether the item is a multi-dimensional array.</td> 
   </tr>
   <tr>
     <td><code>typed_array_type element_type() const noexcept</code></td>
-    <td>Returns a <a href="../typed_array_type.md">typed_array_type</a>.</td> 
+    <td>Returns the <a href="../typed_array_type.md">element type</a> of a CBOR typed array.</td> 
   </tr>
   <tr>
-    <td><code>uint64_t argument() const noexcept</code></td>
-    <td>Returns the decoded CBOR argument, representing an integer argument, string length, array or map size, tag number, simple value, or floating-point bit pattern.</td> 
+    <td><code><a href=get_full_integer.md>argument</a></code></td>
+    <td>Returns the decoded CBOR argument associated with the item's major type.</td> 
   </tr>
   <tr>
     <td><code>bool indefinite() const noexcept</code></td>
-    <td>Returns <code>true</code> if the item is an indefinite-length byte string, text string, array, or map; otherwise returns <code>false</code>.</td> 
+    <td>Checks whether the item is an indefinite-length byte string, text string, array, or map..</td> 
   </tr>
   <tr>
     <td><code>tag_view tags() const noexcept</code></td>
-    <td>Returns the leading tag numbers, outermost first.</td> 
+    <td>Returns a view of the leading tags, outermost first.</td> 
   </tr>
   <tr>
     <td><code>reverse_tag_view reverse_tags() const noexcept</code></td>
-    <td>Returns the leading tag numbers, innermost first.</td> 
+    <td>Returns a view of the leading tags, innermost first.</td> 
   </tr>
 </table>
 
-#### Borrowing access
+#### Borrowed access
 
 <table border="0">
   <tr>
     <td><code>access_result&lt;uint64_t&gt; get_uint64() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;uint64_t&gt;</a>.</td> 
+    <td>Retrieves an integer value as a uint64_t.</td> 
   </tr>
   <tr>
     <td><code>access_result&lt;int64_t&gt; get_int64() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;int64_t&gt;</a>.</td> 
+    <td>Retrieves an integer value as an int64_t.</td> 
   </tr> 
   <tr>
     <td><code><a href=get_full_integer.md>get_full_integer</a></code></td>
-    <td>Accesses a CBOR integer.</td> 
+    <td>Retrieves a CBOR integer in its full range.</td> 
   </tr> 
   <tr>
     <td><code>access_result&lt;bool> get_bool() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;bool&gt;</a>.</td> 
+    <td>Retrieves a boolean value.</td> 
   </tr>
   <tr>
     <td><code>access_result&lt;float&gt; get_float() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;float&gt;</a>.</td> 
+    <td>Retrieves a floating-point value as a float.</td> 
   </tr>
   <tr>
     <td><code>access_result&lt;double> get_double() const noexcept</code></td>
-    <td>Returns an <a href="access_result.md">access_result&lt;double&gt;</a>.</td> 
+    <td>Retrieves a floating-point value as a double.</td> 
   </tr>
   <tr>
     <td><code>get_string</code><br/><code>get_u8string</code></td>
-    <td>Returns a borrowed view of a definite-length CBOR text string.</td> 
+    <td>Retrieves a borrowed view of a definite-length CBOR text string.</td> 
   </tr>
   <tr>
     <td><code>get_byte_string</code></td>
-    <td>Returns a borrowed view of a definite-length CBOR byte string.</td> 
+    <td>Retrieves a borrowed view of a definite-length CBOR byte string.</td> 
   </tr>
   <tr>
     <td><a href=get_bignum.md>get_bignum</a></td>
-    <td>Access a CBOR bignum.</td> 
+    <td>Retrieves a CBOR bignum.</td> 
   </tr>
   <tr>
     <td><a href=get_bigdecimal.md>get_bigdecimal<br/>get_bigdecimal_full_exp</a></td>
-    <td>Accesses a CBOR big decimal value.</td> 
+    <td>Retrieves a CBOR big decimal value.</td> 
   </tr>
   <tr>
     <td><a href=get_bigfloat.md>get_bigfloat<br/>get_bigfloat_full_exp</a></td>
-    <td>Accesses a CBOR big float value.</td> 
+    <td>Retrieves a CBOR big float value.</td> 
   </tr>
   <tr>
     <td><a href=get_multi_dim_array.md>get_multi_dim_array</a></td>
-    <td>Returns a multi-dimensional array.</td> 
+    <td>Retrieves a CBOR multi-dimensional array.</td> 
   </tr>
 </table>
 
@@ -182,19 +187,19 @@ Type               |Definition
 <table border="0">
   <tr>
     <td><a href=copy_string.md>copy_string</a></td>
-    <td>Copies a CBOR text string into a caller-provided resizeable container.</td> 
+    <td>Copies a CBOR text string into a caller-provided resizable container.</td> 
   </tr>
   <tr>
     <td><a href=copy_byte_string.md>copy_byte_string</a></td>
-    <td>Copies a CBOR byte string into a caller-provided resizeable container.</td> 
+    <td>Copies a CBOR byte string into a caller-provided resizable container.</td> 
   </tr>
   <tr>
     <td><a href=copy_typed_array.md>copy_typed_array</a></td>
-    <td>Copies a CBOR typed array into a caller-provided resizeable container.</td> 
+    <td>Copies a CBOR typed array into a caller-provided resizable container.</td> 
   </tr>
   <tr>
     <td><a href=copy_array.md>copy_array</a></td>
-    <td>Copies a CBOR array into a caller-provided back insertable container.</td> 
+    <td>Copies the numeric elements of a CBOR array into a caller-provided back-insertable container.</td> 
   </tr>
 </table>
 
@@ -203,22 +208,66 @@ Type               |Definition
 <table border="0">
   <tr>
     <td><a href=children.md>children</a></td>
-    <td>A view of the child items of a CBOR data item.</td> 
+    <td>Returns a view of the child items of a CBOR data item.</td> 
   </tr>
   <tr>
     <td><a href=as_map.md>as_map</a></td>
-    <td>A view of the key-value pairs of a CBOR map.</td> 
+    <td>Returns a view of the key-value pairs of a CBOR map.</td> 
   </tr>
 </table>
 
 ### Examples
 
-#### Heterogeneous array
+#### Iterate over an array of integers
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <iostream>
+#include <vector>
+
+int main()
+{
+    const std::vector<uint8_t> data = {
+        0x83,             // Array with 3 elements
+        0x01,             // 1
+        0x02,             // 2
+        0x03              // 3
+    };
+
+    auto result = cbor::ondemand::read_item(
+        jsoncons::span<const uint8_t>(data));
+
+    if (!result)
+    {
+        std::cout << result.error().message() << "\n";
+        return 1;
+    }
+
+    for (auto child : result->children())
+    {
+        auto value = child.get_int64();
+        if (value)
+        {
+            std::cout << *value << "\n";
+        }
+    }
+}
+```
+Output:
+```
+1
+2
+3
+```
+
+#### Access elements of a heterogeneous array
+
+```cpp
+#include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <string>
+#include <vector>
+#include <iostream>
+#include <cassert>
 
 void print_element(const cbor::ondemand::cbor_item& item)
 {
@@ -240,9 +289,13 @@ void print_element(const cbor::ondemand::cbor_item& item)
                     auto val = *val_result;
                     if (val.is_negative)
                     {
-                        std::cout << "-";
+                        jsoncons::int128 temp = -1 - jsoncons::int128(val.argument);
+                        std::cout << temp << "\n";
                     }
-                    std::cout << val.argument << "\n";
+                    else
+                    {
+                        std::cout << val.argument << "\n";
+                    }
                 }
             }
             break;
@@ -251,33 +304,60 @@ void print_element(const cbor::ondemand::cbor_item& item)
         case cbor::ondemand::cbor_type::float32:
         case cbor::ondemand::cbor_type::float64:
         {
-            std::cout << item.get_double().value_or(0) << "\n";
+            auto val_result = item.get_double();
+            if (val_result)
+            {
+                std::cout << *val_result << "\n";
+            }
+            else
+            {
+                std::cout << val_result.error().message() << "\n";
+            }
             break;
         }
         case cbor::ondemand::cbor_type::boolean:
         {
-            std::cout << std::boolalpha << item.get_bool().value_or(0) << "\n";
+            auto val_result = item.get_bool();
+            if (val_result)
+            {
+                std::cout << std::boolalpha << *val_result << "\n";
+            }
+            else
+            {
+                std::cout << val_result.error().message() << "\n";
+            }
             break;
         }
         case cbor::ondemand::cbor_type::text_string:
         {
-            auto result = item.get_string();
-            if (result)
-            {
-                std::cout << *result << "\n";
-            }
-            else
+            if (item.indefinite())
             {
                 std::string buf;
-                auto str_result= item.copy_string(buf);
-                if (str_result)
+                auto result = item.copy_string(buf);
+                if (result)
                 {
                     std::cout << buf << "\n";
                 }
+                else
+                {
+                    std::cout << result.error().message() << "\n";
+                }
             }
-            break;
+            else
+            {
+                auto result = item.get_string();
+                if (result)
+                {
+                    std::cout << *result << "\n";
+                }
+                else
+                {
+                    std::cout << result.error().message() << "\n";
+                }
+            }
         }
         default:
+            std::cout << "Unsupported type\n";
             break;
     }
 }
@@ -340,7 +420,7 @@ Hello
 Hello world
 42
 -42
--9223372036854775808
+-9223372036854775809
 1.5
 -2.25
 3.125
