@@ -125,6 +125,64 @@ TEST_CASE("test_base64url_conversion")
     }
 }
  
+TEST_CASE("test_base64_decode_incomplete_group")
+{
+    SECTION("one character past a complete group")
+    {
+        const std::string s = "Zm9vYmFyZ";
+
+        std::vector<uint8_t> output;
+        auto result = jsoncons::base64_to_bytes(s.begin(), s.end(), output);
+        CHECK(conv_errc::not_base64 == result.ec);
+    }
+    SECTION("one character")
+    {
+        const std::string s = "A";
+
+        std::vector<uint8_t> output;
+        auto result = jsoncons::base64_to_bytes(s.begin(), s.end(), output);
+        CHECK(conv_errc::not_base64 == result.ec);
+    }
+    SECTION("one character and padding")
+    {
+        const std::string s = "A===";
+
+        std::vector<uint8_t> output;
+        auto result = jsoncons::base64_to_bytes(s.begin(), s.end(), output);
+        CHECK(conv_errc::not_base64 == result.ec);
+    }
+    SECTION("base64url")
+    {
+        const std::string s = "Zm9vYmFyZ";
+
+        std::vector<uint8_t> output;
+        auto result = jsoncons::base64url_to_bytes(s.begin(), s.end(), output);
+        CHECK(conv_errc::not_base64url == result.ec);
+    }
+    SECTION("two and three character groups still decode")
+    {
+        const std::string s2 = "Zg";
+        const std::string s3 = "Zm8";
+
+        std::vector<uint8_t> output2;
+        auto result2 = jsoncons::base64_to_bytes(s2.begin(), s2.end(), output2);
+        REQUIRE(conv_errc::success == result2.ec);
+        CHECK(std::vector<uint8_t>({'f'}) == output2);
+
+        std::vector<uint8_t> output3;
+        auto result3 = jsoncons::base64_to_bytes(s3.begin(), s3.end(), output3);
+        REQUIRE(conv_errc::success == result3.ec);
+        CHECK(std::vector<uint8_t>({'f','o'}) == output3);
+    }
+    SECTION("json string tagged base64")
+    {
+        json j("Zm9vYmFyZ", semantic_tag::base64);
+
+        auto result = j.try_as<std::vector<uint8_t>>();
+        CHECK_FALSE(result);
+    }
+}
+
 TEST_CASE("test_base16_conversion")
 {
     SECTION ("string")
