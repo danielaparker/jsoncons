@@ -76,23 +76,31 @@ Type               |Definition
   </tr>
   <tr>
     <td><code>bool is_container() const noexcept</code></td>
-    <td>Returns true if array or map, otherwise false.</td> 
+    <td>Returns <code>true</code> if array or map, otherwise <code>false</code>.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_array() const noexcept</code></td>
+    <td>Returns <code>true</code> if array, otherwise <code>false</code>.</td> 
+  </tr>
+  <tr>
+    <td><code>bool is_map() const noexcept</code></td>
+    <td>Returns <code>true</code> if map, otherwise <code>false</code>.</td> 
   </tr>
   <tr>
     <td><code>bool is_integer() const noexcept</code></td>
-    <td>Returns true if unsigned integer or negative integer, otherwise false.</td> 
+    <td>Returns <code>true</code> if unsigned integer or negative integer, otherwise <code>false</code>.</td> 
   </tr>
   <tr>
     <td><code>bool is_floating_point() const noexcept</code></td>
-    <td>Returns true if float16 or float32 or float64, otherwise false.</td> 
+    <td>Returns <code>true</code> if float16 or float32 or float64, otherwise <code>false</code>.</td> 
   </tr>
   <tr>
     <td><code>bool is_typed_array() const noexcept</code></td>
-    <td>Returns true if typed array, otherwise false.</td> 
+    <td>Returns <code>true</code> if typed array, otherwise <code>false</code>.</td> 
   </tr>
   <tr>
     <td><code>bool is_multi_dim_array() const noexcept</code></td>
-    <td>Returns true if multi-dimensional array, otherwise false.</td> 
+    <td>Returns <code>true</code> if multi-dimensional array, otherwise <code>false</code>.</td> 
   </tr>
   <tr>
     <td><code>typed_array_type element_type() const noexcept</code></td>
@@ -104,7 +112,7 @@ Type               |Definition
   </tr>
   <tr>
     <td><code>bool indefinite() const noexcept</code></td>
-    <td>Returns true if the item is an indefinite-length byte string, text string, array, or map; otherwise returns false.</td> 
+    <td>Returns <code>true</code> if the item is an indefinite-length byte string, text string, array, or map; otherwise returns <code>false</code>.</td> 
   </tr>
   <tr>
     <td><code>tag_view tags() const noexcept</code></td>
@@ -144,7 +152,7 @@ Type               |Definition
     <td>Returns an <a href="access_result.md">access_result&lt;double&gt;</a>.</td> 
   </tr>
   <tr>
-    <td><code>get_string<br>get_u8string</code></td>
+    <td><code>get_string</code><br/><code>get_u8string</code></td>
     <td>Returns a borrowed view of a definite-length CBOR text string.</td> 
   </tr>
   <tr>
@@ -206,63 +214,6 @@ Type               |Definition
 ### Examples
 
 #### Heterogeneous array
-
-```cpp
-#include <jsoncons_ext/cbor/cbor_ondemand.hpp>
-#include <jsoncons/utility/byte_string.hpp>
-#include <iostream>
-#include <vector>
-
-int main()
-{
-    std::vector<uint8_t> data = {
-        0x5F,                   // Start indefinite-length byte string
-        0x42, 0x01, 0x02,       // Chunk 1: 2 bytes
-        0x43, 0x03, 0x04, 0x05, // Chunk 2: 3 bytes
-        0xFF                    // Break
-    };
-
-    auto item_result = cbor::ondemand::read_item(data);
-    if (!item_result)
-    {
-        std::cout << item_result.error().message() << "\n";
-        return 1;
-    }
-    auto item = *item_result;
-
-    // An indefinite-length byte string cannot be accessed 
-    // through a zero-copy view.
-    if (auto bstr_result = item.get_byte_string(); bstr_result)
-    {
-        std::cout << "(1) " << jsoncons::byte_string_view(*bstr_result) << "\n";
-    }
-    else
-    {
-        std::cout << "(1) " << bstr_result.error().message() << "\n";
-    }
-    std::cout << "\n";
-
-    // copy_byte_string concatenates the chunks.
-    std::vector<uint8_t> buf;
-    if (auto bstr_result = item.copy_byte_string(buf); bstr_result)
-    {
-        std::cout << "(2) " << jsoncons::byte_string_view(buf) << "\n";
-    }
-    else
-    {
-        std::cout << "(2) " << bstr_result.error().message() << "\n";
-    }
-}
-```
-Output:
-
-```
-(1) Indefinite length
-
-(2) 01 02 03 04 05
-```
-
-#### Try to access indefinite length string containing invalid UTF-8
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
