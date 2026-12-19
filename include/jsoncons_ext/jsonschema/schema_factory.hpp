@@ -25,13 +25,13 @@ namespace jsoncons {
 namespace jsonschema {
 
     template <typename Json>
-    class validator_factory_factory
+    class schema_factory_factory
     {
     public:
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_registry_type = schema_registry<Json>;
 
-        validator_factory_factory() = default;
+        schema_factory_factory() = default;
             
         std::unique_ptr<schema_factory_base<Json>> operator()(const Json& root_schema,
             const evaluation_options& options, 
@@ -234,7 +234,7 @@ namespace jsonschema {
     {
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_registry_type = schema_registry<Json>;
-        validator_factory_factory<Json> factory_factory{};
+        schema_factory_factory<Json> factory_factory{};
         
         std::unordered_map<std::string,bool> vocabulary{};
         std::vector<resolve_uri_type> resolve_funcs = {{meta_resolver<Json>, resolver}};
@@ -254,7 +254,7 @@ namespace jsonschema {
     {
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_registry_type = schema_registry<Json>;
-        validator_factory_factory<Json> factory_factory{};
+        schema_factory_factory<Json> factory_factory{};
 
         std::unordered_map<std::string,bool> vocabulary{};
         std::vector<resolve_uri_type> resolve_funcs = {{meta_resolver<Json>}};
@@ -275,7 +275,7 @@ namespace jsonschema {
     {
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_registry_type = schema_registry<Json>;
-        validator_factory_factory<Json> factory_factory{};
+        schema_factory_factory<Json> factory_factory{};
 
         std::unordered_map<std::string,bool> vocabulary{};
         std::vector<resolve_uri_type> resolve_funcs = {{meta_resolver<Json>, resolver}};
@@ -295,7 +295,7 @@ namespace jsonschema {
     {
         using resolve_uri_type = std::function<Json(const jsoncons::uri & /*id*/)>;
         using schema_registry_type = schema_registry<Json>;
-        validator_factory_factory<Json> factory_factory{};
+        schema_factory_factory<Json> factory_factory{};
 
         std::unordered_map<std::string,bool> vocabulary{};
         std::vector<resolve_uri_type> resolve_funcs = {{meta_resolver<Json>}};
