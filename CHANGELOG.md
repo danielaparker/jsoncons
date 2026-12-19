@@ -121,6 +121,8 @@ master (1.11.0 preview)
 
   - Git PR #850: csv: advance m_columns name_index_ only when the outer array closes
 
+  - Git PR #851: Fix json::as<std::vector<json>>() selecting the initializer_list constructor
+
   - Fixed defects with jsoncons::nonstd::expected detected by ChatGTP
 
 - Changes:
