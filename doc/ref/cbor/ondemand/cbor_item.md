@@ -112,7 +112,7 @@ Type               |Definition
     <td>Returns the <a href="../typed_array_type.md">element type</a> of a CBOR typed array.</td> 
   </tr>
   <tr>
-    <td><code><a href=get_full_integer.md>argument</a></code></td>
+    <td><code><a href=argument.md>argument</a></code></td>
     <td>Returns the decoded CBOR argument associated with the item's major type.</td> 
   </tr>
   <tr>

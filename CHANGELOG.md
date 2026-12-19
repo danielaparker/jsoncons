@@ -113,6 +113,14 @@ master (1.11.0 preview)
 
   - Issue #838/Git PR #848: Preserve leading-zero validation across input chunks
 
+  - Git PR #847: jsonschema: check every dotted quad octet in the ipv4/ipv6 validators
+
+  - Git PR #848: Preserve leading-zero validation across input chunks
+
+  - Git PR #849: csv: quote values and column names containing the subfield delimiter
+
+  - Git PR #850: csv: advance m_columns name_index_ only when the outer array closes
+
   - Fixed defects with jsoncons::nonstd::expected detected by ChatGTP
 
 - Changes:
