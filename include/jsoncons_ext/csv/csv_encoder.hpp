@@ -1312,6 +1312,7 @@ private:
         // Column names come from object keys, so they need the same minimal quoting as values
         bool quote = quote_style_ != quote_style_kind::none &&
             (name.find(field_delimiter_) != string_type::npos || name.find(quote_char_) != string_type::npos ||
+             (subfield_delimiter_ != char_type() && name.find(subfield_delimiter_) != string_type::npos) ||
              name.find('\n') != string_type::npos || name.find('\r') != string_type::npos);
         if (!quote)
         {
@@ -1334,6 +1335,7 @@ private:
         if (quote_style_ == quote_style_kind::all || quote_style_ == quote_style_kind::nonnumeric ||
             (quote_style_ == quote_style_kind::minimal &&
             (std::char_traits<CharT>::find(s, length, field_delimiter_) != nullptr || std::char_traits<CharT>::find(s, length, quote_char_) != nullptr ||
+             (subfield_delimiter_ != char_type() && std::char_traits<CharT>::find(s, length, subfield_delimiter_) != nullptr) ||
              std::char_traits<CharT>::find(s, length, '\n') != nullptr || std::char_traits<CharT>::find(s, length, '\r') != nullptr)))
         {
             quote = true;
