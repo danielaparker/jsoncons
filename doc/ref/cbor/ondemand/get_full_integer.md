@@ -1,7 +1,7 @@
-### jsoncons::cbor::ondemand::cbor_item::get_integer
+### jsoncons::cbor::ondemand::cbor_item::get_full_integer
 
 ```cpp
-access_result<cbor_integer> get_integer() const noexcept;
+access_result<cbor_integer> get_full_integer() const noexcept;
 
 struct cbor_integer
 {
@@ -51,7 +51,7 @@ int main()
         std::cout << "(1) " << int64_result.error().message() << "\n";
     }
 
-    auto integer_result = (*item_result).get_integer();
+    auto integer_result = (*item_result).get_full_integer();
     if (!integer_result)
     {
         std::cout << integer_result.error().message() << "\n";

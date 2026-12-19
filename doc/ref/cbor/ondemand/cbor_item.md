@@ -128,7 +128,7 @@ Type               |Definition
     <td>Returns an <a href="access_result.md">access_result&lt;int64_t&gt;</a>.</td> 
   </tr> 
   <tr>
-    <td><code><a href=get_integer.md>get_integer</a></code></td>
+    <td><code><a href=get_full_integer.md>get_full_integer</a></code></td>
     <td>Accesses a CBOR integer.</td> 
   </tr> 
   <tr>
@@ -205,9 +205,7 @@ Type               |Definition
 
 ### Examples
 
-#### Try to access indefinite length byte string
-
-```cpp
+#### Heterogeneous array
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -269,38 +267,132 @@ Output:
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <iostream>
-#include <vector>
 #include <string>
+
+void print_element(const cbor::ondemand::cbor_item& item)
+{
+    switch (item.type())
+    {
+        case cbor::ondemand::cbor_type::unsigned_integer:
+        case cbor::ondemand::cbor_type::negative_integer:
+        {
+            auto result = item.get_int64();
+            if (result)
+            {
+                std::cout << *result << "\n";
+            }
+            else
+            {
+                auto val_result= item.get_full_integer();
+                if (val_result)
+                {
+                    auto val = *val_result;
+                    if (val.is_negative)
+                    {
+                        std::cout << "-";
+                    }
+                    std::cout << val.argument << "\n";
+                }
+            }
+            break;
+        }
+        case cbor::ondemand::cbor_type::float16:
+        case cbor::ondemand::cbor_type::float32:
+        case cbor::ondemand::cbor_type::float64:
+        {
+            std::cout << item.get_double().value_or(0) << "\n";
+            break;
+        }
+        case cbor::ondemand::cbor_type::boolean:
+        {
+            std::cout << std::boolalpha << item.get_bool().value_or(0) << "\n";
+            break;
+        }
+        case cbor::ondemand::cbor_type::text_string:
+        {
+            auto result = item.get_string();
+            if (result)
+            {
+                std::cout << *result << "\n";
+            }
+            else
+            {
+                std::string buf;
+                auto str_result= item.copy_string(buf);
+                if (str_result)
+                {
+                    std::cout << buf << "\n";
+                }
+            }
+            break;
+        }
+        default:
+            break;
+    }
+}
 
 int main()
 {
-    std::vector<uint8_t> data = {
-        0x7F,             // Indefinite-length CBOR text string
-        0x62, 0x61, 0xC3, // Chunk 1: 'a' + first byte of UTF-8 sequence
-        0x62, 0xA9, 0x62, // Chunk 2: second byte of UTF-8 sequence + 'b'
-        0xFF              // Break
+    const std::vector<uint8_t> data = {
+        0x89,                         // Array with 9 elements
+
+        // Definite-length text string: "Hello"
+        0x65, 0x48, 0x65, 0x6C, 0x6C, 0x6F,
+
+        // Indefinite-length text string: "Hello world"
+        0x7F,
+        0x65, 0x48, 0x65, 0x6C, 0x6C, 0x6F,
+        0x66, 0x20, 0x77, 0x6F, 0x72, 0x6C, 0x64,
+        0xFF,
+
+        // Unsigned integer: 42
+        0x18, 0x2A,
+
+        // Negative integer: -42
+        0x38, 0x29,
+
+        // Negative integer: -9223372036854775809 (outside int64_t range)
+        0x3B, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+
+        // Half-precision floating-point value: 1.5
+        0xF9, 0x3E, 0x00,
+
+        // Single-precision floating-point value: -2.25
+        0xFA, 0xC0, 0x10, 0x00, 0x00,
+
+        // Double-precision floating-point value: 3.125
+        0xFB, 0x40, 0x09, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+
+        // Boolean: true
+        0xF5
     };
 
-    auto item = cbor::ondemand::read_item(data);
-    if (!item)
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    std::string buf;
-    if (auto str = (*item).get_string(buf); str)
+    auto item = *item_result;
+    assert(item.is_array());
+
+    for (auto child : item.children())
     {
-        std::cout << buf << "\n";
+        print_element(child);
     }
-    else
-    {
-        std::cout << str.error().message() << "\n";
-    }
-    return 0;
 }
 ```
 Output:
 
 ```
-Invalid UTF-8
+Hello
+Hello world
+42
+-42
+-9223372036854775808
+1.5
+-2.25
+3.125
+true
 ```
 

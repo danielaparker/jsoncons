@@ -75,7 +75,7 @@ int main()
     // Convert into your preferred big decimal type
 
     jsoncons::bigdec big;
-    if (auto integer_result = mantissa.get_integer(); integer_result)
+    if (auto integer_result = mantissa.get_full_integer(); integer_result)
     {
         auto integer = *integer_result;
         jsoncons::bigint n(integer.argument);

@@ -506,7 +506,7 @@ int access_integer()
         std::cout << "(1) " << int64_result.error().message() << "\n";
     }
 
-    auto integer_result = item.get_integer();
+    auto integer_result = item.get_full_integer();
     if (!integer_result)
     {
         std::cout << integer_result.error().message() << "\n";
@@ -598,7 +598,7 @@ int access_bigdecimal()
     // Convert into your preferred big decimal type
 
     jsoncons::bigdec big;
-    if (auto integer_result = mantissa.get_integer(); integer_result)
+    if (auto integer_result = mantissa.get_full_integer(); integer_result)
     {
         auto integer = *integer_result;
         jsoncons::bigint n(integer.argument);
@@ -1214,11 +1214,125 @@ int copy_into_container_of_float128()
     return 0;
 }
 
+void print_element(const cbor::ondemand::cbor_item& item)
+{
+    switch (item.type())
+    {
+        case cbor::ondemand::cbor_type::unsigned_integer:
+        case cbor::ondemand::cbor_type::negative_integer:
+        {
+            auto result = item.get_int64();
+            if (result)
+            {
+                std::cout << *result << "\n";
+            }
+            else
+            {
+                auto val_result= item.get_full_integer();
+                if (val_result)
+                {
+                    auto val = *val_result;
+                    if (val.is_negative)
+                    {
+                        std::cout << "-";
+                    }
+                    std::cout << val.argument << "\n";
+                }
+            }
+            break;
+        }
+        case cbor::ondemand::cbor_type::float16:
+        case cbor::ondemand::cbor_type::float32:
+        case cbor::ondemand::cbor_type::float64:
+        {
+            std::cout << item.get_double().value_or(0) << "\n";
+            break;
+        }
+        case cbor::ondemand::cbor_type::boolean:
+        {
+            std::cout << std::boolalpha << item.get_bool().value_or(0) << "\n";
+            break;
+        }
+        case cbor::ondemand::cbor_type::text_string:
+        {
+            auto result = item.get_string();
+            if (result)
+            {
+                std::cout << *result << "\n";
+            }
+            else
+            {
+                std::string buf;
+                auto str_result= item.copy_string(buf);
+                if (str_result)
+                {
+                    std::cout << buf << "\n";
+                }
+            }
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+int heterogeneous_array_example()
+{
+    const std::vector<uint8_t> data = {
+        0x89,                         // Array with 9 elements
+
+        // Definite-length text string: "Hello"
+        0x65, 0x48, 0x65, 0x6C, 0x6C, 0x6F,
+
+        // Indefinite-length text string: "Hello world"
+        0x7F,
+        0x65, 0x48, 0x65, 0x6C, 0x6C, 0x6F,
+        0x66, 0x20, 0x77, 0x6F, 0x72, 0x6C, 0x64,
+        0xFF,
+
+        // Unsigned integer: 42
+        0x18, 0x2A,
+
+        // Negative integer: -42
+        0x38, 0x29,
+
+        // Negative integer: -9223372036854775809 (outside int64_t range)
+        0x3B, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+
+        // Half-precision floating-point value: 1.5
+        0xF9, 0x3E, 0x00,
+
+        // Single-precision floating-point value: -2.25
+        0xFA, 0xC0, 0x10, 0x00, 0x00,
+
+        // Double-precision floating-point value: 3.125
+        0xFB, 0x40, 0x09, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+
+        // Boolean: true
+        0xF5
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+    assert(item.is_array());
+
+    for (auto child : item.children())
+    {
+        print_element(child);
+    }
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
 
-    cbor_ondemand_example();
+    /*cbor_ondemand_example();
     std::cout << "\n";
     access_mapped_value_with_unsigned_integer_key();
     std::cout << "\n";
@@ -1282,6 +1396,8 @@ int main()
     std::cout << "\n";
     access_mapped_value_with_unsigned_integer_key();
     std::cout << "\n";
-    access_mapped_value_with_string_key();
+    access_mapped_value_with_string_key();*/
+    std::cout << "\n";
+    heterogeneous_array_example();
 }
 

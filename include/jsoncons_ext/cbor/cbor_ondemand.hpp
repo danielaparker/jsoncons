@@ -1144,6 +1144,16 @@ public:
         return ondemand::is_floating_point(ondemand_detail::type(head_));
     }
 
+    bool is_array() const noexcept
+    {
+        return type() == cbor_type::array;
+    }
+
+    bool is_map() const noexcept
+    {
+        return type() == cbor_type::map;
+    }
+
     bool is_typed_array() const noexcept
     {
         return ondemand::is_typed_array(ondemand_detail::type(head_));
@@ -1211,7 +1221,7 @@ public:
         return ondemand_detail::get_int64(head_);
     }
 
-    access_result<cbor_item::cbor_integer> get_integer() const noexcept;
+    access_result<cbor_item::cbor_integer> get_full_integer() const noexcept;
 
     access_result<bool> get_bool() const noexcept
     {
@@ -2350,7 +2360,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
     for (auto child : children())
     {
-        auto integer_result = child.get_integer();
+        auto integer_result = child.get_full_integer();
         if (!integer_result)
         {
             return result_type{jsoncons::unexpect, integer_result.error()};
@@ -2599,7 +2609,7 @@ access_result<cbor_item::cbor_bigdecimal_full_exp> cbor_item::get_bigdecimal_ful
     {
         if (index == 0)
         {
-            auto r = child.get_integer();
+            auto r = child.get_full_integer();
             if (!r)
             {
                 return result_type(jsoncons::unexpect, r.error());
@@ -2717,7 +2727,7 @@ access_result<cbor_item::cbor_bigfloat_full_exp> cbor_item::get_bigfloat_full_ex
     {
         if (index == 0)
         {
-            auto integer_result = child.get_integer();
+            auto integer_result = child.get_full_integer();
             if (!integer_result)
             {
                 return result_type(jsoncons::unexpect, integer_result.error());
@@ -2751,7 +2761,7 @@ access_result<cbor_item::cbor_bigfloat_full_exp> cbor_item::get_bigfloat_full_ex
 }
 
 inline
-access_result<cbor_item::cbor_integer> cbor_item::get_integer() const noexcept
+access_result<cbor_item::cbor_integer> cbor_item::get_full_integer() const noexcept
 {
     using value_type = cbor_item::cbor_integer;
     using result_type = access_result<value_type>;
