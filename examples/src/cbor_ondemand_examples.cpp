@@ -20,7 +20,8 @@ int cbor_ondemand_example()
         0x66, 's', 'c', 'o', 'r', 'e', 's', 0x82, 0x01, 0x02
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(
+        jsoncons::span<const uint8_t>(data));
     if (!item_result)
     {
         std::cout << "error " << item_result.error().message() << "\n";
@@ -29,27 +30,43 @@ int cbor_ondemand_example()
     auto item = *item_result;
 
     bool is_key = true;
-    std::string_view key;
+    jsoncons::string_view key;
     for (const auto child : item.children())
     {
         if (is_key)
         {
-            key = child.get_string().value_or("");
+            auto result = child.get_string();
+            if (!result)
+            {
+                std::cout << result.error().message() << "\n";
+                return 1;
+            }
+            key = *result;
         }
-        else if (child.type() == cbor::ondemand::cbor_type::array)
+        else if (child.is_array())
         {
             std::cout << key << ":";
             for (const auto element : child.children())
             {
-                uint64_t value = element.get_uint64().value_or(0);
-                std::cout << " " << value;
+                auto result = element.get_uint64();
+                if (!result)
+                {
+                    std::cout << result.error().message() << "\n";
+                    return 1;
+                }
+                std::cout << " " << *result;
             }
             std::cout << "\n";
         }
         else
         {
-            uint64_t value = child.get_uint64().value_or(0);
-            std::cout << key << ": " << value << "\n";
+            auto result = child.get_uint64();
+            if (!result)
+            {
+                std::cout << result.error().message() << "\n";
+                return 1;
+            }
+            std::cout << key << ": " << *result << "\n";
         }
         is_key = !is_key;
     }
@@ -724,6 +741,21 @@ int access_bigfloat_full_exp()
     return 0;
 }
 
+template <typename Iterator>
+bool print_entry(Iterator it)
+{
+    auto key = (*it).first.get_string();
+    auto value = (*it).second.get_int64();
+
+    if (!key || !value)
+    {
+        return false;
+    }
+
+    std::cout << *key << ": " << *value << "\n";
+    return true;
+}
+
 int find_by_string_key()
 {
     const std::vector<uint8_t> data = {
@@ -736,23 +768,33 @@ int find_by_string_key()
         0x03                          // Value: 3
     };
 
-    auto item_result = cbor::ondemand::read_item(data);   
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
+        std::cout << item_result.error().message() << "\n";
         return 1;
     }
     auto item = *item_result;
 
     auto map_view = item.as_map();
+
     auto it = map_view.find("foo");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
+
     it = map_view.find("bar");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
+
     it = map_view.find("baz");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
 
     return 0;
 }
@@ -769,7 +811,7 @@ int find_by_string_key_with_hint()
         0x03                          // Value: 3
     };
 
-    auto item_result = cbor::ondemand::read_item(data);   
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         return 1;
@@ -777,15 +819,24 @@ int find_by_string_key_with_hint()
     auto item = *item_result;
 
     auto map_view = item.as_map();
+
     auto it = map_view.find("foo");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
+
     it = map_view.find(it, "bar");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
+
     it = map_view.find(it, "baz");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
 
     return 0;
 }
@@ -1363,8 +1414,6 @@ int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
 
-    /*cbor_ondemand_example();
-    std::cout << "\n";
     access_mapped_value_with_unsigned_integer_key();
     std::cout << "\n";
     access_bignum();
@@ -1384,10 +1433,6 @@ int main()
     copy_typed_array_of_double_little_endian();
     std::cout << "\n";
     copy_typed_array_of_double_type_mismatch();
-    std::cout << "\n";
-    find_by_string_key_with_hint();
-    std::cout << "\n";
-    find_by_string_key();
 
     std::cout << "\n";
     tag_40_row_major_storage();
@@ -1427,8 +1472,14 @@ int main()
     std::cout << "\n";
     access_mapped_value_with_unsigned_integer_key();
     std::cout << "\n";
-    access_mapped_value_with_string_key();*/
+    access_mapped_value_with_string_key();
     std::cout << "\n";
     heterogeneous_array_example();
+    std::cout << "\n";
+    cbor_ondemand_example();
+    std::cout << "\n";
+    find_by_string_key();
+    std::cout << "\n";
+    find_by_string_key_with_hint();
 }
 

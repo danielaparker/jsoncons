@@ -40,12 +40,27 @@ traversing deeply nested items.
 
 ### Examples
 
-#### Access entry by string key, search starts from the beginning of the map
+#### Find entries by string key starting from the beginning of the map
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <iostream>
 #include <cassert>
+
+template <typename Iterator>
+bool print_entry(Iterator it)
+{
+    auto key = (*it).first.get_string();
+    auto value = (*it).second.get_int64();
+
+    if (!key || !value)
+    {
+        return false;
+    }
+
+    std::cout << *key << ": " << *value << "\n";
+    return true;
+}
 
 int main()
 {
@@ -59,7 +74,7 @@ int main()
         0x03                          // Value: 3
     };
 
-    auto item_result = cbor::ondemand::read_item(data);   
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -68,27 +83,23 @@ int main()
     auto item = *item_result;
 
     auto map_view = item.as_map();
-    if (auto key_result = map_view.at("bar"); key_result)
+
+    auto it = map_view.find("foo");
+    if (it == map_view.end() || !print_entry(it))
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
-        {
-            std::cout << "(1) " << *val_result << "\n";
-        }
+        return 1;
     }
-    else
+
+    it = map_view.find("bar");
+    if (it == map_view.end() || !print_entry(it))
     {
-        std::cout << "(1) " << key_result.error().message() << "\n";
+        return 1;
     }
-    if (auto key_result = map_view.at("qux"); key_result)
+
+    it = map_view.find("baz");
+    if (it == map_view.end() || !print_entry(it))
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
-        {
-            std::cout << "(2) " << *val_result << "\n";
-        }
-    }
-    else
-    {
-        std::cout << "(2) " << key_result.error().message() << "\n";
+        return 1;
     }
 }
 ```
@@ -99,12 +110,27 @@ bar: 2
 baz: 3
 ```
 
-#### Find entries by key, using the previous search result as a hint
+#### Find entries by key using the previous search result as a hint
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <iostream>
 #include <cassert>
+
+template <typename Iterator>
+bool print_entry(Iterator it)
+{
+    auto key = (*it).first.get_string();
+    auto value = (*it).second.get_int64();
+
+    if (!key || !value)
+    {
+        return false;
+    }
+
+    std::cout << *key << ": " << *value << "\n";
+    return true;
+}
 
 int main()
 {
@@ -118,23 +144,32 @@ int main()
         0x03                          // Value: 3
     };
 
-    auto item_result = cbor::ondemand::read_item(data);   
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         return 1;
     }
-    auto map_view = (*item_result).as_map();
-    auto it = map_view.find("foo");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
-    it = map_view.find(it, "bar");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
-    it = map_view.find(it, "baz");
-    assert(it != map_view.end());
-    std::cout << (*it).first.get_string().value_or("") << ": " << (*it).second.get_int64().value_or(0) << "\n";
+    auto item = *item_result;
 
-    return 0;
+    auto map_view = item.as_map();
+
+    auto it = map_view.find("foo");
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
+
+    it = map_view.find(it, "bar");
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
+
+    it = map_view.find(it, "baz");
+    if (it == map_view.end() || !print_entry(it))
+    {
+        return 1;
+    }
 }
 ```
 Output:

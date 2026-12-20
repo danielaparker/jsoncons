@@ -56,7 +56,8 @@ int main()
         0x66, 's', 'c', 'o', 'r', 'e', 's', 0x82, 0x01, 0x02
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(
+        jsoncons::span<const uint8_t>(data));
     if (!item_result)
     {
         std::cout << "error " << item_result.error().message() << "\n";
@@ -65,27 +66,43 @@ int main()
     auto item = *item_result;
 
     bool is_key = true;
-    std::string_view key;
+    jsoncons::string_view key;
     for (const auto child : item.children())
     {
         if (is_key)
         {
-            key = child.get_string().value_or("");
+            auto result = child.get_string();
+            if (!result)
+            {
+                std::cout << result.error().message() << "\n";
+                return 1;
+            }
+            key = *result;
         }
-        else if (child.type() == cbor::ondemand::cbor_type::array)
+        else if (child.is_array())
         {
             std::cout << key << ":";
             for (const auto element : child.children())
             {
-                uint64_t value = element.get_uint64().value_or(0);
-                std::cout << " " << value;
+                auto result = element.get_uint64();
+                if (!result)
+                {
+                    std::cout << result.error().message() << "\n";
+                    return 1;
+                }
+                std::cout << " " << *result;
             }
             std::cout << "\n";
         }
         else
         {
-            uint64_t value = child.get_uint64().value_or(0);
-            std::cout << key << ": " << value << "\n";
+            auto result = child.get_uint64();
+            if (!result)
+            {
+                std::cout << result.error().message() << "\n";
+                return 1;
+            }
+            std::cout << key << ": " << *result << "\n";
         }
         is_key = !is_key;
     }
