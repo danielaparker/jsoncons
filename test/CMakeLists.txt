@@ -70,6 +70,7 @@ add_executable(unit_tests
               #bson/src/bson_test_suite.cpp
               #bson/src/encode_decode_bson_tests.cpp
               #cbor/src/cbor_bitset_traits_tests.cpp
+               cbor/src/cbor_bigfloat_conv_tests.cpp
               #cbor/src/cbor_compliance_tests.cpp
               #cbor/src/cbor_cursor_tests.cpp
               #cbor/src/cbor_encoder_tests.cpp

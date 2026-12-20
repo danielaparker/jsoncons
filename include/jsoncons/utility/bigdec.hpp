@@ -465,6 +465,14 @@ void append_to_string(const basic_bigdec<Alloc>& value,
     append_to_string(adjustedExponent, buf);
 }
 
+template <typename Allocator>
+std::string to_string(const basic_bigdec<Allocator>& big)
+{
+    std::string str;
+    append_to_string(big, str);
+    return str;
+}
+
 using bigdec = basic_bigdec<std::allocator<uint64_t>>;
 
 } // namespace jsoncons
