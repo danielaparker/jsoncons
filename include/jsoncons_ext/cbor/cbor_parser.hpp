@@ -1926,11 +1926,11 @@ private:
                     return;
                 }
                 exponent = static_cast<int64_t>(u);
-                if (exponent == 0)
+                /*if (exponent == 0)
                 {
                     str.append("0.0");
                     return;
-                }
+                }*/
                 break;
             }
             case jsoncons::cbor::cbor_major_type::negative_integer:
@@ -1940,11 +1940,11 @@ private:
                 {
                     return;
                 }
-                if (exponent == 0)
+                /*if (exponent == 0)
                 {
                     str.append("0.0");
                     return;
-                }
+                }*/
                 break;
             }
             default:
