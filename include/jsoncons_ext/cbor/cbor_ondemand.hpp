@@ -2844,4 +2844,4 @@ access_result<cbor_item::cbor_multi_dim_array> cbor_item::get_multi_dim_array() 
 } // namespace cbor
 } // namespace jsoncons
 
-#endif
+#endif // JSONCONS_EXT_CBOR_CBOR_ONDEMAND_HPP

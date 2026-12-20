@@ -2,6 +2,7 @@
 // Distributed under Boost license
 
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <jsoncons_ext/cbor/diagnostic_notation.hpp>
 #include <jsoncons/utility/byte_string.hpp>
 #include <jsoncons/utility/bigint.hpp>
 #include <jsoncons/utility/bigdec.hpp>
@@ -275,7 +276,7 @@ int copy_indefinite_length_string()
     return 0;
 }
 
-int access_mapped_value_with_string_key()
+int retrieve_entry_by_string_key()
 {
     const std::vector<uint8_t> data = {
         0xA3,                         // Map with 3 key-value pairs
@@ -294,34 +295,38 @@ int access_mapped_value_with_string_key()
         return 1;
     }
     auto item = *item_result;
+    auto map_view = item.as_map();   
+    std::string str;
 
-    auto map_view = item.as_map();
-    if (auto key_result = map_view.at("bar"); key_result)
+    std::cout << "(1) ";
+    if (auto result = map_view.at("bar"); result)
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
+        if (diagnostic_notation(*result,str))
         {
-            std::cout << "(1) " << *val_result << "\n";
+            std::cout << str << "\n";
         }
     }
     else
     {
-        std::cout << "(1) " << key_result.error().message() << "\n";
+        std::cout << result.error().message() << "\n";
     }
-    if (auto key_result = map_view.at("qux"); key_result)
+
+    std::cout << "(2) ";
+    if (auto result = map_view.at("qux"); result)
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
+        if (diagnostic_notation(*result, str))
         {
-            std::cout << "(2) " << *val_result << "\n";
+            std::cout << str << "\n";
         }
     }
     else
     {
-        std::cout << "(2) " << key_result.error().message() << "\n";
+        std::cout << result.error().message() << "\n";
     }
     return 0;
 }
 
-int access_mapped_value_with_unsigned_integer_key()
+int retrieve_entry_by_unsigned_integer_key()
 {
     const std::vector<uint8_t> data = {
         0xA3,       // Map with 3 key-value pairs
@@ -340,29 +345,31 @@ int access_mapped_value_with_unsigned_integer_key()
         return 1;
     }
     auto item = *item_result;
-
     auto map_view = item.as_map();
-    if (auto key_result = map_view.at(1u); key_result)
+    std::string str;
+
+    if (auto result = map_view.at(1u); result)
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
+        if (diagnostic_notation(*result, str))
         {
-            std::cout << "(1) " << *val_result << "\n";
+            std::cout << "(1) " << str << "\n";
         }
     }
     else
     {
-        std::cout << "(1) " << key_result.error().message() << "\n";
+        std::cout << "(1) " << result.error().message() << "\n";
     }
-    if (auto key_result = map_view.at(4u); key_result)
+
+    if (auto result = map_view.at(4u))
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
+        if (diagnostic_notation(*result, str))
         {
-            std::cout << "(2) " << *val_result << "\n";
+            std::cout << "(2) "  << result.error().message() << "\n";
         }
     }
     else
     {
-        std::cout << "(2) " << key_result.error().message() << "\n";
+        std::cout << "(2) " << result.error().message() << "\n";
     }
     return 0;
 }
@@ -500,7 +507,7 @@ int indefinite_length_map_children()
     return 0;
 }
 
-int access_integer()
+int retrieve_integer()
 {
     const std::vector<uint8_t> data = {
         0x3B, // Major type 1: negative integer, 8-byte argument
@@ -544,7 +551,7 @@ int access_integer()
     return 0;
 }
 
-int access_bignum()
+int retrieve_bignum()
 {
     const std::vector<uint8_t> data = {
         0xC2, // Tag 2: positive bignum
@@ -580,7 +587,7 @@ int access_bignum()
     return 0;
 }
 
-int access_bigdecimal()
+int retrieve_bigdecimal()
 {
     const std::vector<uint8_t> data = {
         0xC4, // Tag 4: decimal fraction
@@ -641,7 +648,7 @@ int access_bigdecimal()
     return 0;
 }
 
-int access_bigdecimal_full_exp()
+int retrieve_bigdecimal_full_exp()
 {
     std::vector<uint8_t> data = {
         0xc4, // Tag 4 (decimal fraction)
@@ -676,7 +683,7 @@ int access_bigdecimal_full_exp()
     return 0;
 }
 
-int access_bigfloat()
+int retrieve_bigfloat()
 {
     const std::vector<uint8_t> data = {
         0xC5, // Tag 5: bigfloat
@@ -706,7 +713,7 @@ int access_bigfloat()
     return 0;
 }
 
-int access_bigfloat_full_exp()
+int retrieve_bigfloat_full_exp()
 {
     std::vector<uint8_t> data = {
         0xc5, // Tag 5 (bigfloat)
@@ -741,21 +748,6 @@ int access_bigfloat_full_exp()
     return 0;
 }
 
-template <typename Iterator>
-bool print_entry(Iterator it)
-{
-    auto key = (*it).first.get_string();
-    auto value = (*it).second.get_int64();
-
-    if (!key || !value)
-    {
-        return false;
-    }
-
-    std::cout << *key << ": " << *value << "\n";
-    return true;
-}
-
 int find_by_string_key()
 {
     const std::vector<uint8_t> data = {
@@ -775,25 +767,38 @@ int find_by_string_key()
         return 1;
     }
     auto item = *item_result;
-
     auto map_view = item.as_map();
+    std::string key;
+    std::string value;
 
     auto it = map_view.find("foo");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
+    }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(1) " << key << ": " << value << "\n";
     }
 
     it = map_view.find("bar");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(2) " << key << ": " << value << "\n";
+    }
 
     it = map_view.find("baz");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
+    }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(3) " << key << ": " << value << "\n";
     }
 
     return 0;
@@ -817,25 +822,38 @@ int find_by_string_key_with_hint()
         return 1;
     }
     auto item = *item_result;
-
     auto map_view = item.as_map();
+    std::string key;
+    std::string value;
 
     auto it = map_view.find("foo");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
+    }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(1) " << key << ": " << value << "\n";
     }
 
     it = map_view.find(it, "bar");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(2) " << key << ": " << value << "\n";
+    }
 
     it = map_view.find(it, "baz");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
+    }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(3) " << key << ": " << value << "\n";
     }
 
     return 0;
@@ -1414,11 +1432,11 @@ int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
 
-    access_mapped_value_with_unsigned_integer_key();
+    retrieve_entry_by_unsigned_integer_key();
     std::cout << "\n";
-    access_bignum();
+    retrieve_bignum();
     std::cout << "\n";
-    access_integer();
+    retrieve_integer();
     std::cout << "\n";
     indefinite_length_string_chunks();
     std::cout << "\n";
@@ -1458,28 +1476,37 @@ int main()
     std::cout << "\n";
     indefinite_length_byte_string();
     std::cout << "\n";
-    access_bigdecimal();
+    retrieve_bigdecimal();
     std::cout << "\n";
-    access_bigdecimal_full_exp();
+    retrieve_bigdecimal_full_exp();
     std::cout << "\n";
-    access_bigfloat();
+    retrieve_bigfloat();
     std::cout << "\n";
-    access_bigfloat_full_exp();
+    retrieve_bigfloat_full_exp();
     std::cout << "\n";
     copy_into_container_of_int128();
     std::cout << "\n";
     copy_into_container_of_float128();
-    std::cout << "\n";
-    access_mapped_value_with_unsigned_integer_key();
-    std::cout << "\n";
-    access_mapped_value_with_string_key();
+
     std::cout << "\n";
     heterogeneous_array_example();
-    std::cout << "\n";
-    cbor_ondemand_example();
+
     std::cout << "\n";
     find_by_string_key();
     std::cout << "\n";
     find_by_string_key_with_hint();
+
+    std::cout << "\n";
+    retrieve_entry_by_string_key();
+    std::cout << "\n";
+    retrieve_entry_by_unsigned_integer_key();
+
+    std::cout << "\n";
+    find_by_string_key();
+    std::cout << "\n";
+    find_by_string_key_with_hint();
+
+    std::cout << "\n";
+    cbor_ondemand_example();
 }
 

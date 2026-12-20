@@ -44,23 +44,10 @@ traversing deeply nested items.
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <jsoncons_ext/cbor/diagnostic_notation.hpp>
+#include <string>
 #include <iostream>
 #include <cassert>
-
-template <typename Iterator>
-bool print_entry(Iterator it)
-{
-    auto key = (*it).first.get_string();
-    auto value = (*it).second.get_int64();
-
-    if (!key || !value)
-    {
-        return false;
-    }
-
-    std::cout << *key << ": " << *value << "\n";
-    return true;
-}
 
 int main()
 {
@@ -81,25 +68,38 @@ int main()
         return 1;
     }
     auto item = *item_result;
-
     auto map_view = item.as_map();
+    std::string key;
+    std::string value;
 
     auto it = map_view.find("foo");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
+    }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(1) " << key << ": " << value << "\n";
     }
 
     it = map_view.find("bar");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(2) " << key << ": " << value << "\n";
+    }
 
     it = map_view.find("baz");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
+    }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(3) " << key << ": " << value << "\n";
     }
 }
 ```
@@ -114,23 +114,10 @@ baz: 3
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <jsoncons_ext/cbor/diagnostic_notation.hpp>
+#include <string>
 #include <iostream>
 #include <cassert>
-
-template <typename Iterator>
-bool print_entry(Iterator it)
-{
-    auto key = (*it).first.get_string();
-    auto value = (*it).second.get_int64();
-
-    if (!key || !value)
-    {
-        return false;
-    }
-
-    std::cout << *key << ": " << *value << "\n";
-    return true;
-}
 
 int main()
 {
@@ -150,25 +137,38 @@ int main()
         return 1;
     }
     auto item = *item_result;
-
     auto map_view = item.as_map();
+    std::string key;
+    std::string value;
 
     auto it = map_view.find("foo");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
+    }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(1) " << key << ": " << value << "\n";
     }
 
     it = map_view.find(it, "bar");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(2) " << key << ": " << value << "\n";
+    }
 
     it = map_view.find(it, "baz");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
+    }
+    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
+    {
+        std::cout << "(3) " << key << ": " << value << "\n";
     }
 }
 ```

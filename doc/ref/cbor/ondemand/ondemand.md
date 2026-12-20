@@ -36,6 +36,10 @@ of CBOR multi-dimensional arrays ([RFC 8746](https://www.rfc-editor.org/info/rfc
     <td><a href="read_item.md">read_item</br>read_sequence</a></td>
     <td>Returns a CBOR item or sequence of items.</td> 
   </tr>
+  <tr>
+    <td><a href="diagnostic_notation.md">diagnostic_notation</a></td>
+    <td>Produces the CBOR diagnostic notation for an item.</td> 
+  </tr>
 </table>
 
 ### Example

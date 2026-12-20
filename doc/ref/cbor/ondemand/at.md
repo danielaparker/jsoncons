@@ -35,10 +35,12 @@ traversing deeply nested items.
 int main()
 {
 
-#### Find entries by string key, starting from the beginning of the map
+#### Retrieve entries by string key, starting from the beginning of the map
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <jsoncons_ext/cbor/diagnostic_notation.hpp>
+#include <string>
 #include <iostream>
 #include <cassert>
 
@@ -61,29 +63,33 @@ int main()
         return 1;
     }
     auto item = *item_result;
+    auto map_view = item.as_map();   
+    std::string str;
 
-    auto map_view = item.as_map();
-    if (auto key_result = map_view.at("bar"); key_result)
+    std::cout << "(1) ";
+    if (auto result = map_view.at("bar"); result)
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
+        if (diagnostic_notation(*result,str))
         {
-            std::cout << "(1) " << *val_result << "\n";
+            std::cout << str << "\n";
         }
     }
     else
     {
-        std::cout << "(1) " << key_result.error().message() << "\n";
+        std::cout << result.error().message() << "\n";
     }
-    if (auto key_result = map_view.at("qux"); key_result)
+
+    std::cout << "(2) ";
+    if (auto result = map_view.at("qux"); result)
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
+        if (diagnostic_notation(*result, str))
         {
-            std::cout << "(2) " << *val_result << "\n";
+            std::cout << str << "\n";
         }
     }
     else
     {
-        std::cout << "(2) " << key_result.error().message() << "\n";
+        std::cout << result.error().message() << "\n";
     }
 }
 ```
@@ -93,10 +99,12 @@ Output:
 (2) Key not found
 ```
 
-#### Find entries by unsigned key, starting from the beginning of the map
+#### Retrieve entries by unsigned key, starting from the beginning of the map
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <jsoncons_ext/cbor/diagnostic_notation.hpp>
+#include <string>
 #include <iostream>
 #include <cassert>
 
@@ -119,29 +127,31 @@ int main()
         return 1;
     }
     auto item = *item_result;
-
     auto map_view = item.as_map();
-    if (auto key_result = map_view.at(1u); key_result)
+    std::string str;
+
+    if (auto result = map_view.at(1u); result)
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
+        if (diagnostic_notation(*result, str))
         {
-            std::cout << "(1) " << *val_result << "\n";
+            std::cout << "(1) " << str << "\n";
         }
     }
     else
     {
-        std::cout << "(1) " << key_result.error().message() << "\n";
+        std::cout << "(1) " << result.error().message() << "\n";
     }
-    if (auto key_result = map_view.at(4u); key_result)
+
+    if (auto result = map_view.at(4u))
     {
-        if (auto val_result = (*key_result).get_uint64(); val_result)
+        if (diagnostic_notation(*result, str))
         {
-            std::cout << "(2) " << *val_result << "\n";
+            std::cout << "(2) "  << result.error().message() << "\n";
         }
     }
     else
     {
-        std::cout << "(2) " << key_result.error().message() << "\n";
+        std::cout << "(2) " << result.error().message() << "\n";
     }
 }
 ```
