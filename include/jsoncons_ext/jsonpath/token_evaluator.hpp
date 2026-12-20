@@ -528,7 +528,12 @@ namespace detail {
         {
             if (val.is_int64())
             {
-                return Json(-val.template as<int64_t>(), semantic_tag::none);
+                const int64_t v = val.template as<int64_t>();
+                if (v == (std::numeric_limits<int64_t>::min)())
+                {
+                    return Json(-static_cast<double>(v), semantic_tag::none);
+                }
+                return Json(-v, semantic_tag::none);
             }
             if (val.is_double())
             {
@@ -1992,7 +1997,16 @@ namespace detail {
                     return arg0;
                 case json_type::int64:
                 {
-                    return arg0.template as<int64_t>() >= 0 ? arg0 : value_type(std::abs(arg0.template as<int64_t>()), semantic_tag::none);
+                    const int64_t v = arg0.template as<int64_t>();
+                    if (v >= 0)
+                    {
+                        return arg0;
+                    }
+                    if (v == (std::numeric_limits<int64_t>::min)())
+                    {
+                        return value_type(-static_cast<double>(v), semantic_tag::none);
+                    }
+                    return value_type(-v, semantic_tag::none);
                 }
                 case json_type::float64:
                 {

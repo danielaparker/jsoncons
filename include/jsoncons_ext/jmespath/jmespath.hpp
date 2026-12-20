@@ -1378,7 +1378,16 @@ namespace detail {
                         return arg0;
                     case json_type::int64:
                     {
-                        return arg0.template as<int64_t>() >= 0 ? arg0 : *context.create_json(std::abs(arg0.template as<int64_t>()));
+                        const int64_t v = arg0.template as<int64_t>();
+                        if (v >= 0)
+                        {
+                            return arg0;
+                        }
+                        if (v == (std::numeric_limits<int64_t>::min)())
+                        {
+                            return *context.create_json(-static_cast<double>(v));
+                        }
+                        return *context.create_json(-v);
                     }
                     case json_type::float64:
                     {
@@ -2924,7 +2933,7 @@ namespace detail {
                     std::size_t index = static_cast<std::size_t>(index_);
                     return val.at(index);
                 }
-                else if ((slen + index_) >= 0 && (slen+index_) < slen)
+                else if (index_ < 0 && (slen + index_) >= 0 && (slen + index_) < slen)
                 {
                     std::size_t index = static_cast<std::size_t>(slen + index_);
                     return val.at(index);

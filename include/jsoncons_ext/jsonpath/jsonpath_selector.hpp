@@ -639,7 +639,7 @@ namespace detail {
                                         path_generator_type::generate(context, last, i, options), 
                                         current.at(i), receiver, options);
                 }
-                else 
+                else if (index_ < 0)
                 {
                     int64_t index = slen + index_;
                     if (index >= 0 && index < slen)
@@ -670,13 +670,16 @@ namespace detail {
                                         path_generator_type::generate(context, last, i, options), 
                                         current.at(i), options, ec);
                 }
-                int64_t index = slen + index_;
-                if (index >= 0 && index < slen)
+                else if (index_ < 0)
                 {
-                    auto i = static_cast<std::size_t>(index);
-                    return this->evaluate_tail(context, root, 
-                                        path_generator_type::generate(context, last, i, options), 
-                                        current.at(i), options, ec);
+                    int64_t index = slen + index_;
+                    if (index >= 0 && index < slen)
+                    {
+                        auto i = static_cast<std::size_t>(index);
+                        return this->evaluate_tail(context, root, 
+                                            path_generator_type::generate(context, last, i, options), 
+                                            current.at(i), options, ec);
+                    }
                 }
                 return context.null_value();
             }

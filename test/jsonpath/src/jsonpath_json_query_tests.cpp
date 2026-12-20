@@ -208,6 +208,25 @@ TEST_CASE("jsonpath arithmetic with integer operands that overflow")
         CHECK(json::parse("[9223372036854775807]") == result);
     }
 
+    SECTION("negation that is not representable")
+    {
+        json doc = json::parse(R"({"a":[{"n":-9223372036854775808}]})");
+        auto result = jsonpath::json_query(doc, "$.a[?(-@.n > 9e18)].n");
+        CHECK(json::parse("[-9223372036854775808]") == result);
+    }
+
+    SECTION("index selector with INT64_MAX does not overflow")
+    {
+        json doc = json::parse("[1,2,3,4,5]");
+        CHECK(json::array() == jsonpath::json_query(doc, "$[9223372036854775807]"));
+    }
+
+    SECTION("abs with INT64_MIN does not overflow")
+    {
+        json doc = json::parse(R"([{"n":-9223372036854775808},{"n":9223372036854775807}])");
+        CHECK(json::parse("[-9223372036854775808,9223372036854775807]") == jsonpath::json_query(doc, "$[?abs(@.n) > 9e18].n"));
+    }
+
     SECTION("results that fit stay integers")
     {
         json doc = json::parse(R"({"a":[{"n":7,"d":2}]})");
