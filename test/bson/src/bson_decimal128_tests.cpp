@@ -346,7 +346,7 @@ TEST_CASE("test_decimal128_from_string__exponent_shift_bound")
     {
         /* A full 34 digit significand with an exponent one past the maximum */
         std::string s = "-1.036685655102410889429905128712604E+6145";
-        CHECK(s.size() == bson::decimal128_limits::buf_size);
+        CHECK(s.size() == static_cast<std::size_t>(bson::decimal128_limits::buf_size));
         auto rc = bson::decimal128_from_chars(s.data(), s.data()+s.size(), dec);
         CHECK(rc.ec == std::errc::invalid_argument);
     }
