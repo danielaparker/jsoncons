@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_CBOR_DETAIL_CBOR_BIGFLOAT_CONV_HPP
-#define JSONCONS_EXT_CBOR_DETAIL_CBOR_BIGFLOAT_CONV_HPP
+#ifndef JSONCONS_EXT_CBOR_CBOR_BIGFLOAT_CONV_HPP
+#define JSONCONS_EXT_CBOR_CBOR_BIGFLOAT_CONV_HPP
 
 #include <bitset> // std::bitset
 #include <cstddef>
@@ -34,7 +34,6 @@
 
 namespace jsoncons {
 namespace cbor {
-namespace detail {
 
 template <typename Allocator>
 struct binary_interval {
@@ -648,7 +647,7 @@ void from_cbor_bigfloat_positive_rounded(
 }
 
 template <typename Allocator>
-void from_cbor_bigfloat(basic_bigint<Allocator> unscaled, 
+void from_bigfloat(basic_bigint<Allocator> unscaled, 
     int64_t exponent,
     basic_bigdec<Allocator>& value,
     uint64_t max_decimal_places,
@@ -768,7 +767,6 @@ void from_cbor_bigfloat(basic_bigint<Allocator> unscaled,
     return;
 }
 
-} // namespace detail
 } // namespace cbor
 } // namespace jsoncons
 

@@ -33,7 +33,7 @@
 #include <jsoncons_ext/cbor/cbor_error.hpp>
 #include <jsoncons_ext/cbor/cbor_options.hpp>
 #include <jsoncons_ext/cbor/cbor_typed_array_iterator.hpp>
-#include <jsoncons_ext/cbor/detail/cbor_bigfloat_conv.hpp>
+#include <jsoncons_ext/cbor/cbor_bigfloat_conv.hpp>
 
 namespace jsoncons {
 namespace cbor {
@@ -2063,7 +2063,7 @@ private:
 
         bigdec dec;
 
-        jsoncons::cbor::detail::from_cbor_bigfloat(std::move(unscaled), exponent, dec, bigfloat_precision_, ec);
+        jsoncons::cbor::from_bigfloat(std::move(unscaled), exponent, dec, bigfloat_precision_, ec);
         if (ec)
         {
             more_ = false;
