@@ -5,7 +5,7 @@
 #include "windows.h"
 #endif
 
-#include <jsoncons_ext/cbor/cbor_bigfloat_conv.hpp>
+#include <jsoncons/utility/bigfloat_conv.hpp>
 #include <jsoncons/utility/bigint.hpp>
 #include <jsoncons/utility/bigdec.hpp>
 
@@ -16,8 +16,6 @@
 #include <limits>
 #include <iostream>
 #include <catch/catch.hpp>
-
-namespace cbor = jsoncons::cbor;
 
 namespace {
 
@@ -63,7 +61,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         jsoncons::bigint mantissa(5);
         jsoncons::bigdec value;
         std::error_code ec;
-        cbor::from_bigfloat(mantissa, exponent, value, 34, ec);
+        jsoncons::from_bigfloat(mantissa, exponent, value, 34, ec);
 
         CHECK("5" == to_string(value));
     }
@@ -72,67 +70,67 @@ TEST_CASE("cbor_bigfloat_conv tests")
         jsoncons::bigdec value;
         std::error_code ec;
 
-        cbor::from_bigfloat(jsoncons::bigint(7), -3, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(7), -3, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(value, "875", 3);
 
-        cbor::from_bigfloat(jsoncons::bigint(12), -3, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(12), -3, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "15", 1
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(-12), -3, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(-12), -3, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "-15", 1
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(1), 0, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(1), 0, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "1", 0
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(125), 3, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(125), 3, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "1", -3, "1e3"
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(-7), 2, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(-7), 2, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "-28", 0, "-28"
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(8), -3, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(8), -3, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "1", 0
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(16), -2, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(16), -2, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "4", 0
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(0), INT64_MIN, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(0), INT64_MIN, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "0", 0
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(0), INT64_MAX, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(0), INT64_MAX, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -145,7 +143,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         std::error_code ec;
 
         // 1.25 -> 1.2 (tie, even)
-        cbor::from_bigfloat(jsoncons::bigint(5), -2, value, 1, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(5), -2, value, 1, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -153,7 +151,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // 1.75 -> 1.8 (tie, odd rounds up)
-        cbor::from_bigfloat(jsoncons::bigint(7), -2, value, 1, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(7), -2, value, 1, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -161,7 +159,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // -1.25 -> -1.2
-        cbor::from_bigfloat(jsoncons::bigint(-5), -2, value, 1, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(-5), -2, value, 1, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -169,7 +167,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // -1.75 -> -1.8
-        cbor::from_bigfloat(jsoncons::bigint(-7), -2, value, 1, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(-7), -2, value, 1, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -177,7 +175,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // 0.5 -> 0 (tie, even)
-        cbor::from_bigfloat(jsoncons::bigint(1), -1, value, 0, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(1), -1, value, 0, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -185,7 +183,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // 1.5 -> 2 (tie, odd rounds up)
-        cbor::from_bigfloat(jsoncons::bigint(3), -1, value, 0, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(3), -1, value, 0, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -193,14 +191,14 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // 2.5 -> 2 (tie, even)
-        cbor::from_bigfloat(jsoncons::bigint(5), -1, value, 0, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(5), -1, value, 0, ec);
         REQUIRE(!ec);
         expect_bigdec(value,
             "2", 0
         );
 
         // 3.5 -> 4 (tie, odd rounds up)
-        cbor::from_bigfloat(jsoncons::bigint(7), -1, value, 0, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(7), -1, value, 0, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -208,7 +206,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // -0.5 -> 0
-        cbor::from_bigfloat(jsoncons::bigint(-1), -1, value, 0, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(-1), -1, value, 0, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -216,7 +214,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // -1.5 -> -2
-        cbor::from_bigfloat(jsoncons::bigint(-3), -1, value, 0, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(-3), -1, value, 0, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -232,21 +230,21 @@ TEST_CASE("cbor_bigfloat_conv tests")
         constexpr int64_t MAX = INT64_MAX;
 
         // Must round to zero quickly, without computing 5^(2^63).
-        cbor::from_bigfloat(jsoncons::bigint(MIN), MIN, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(MIN), MIN, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "0", 34
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(1), MIN, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(1), MIN, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "0", 34
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(-1), MIN, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(-1), MIN, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -254,20 +252,20 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // Zero must short-circuit even for extreme exponents.
-        cbor::from_bigfloat(jsoncons::bigint(0), MIN, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(0), MIN, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "0", 0
         );
 
-        cbor::from_bigfloat(jsoncons::bigint(0), MAX, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(0), MAX, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
             "0", 0
         );
-        cbor::from_bigfloat(jsoncons::bigint(1), MIN, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::bigint(1), MIN, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -280,7 +278,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         std::error_code ec;
 
         // 2^64 * 2^-64 = 1
-        cbor::from_bigfloat(jsoncons::powb(jsoncons::bigint(2), 64), -64, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::powb(jsoncons::bigint(2), 64), -64, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -288,7 +286,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // 2^128 * 2^-128 = 1
-        cbor::from_bigfloat(jsoncons::powb(jsoncons::bigint(2), 128), -128, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::powb(jsoncons::bigint(2), 128), -128, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -296,7 +294,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
         );
 
         // -(2^128) * 2^-127 = -2
-        cbor::from_bigfloat(-jsoncons::powb(jsoncons::bigint(2), 128), -127, value, 34, ec);
+        jsoncons::from_bigfloat(-jsoncons::powb(jsoncons::bigint(2), 128), -127, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,
@@ -305,7 +303,7 @@ TEST_CASE("cbor_bigfloat_conv tests")
 
         // (2^64 + 1) * 2^-1
         // = 9223372036854775808.5
-        cbor::from_bigfloat(jsoncons::powb(jsoncons::bigint(2), 64) + jsoncons::bigint(1), -1, value, 34, ec);
+        jsoncons::from_bigfloat(jsoncons::powb(jsoncons::bigint(2), 64) + jsoncons::bigint(1), -1, value, 34, ec);
         REQUIRE(!ec);
         expect_bigdec(
             value,

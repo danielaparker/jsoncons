@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_EXT_CBOR_CBOR_BIGFLOAT_CONV_HPP
-#define JSONCONS_EXT_CBOR_CBOR_BIGFLOAT_CONV_HPP
+#ifndef JSONCONS_UTILITY_BIGFLOAT_CONV_HPP
+#define JSONCONS_UTILITY_BIGFLOAT_CONV_HPP
 
 #include <bitset> // std::bitset
 #include <cstddef>
@@ -25,15 +25,11 @@
 #include <jsoncons/ser_common.hpp>
 #include <jsoncons/source.hpp>
 #include <jsoncons/utility/binary.hpp>
+#include <jsoncons/utility/bignum_error.hpp>
 #include <jsoncons/utility/bigdec.hpp>
 #include <jsoncons/utility/unicode_traits.hpp>
-#include <jsoncons/utility/small_stack.hpp>
- 
-#include <jsoncons_ext/cbor/cbor_common.hpp>
-#include <jsoncons_ext/cbor/cbor_error.hpp>
 
 namespace jsoncons {
-namespace cbor {
 
 template <typename Allocator>
 struct binary_interval {
@@ -77,7 +73,7 @@ int compare_scaled(
 
         if (delta > static_cast<int128>(UINT64_MAX))
         {
-            ec = cbor_errc::bigfloat_shift_too_large;
+            ec = bignum_errc::bigfloat_shift_too_large;
             return 0;
         }
 
@@ -94,7 +90,7 @@ int compare_scaled(
 
         if (delta > static_cast<int128>(UINT64_MAX))
         {
-            ec = cbor_errc::bigfloat_shift_too_large;
+            ec = bignum_errc::bigfloat_shift_too_large;
             return 0;
         }
 
@@ -275,7 +271,7 @@ int compare_power10(
 
         if (workingBits > UINT64_MAX / 2)
         {
-            ec = cbor_errc::bigfloat_precision_overflow;
+            ec = bignum_errc::bigfloat_precision_overflow;
             return 0;
         }
 
@@ -299,7 +295,7 @@ uint64_t decimal_order(
 
     if (upper > static_cast<uint128>(UINT64_MAX))
     {
-        ec = cbor_errc::bigfloat_decimal_exponent_overflow;
+        ec = bignum_errc::bigfloat_decimal_exponent_overflow;
         return 0;
     }
 
@@ -364,7 +360,7 @@ basic_bigint<Allocator> round_scaled_ratio(
     if (binaryShift >= 0) {
         if (binaryShift > static_cast<int128>(UINT64_MAX))
         {
-            ec = cbor_errc::bigfloat_shift_too_large;
+            ec = bignum_errc::bigfloat_shift_too_large;
             return basic_bigint<Allocator>{};
         }
 
@@ -375,7 +371,7 @@ basic_bigint<Allocator> round_scaled_ratio(
 
         if (amount > static_cast<int128>(UINT64_MAX))
         {
-            ec = cbor_errc::bigfloat_shift_too_large;
+            ec = bignum_errc::bigfloat_shift_too_large;
             return basic_bigint<Allocator>{};
         }
 
@@ -446,7 +442,7 @@ basic_bigint<Allocator> rounded_decimal_mantissa(
 {
     if (precision > (UINT64_MAX - 128) / 4)
     {
-        ec = cbor_errc::bigfloat_precision_overflow;
+        ec = bignum_errc::bigfloat_precision_overflow;
         return basic_bigint<Allocator>{};
     }
 
@@ -498,7 +494,7 @@ basic_bigint<Allocator> rounded_decimal_mantissa(
 
         if (workingBits > UINT64_MAX / 2)
         {
-            ec = cbor_errc::bigfloat_precision_overflow;
+            ec = bignum_errc::bigfloat_precision_overflow;
             return lower;
         }
 
@@ -531,7 +527,7 @@ basic_bigdec<Allocator> compact_exact_positive(
 }
 
 template <typename Allocator>
-void from_cbor_bigfloat_positive_rounded(
+void from_bigfloat_positive_rounded(
     basic_bigint<Allocator> unscaled,
     uint64_t exponent,
     uint64_t precision,
@@ -540,7 +536,7 @@ void from_cbor_bigfloat_positive_rounded(
 {
     if (precision == 0)
     {
-        ec = cbor_errc::precison_must_be_positive;
+        ec = bignum_errc::precison_must_be_positive;
         return;
     }
 
@@ -605,7 +601,7 @@ void from_cbor_bigfloat_positive_rounded(
     if (rounded >= precisionLimit) {
         if (rounded.divmod_small(10) != 0)
         {
-            ec = cbor_errc::bigfloat_invalid_rounding_carry;
+            ec = bignum_errc::bigfloat_invalid_rounding_carry;
             return;
         }
 
@@ -627,7 +623,7 @@ void from_cbor_bigfloat_positive_rounded(
 
     if (decimalShift > maxNegativeScaleMagnitude)
     {
-        ec = cbor_errc::bigfloat_decimal_scale_overflow;
+        ec = bignum_errc::bigfloat_decimal_scale_overflow;
         return;
     }
 
@@ -660,7 +656,7 @@ void from_bigfloat(basic_bigint<Allocator> unscaled,
 
     if (max_decimal_places > max_scale)
     {
-        ec = cbor_errc::bigfloat_scale_overflow;
+        ec = bignum_errc::bigfloat_scale_overflow;
         return;
     }
 
@@ -678,7 +674,7 @@ void from_bigfloat(basic_bigint<Allocator> unscaled,
     }
 
     if (exponent >= 0) {
-        from_cbor_bigfloat_positive_rounded(unscaled, exponent, max_decimal_places, value, ec);
+        from_bigfloat_positive_rounded(unscaled, exponent, max_decimal_places, value, ec);
         if (negative)
         {
             value.set_negative(true);
@@ -767,7 +763,6 @@ void from_bigfloat(basic_bigint<Allocator> unscaled,
     return;
 }
 
-} // namespace cbor
 } // namespace jsoncons
 
 #endif // JSONCONS_EXT_CBOR_DETAIL_CBOR_BIGFLOAT_CONV_HPP

@@ -10,7 +10,7 @@
 #include <jsoncons/config/jsoncons_config.hpp>
 #include <jsoncons/utility/number_readers.hpp>
 #include <jsoncons/utility/number_writers.hpp>
-#include <jsoncons/utility/bignum_common.hpp>
+#include <jsoncons/utility/bignum_error.hpp>
 #include <jsoncons/utility/bigint.hpp>
 #include <jsoncons/utility/number_writers.hpp>
 

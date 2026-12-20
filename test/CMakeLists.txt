@@ -70,16 +70,15 @@ add_executable(unit_tests
               #bson/src/bson_test_suite.cpp
               #bson/src/encode_decode_bson_tests.cpp
               #cbor/src/cbor_bitset_traits_tests.cpp
-              #cbor/src/cbor_bigfloat_conv_tests.cpp
               #cbor/src/cbor_compliance_tests.cpp
               #cbor/src/cbor_cursor_tests.cpp
               #cbor/src/cbor_encoder_tests.cpp
               #cbor/src/cbor_event_visitor_tests.cpp
-              #cbor/src/cbor_reader_tests.cpp
+               cbor/src/cbor_reader_tests.cpp
               #cbor/src/cbor_tests.cpp
               #cbor/src/cbor_typed_array_tests.cpp
               #cbor/src/cbor_view_tests.cpp
-               cbor/src/cbor_ondemand_tests.cpp
+              #cbor/src/cbor_ondemand_tests.cpp
               #cbor/src/decode_cbor_tests.cpp
               #cbor/src/encode_cbor_tests.cpp
               #clusterfuzz/src/fuzz_regression_tests.cpp
@@ -153,6 +152,7 @@ add_executable(unit_tests
               #corelib/src/try_decode_json_tests.cpp
               #corelib/src/try_to_json_tests.cpp
               #corelib/src/utility/bigdec_tests.cpp
+               corelib/src/utility/bigfloat_conv_tests.cpp
               #corelib/src/utility/bigint_tests.cpp
               #corelib/src/utility/byte_string_tests.cpp
               #corelib/src/utility/conversion_tests.cpp

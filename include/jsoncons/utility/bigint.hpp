@@ -25,7 +25,7 @@
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/config/jsoncons_config.hpp>
 #include <jsoncons/utility/more_type_traits.hpp>
-#include <jsoncons/utility/bignum_common.hpp>
+#include <jsoncons/utility/bignum_error.hpp>
 #include <jsoncons/utility/number_writers.hpp>
 
 namespace jsoncons {

@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_BIGNUM_COMMON_HPP
-#define JSONCONS_BIGNUM_COMMON_HPP
+#ifndef JSONCONS_UTILITY_BIGNUM_ERROR_HPP
+#define JSONCONS_UTILITY_BIGNUM_ERROR_HPP
 
 #include <string> 
 #include <system_error>
@@ -45,7 +45,14 @@ enum class bignum_errc
     success = 0,
     invalid_argument,
     result_out_of_range,
-    divide_by_zero
+    divide_by_zero,
+    bigfloat_shift_too_large,
+    bigfloat_precision_overflow,
+    bigfloat_decimal_exponent_overflow,
+    precison_must_be_positive,
+    bigfloat_invalid_rounding_carry,
+    bigfloat_decimal_scale_overflow,
+    bigfloat_scale_overflow,
 };
 
 class bignum_error_category_impl
@@ -68,8 +75,22 @@ public:
                 return "Result out of range";
             case bignum_errc::divide_by_zero:
                 return "Division by zero";
+            case bignum_errc::bigfloat_shift_too_large:
+                return "bigfloat shift count exceeds the supported range.";
+            case bignum_errc::bigfloat_precision_overflow:
+                return "bigfloat precision_overflow";
+            case bignum_errc::bigfloat_decimal_exponent_overflow:
+                return "bigfloat decimal exponent exceeds supported range";
+            case bignum_errc::precison_must_be_positive:
+                return "Precision must be positive.";
+            case bignum_errc::bigfloat_invalid_rounding_carry:
+                return "bigfloat decimal rounding produced an invalid carry.";
+            case bignum_errc::bigfloat_decimal_scale_overflow:
+                return "bigfloat decimal scale overflow.";
+            case bignum_errc::bigfloat_scale_overflow:
+                return "bigfloat scale overflow";
             default:
-                return "Unknown read error";
+                return "Unknown bignum error";
         }
     }
 };
@@ -150,4 +171,4 @@ namespace std {
     };
 } // namespace std
 
-#endif // JSONCONS_BIGNUM_COMMON_HPP
+#endif // JSONCONS_UTILITY_BIGNUM_ERROR_HPP

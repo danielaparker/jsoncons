@@ -22,7 +22,7 @@
 
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/config/jsoncons_config.hpp>
-#include <jsoncons/utility/bignum_common.hpp>
+#include <jsoncons/utility/bignum_error.hpp>
 #include <jsoncons/utility/number_readers.hpp>
 #include <jsoncons/json_type.hpp>
 #include <jsoncons/semantic_tag.hpp>
