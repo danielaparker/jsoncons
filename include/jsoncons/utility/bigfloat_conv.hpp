@@ -47,7 +47,7 @@ template <typename Allocator>
 int compare_scaled(
     const basic_bigint<Allocator>& a, int128 ae,
     const basic_bigint<Allocator>& b, int128 be,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     const int128 alen =
         static_cast<int128>(a.bit_length());
@@ -204,7 +204,7 @@ bool exactly_power_of_ten(
     const basic_bigint<Allocator>& unscaled,
     uint64_t exponent,
     uint64_t k,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     // 10^k = 5^k * 2^k.
     // An integer unscaled cannot compensate for
@@ -232,7 +232,7 @@ int compare_power10(
     const basic_bigint<Allocator>& unscaled,
     uint64_t exponent,
     uint64_t k,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     uint64_t workingBits = 128;
 
@@ -264,7 +264,7 @@ int compare_power10(
         if (exactly_power_of_ten(unscaled, exponent, k, ec))
             return 0;
 
-        if (JSONCONS_UNLIKELY(ec))
+        if (JSONCONS_UNLIKELY(ec != bignum_errc{}))
         {
             return 0;
         }
@@ -287,7 +287,7 @@ template <typename Allocator>
 uint64_t decimal_order(
     const basic_bigint<Allocator>& unscaled,
     uint64_t exponent,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     const uint128 upper =
         unscaled.bit_width() +
@@ -313,7 +313,7 @@ uint64_t decimal_order(
             low = mid;
         else
             high = mid - 1;
-        if (JSONCONS_UNLIKELY(ec)) {
+        if (JSONCONS_UNLIKELY(ec != bignum_errc{})) {
             return low;
         }
     }
@@ -355,7 +355,7 @@ basic_bigint<Allocator> round_scaled_ratio(
     basic_bigint<Allocator> numerator,
     basic_bigint<Allocator> denominator,
     int128 binaryShift,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     if (binaryShift >= 0) {
         if (binaryShift > static_cast<int128>(UINT64_MAX))
@@ -395,7 +395,7 @@ bool exactly_halfway(
     uint64_t exponent,
     uint64_t d,
     const basic_bigint<Allocator>& lowerRounded,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     // The right side has exactly d factors of 2.
     // If the left side has more, equality is impossible.
@@ -438,7 +438,7 @@ basic_bigint<Allocator> rounded_decimal_mantissa(
     uint64_t exponent,
     uint64_t d,
     uint64_t precision,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     if (precision > (UINT64_MAX - 128) / 4)
     {
@@ -471,7 +471,7 @@ basic_bigint<Allocator> rounded_decimal_mantissa(
         const basic_bigint<Allocator> upper = round_scaled_ratio(
             value.hi, power.lo, shift, ec
         );
-        if (JSONCONS_UNLIKELY(ec)) 
+        if (JSONCONS_UNLIKELY(ec != bignum_errc{})) 
         {
             return lower;
         }
@@ -487,7 +487,7 @@ basic_bigint<Allocator> rounded_decimal_mantissa(
             exactly_halfway(unscaled, exponent, d, lower, ec)) {
             return lower.test_bit(0) ? upper : lower;
         }
-        if (JSONCONS_UNLIKELY(ec)) 
+        if (JSONCONS_UNLIKELY(ec != bignum_errc{})) 
         {
             return lower;
         }
@@ -532,7 +532,7 @@ void from_bigfloat_positive_rounded(
     uint64_t exponent,
     uint64_t precision,
     basic_bigdec<Allocator>& value,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     if (precision == 0)
     {
@@ -553,7 +553,7 @@ void from_bigfloat_positive_rounded(
 
     // decimalOrder = floor(log10(abs(m) * 2^e)).
     const uint64_t decimalOrder = decimal_order(unscaled, exponent, ec);
-    if (ec) 
+    if (ec != bignum_errc{}) 
     {
     }
 
@@ -585,7 +585,7 @@ void from_bigfloat_positive_rounded(
         ec
     );
 
-    if (JSONCONS_UNLIKELY(ec)) 
+    if (JSONCONS_UNLIKELY(ec != bignum_errc{})) 
     {
         return;
     }
@@ -647,7 +647,7 @@ void from_bigfloat(basic_bigint<Allocator> unscaled,
     int64_t exponent,
     basic_bigdec<Allocator>& value,
     uint64_t max_decimal_places,
-    std::error_code& ec)
+    bignum_errc& ec)
 {
     constexpr uint64_t max_scale =
         static_cast<uint64_t>(
@@ -761,6 +761,19 @@ void from_bigfloat(basic_bigint<Allocator> unscaled,
         static_cast<int64_t>(scale)
     };
     return;
+}
+
+
+template <typename Allocator>
+void from_bigfloat(basic_bigint<Allocator> unscaled, 
+    int64_t exponent,
+    basic_bigdec<Allocator>& value,
+    uint64_t max_decimal_places,
+    std::error_code& ec)
+{
+    bignum_errc code{};
+    from_bigfloat(unscaled,exponent,value,max_decimal_places,code);
+    ec = code;
 }
 
 } // namespace jsoncons
