@@ -88,10 +88,7 @@ bool tracked::fail_copy=false;
 bool tracked::fail_move=false;
 
 template<class F> void must_throw(F f) {
-    bool threw=false;
-    try { f(); } catch (const std::runtime_error&) { threw=true; }
-    assert(threw);
-    (threw);
+    REQUIRE_THROWS(f());
 }
 
 TEST_CASE("jsoncons::nonstd::expected triviality tests")
