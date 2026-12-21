@@ -195,7 +195,8 @@ namespace jsonschema {
                     "Unresolved schema reference " + this->schema_location().string()),
                     patch);
             }
-
+            // Detect infinite evaluation recursion
+            this_context.push_reference(referred_schema_, instance_location);
             return referred_schema_->validate(this_context, instance, instance_location, results, reporter, patch);
         }
 
@@ -207,6 +208,8 @@ namespace jsonschema {
                 return walk_state::advance;
             }
             eval_context<Json> this_context(context, this->keyword());
+            // Detect infinite evaluation recursion
+            this_context.push_reference(referred_schema_, instance_location);
             return referred_schema_->walk(this_context, instance, instance_location, reporter, patch);           
         }
     };

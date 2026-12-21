@@ -60,9 +60,15 @@ template <typename Json>
 class eval_context
 {
 private:
+    using reference_evaluation_type = std::pair<
+        const compiled_schema<Json>*,
+        jsonpointer::json_pointer
+    >;
+
     std::vector<const compiled_schema<Json>*> dynamic_scope_;
     jsonpointer::json_pointer eval_path_;
     evaluation_flags flags_;
+    std::vector<reference_evaluation_type> reference_stack_;
 public:
     eval_context()
         : flags_{}
@@ -71,19 +77,19 @@ public:
 
     eval_context(const eval_context& other)
         : dynamic_scope_ { other.dynamic_scope_}, eval_path_{other.eval_path_},
-          flags_(other.flags_)
+          flags_(other.flags_), reference_stack_(other.reference_stack_)
     {
     }
 
     eval_context(eval_context&& other) noexcept
         : dynamic_scope_{std::move(other.dynamic_scope_)},eval_path_{std::move(other.eval_path_)},
-          flags_(other.flags_)
+          flags_(other.flags_), reference_stack_(std::move(other.reference_stack_))
     {
     }
 
     eval_context(const eval_context& parent, const compiled_schema<Json> *validator)
         : dynamic_scope_ { parent.dynamic_scope_ }, eval_path_{ parent.eval_path_ },
-          flags_(parent.flags_)
+          flags_(parent.flags_), reference_stack_(parent.reference_stack_)
     {
         if (validator->id() || dynamic_scope_.empty())
         {
@@ -94,7 +100,7 @@ public:
     eval_context(const eval_context& parent, const compiled_schema<Json> *validator,
         evaluation_flags flags)
         : dynamic_scope_ { parent.dynamic_scope_ }, eval_path_{ parent.eval_path_ },
-          flags_(flags)
+          flags_(flags), reference_stack_(parent.reference_stack_)
     {
         if (validator->id() || dynamic_scope_.empty())
         {
@@ -104,7 +110,7 @@ public:
 
     eval_context(const eval_context& parent, jsoncons::string_view name)
         : dynamic_scope_{parent.dynamic_scope_}, eval_path_(parent.eval_path() / name),
-          flags_(parent.flags_)
+          flags_(parent.flags_), reference_stack_(parent.reference_stack_)
           
     {
     }
@@ -112,21 +118,37 @@ public:
     eval_context(const eval_context& parent, jsoncons::string_view name,
         evaluation_flags flags)
         : dynamic_scope_{parent.dynamic_scope_}, eval_path_(parent.eval_path() / name),
-          flags_(flags)
+          flags_(flags), reference_stack_(parent.reference_stack_)
     {
     }
 
     eval_context(const eval_context& parent, std::size_t index)
         : dynamic_scope_{parent.dynamic_scope_}, eval_path_(parent.eval_path() / index),
-          flags_(parent.flags_)
+          flags_(parent.flags_), reference_stack_(parent.reference_stack_)
     {
     }
 
     eval_context(const eval_context& parent, std::size_t index,
         evaluation_flags flags)
         : dynamic_scope_{parent.dynamic_scope_}, eval_path_(parent.eval_path() / index),
-          flags_(flags)
+          flags_(flags), reference_stack_(parent.reference_stack_)
     {
+    }
+
+    void push_reference(const compiled_schema<Json>* schema,
+        const jsonpointer::json_pointer& instance_location)
+    {
+        for (const auto& entry : reference_stack_)
+        {
+            if (entry.first == schema &&
+                entry.second == instance_location)
+            {
+                JSONCONS_THROW(schema_error(
+                    "Infinite evaluation recursion detected"));
+            }
+        }
+
+        reference_stack_.emplace_back(schema, instance_location);
     }
 
     const std::vector<const compiled_schema<Json>*>& dynamic_scope() const
