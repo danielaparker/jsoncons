@@ -1837,6 +1837,19 @@ private:
                     more_ = false;
                     return;
                 }
+                const uint64_t tag = read_unsigned_integer(info, ec);
+                if (JSONCONS_UNLIKELY(ec))
+                {
+                    more_ = false;
+                    return;
+                }
+                if (tag != 2 && tag != 3)
+                {
+                    ec = cbor_errc::invalid_bigdecimal;
+                    more_ = false;
+                    return;
+                }
+
                 c = source_.peek();
                 if (JSONCONS_UNLIKELY(c.eof))
                 {
@@ -1845,24 +1858,24 @@ private:
                     return;
                 }
 
-                if (get_major_type(c.value) == jsoncons::cbor::cbor_major_type::byte_string)
+                if (get_major_type(c.value) != jsoncons::cbor::cbor_major_type::byte_string)
                 {
-                    bytes_buffer_.clear();
-                    read_byte_string(bytes_buffer_, ec);
-                    if (JSONCONS_UNLIKELY(ec))
-                    {
-                        more_ = false;
-                        return;
-                    }
-                    if (info == 2)
-                    {
-                        bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
-                    }
-                    else if (info == 3)
-                    {
-                        bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
-                        unscaled = -1 - unscaled;
-                    }
+                    ec = cbor_errc::invalid_bigdecimal;
+                    more_ = false;
+                    return;
+                }
+
+                bytes_buffer_.clear();
+                read_byte_string(bytes_buffer_, ec);
+                if (JSONCONS_UNLIKELY(ec))
+                {
+                    more_ = false;
+                    return;
+                }
+                bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
+                if (tag == 3)
+                {
+                    unscaled = -1 - unscaled;
                 }
                 break;
             }
@@ -2020,10 +2033,23 @@ private:
                     more_ = false;
                     return;
                 }
-                uint8_t tag = get_additional_info(x);
-                if (JSONCONS_UNLIKELY(tag >= 0x1C && tag <= 0x1E))
+                uint8_t info = get_additional_info(x);
+                if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
                 {
                     ec = cbor_errc::reserved_additional_info;
+                    more_ = false;
+                    return;
+                }
+
+                const uint64_t tag = read_unsigned_integer(info, ec);
+                if (JSONCONS_UNLIKELY(ec))
+                {
+                    more_ = false;
+                    return;
+                }
+                if (tag != 2 && tag != 3)
+                {
+                    ec = cbor_errc::invalid_bigfloat;
                     more_ = false;
                     return;
                 }
@@ -2036,20 +2062,24 @@ private:
                     return;
                 }
 
-                if (get_major_type(c.value) == jsoncons::cbor::cbor_major_type::byte_string)
+                if (get_major_type(c.value) != jsoncons::cbor::cbor_major_type::byte_string)
                 {
-                    bytes_buffer_.clear();
-                    read_byte_string(bytes_buffer_, ec);
-                    if (JSONCONS_UNLIKELY(ec))
-                    {
-                        more_ = false;
-                        return;
-                    }
-                    bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
-                    if (tag == 3)
-                    {
-                        unscaled = -1 - unscaled;
-                    }
+                    ec = cbor_errc::invalid_bigfloat;
+                    more_ = false;
+                    return;
+                }
+
+                bytes_buffer_.clear();
+                read_byte_string(bytes_buffer_, ec);
+                if (JSONCONS_UNLIKELY(ec))
+                {
+                    more_ = false;
+                    return;
+                }
+                bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
+                if (tag == 3)
+                {
+                    unscaled = -1 - unscaled;
                 }
                 break;
             }

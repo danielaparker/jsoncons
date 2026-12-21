@@ -143,7 +143,7 @@ namespace ext_traits {
 
         static constexpr T(max)() noexcept
         {
-            return T((std::numeric_limits<uint64_t>::max)(), (std::numeric_limits<uint64_t>::max)());
+            return (((((T)1 << (digits - 1)) - 1) << 1) + 1);
         }
         static constexpr T(min)() noexcept
         {

@@ -169,3 +169,22 @@ TEST_CASE("cbor mdarray tests")
         REQUIRE(!ec);
     }
 }
+
+TEST_CASE("cbor bigdecimal/bigfloat mantissa tag tests")
+{
+    // A tagged mantissa must be a bignum (tag 2 or 3) over a byte string.
+    // Anything else is malformed and must not be read as a zero mantissa
+    // with the tagged item left in the stream.
+    CHECK(parse_error({0xc4,0x82,0x00,0xd8,0x64,0x41,0x01}) == cbor::cbor_errc::invalid_bigdecimal);
+    CHECK(parse_error({0xc4,0x82,0x00,0xc2,0x61,0x61}) == cbor::cbor_errc::invalid_bigdecimal);
+    CHECK(parse_error({0xc4,0x82,0x00,0xc2,0x05}) == cbor::cbor_errc::invalid_bigdecimal);
+    CHECK(parse_error({0xc4,0x82,0x00,0xc3,0x61,0x61}) == cbor::cbor_errc::invalid_bigdecimal);
+    CHECK(parse_error({0x82,0xc4,0x82,0x00,0xc2,0x61,0x61,0x07}) == cbor::cbor_errc::invalid_bigdecimal);
+    CHECK(parse_error({0xc5,0x82,0x00,0xd8,0x64,0x41,0x01}) == cbor::cbor_errc::invalid_bigfloat);
+    CHECK(parse_error({0xc5,0x82,0x00,0xc2,0x61,0x61}) == cbor::cbor_errc::invalid_bigfloat);
+
+    // The bignum tag may also use the two-byte encoding.
+    CHECK(parse_error({0xc4,0x82,0x00,0xd8,0x02,0x41,0x01}) == std::error_code{});
+    CHECK(parse_error({0xc4,0x82,0x00,0xd8,0x03,0x41,0x01}) == std::error_code{});
+    CHECK(parse_error({0x82,0xc4,0x82,0x00,0xd8,0x02,0x41,0x01,0x07}) == std::error_code{});
+}
