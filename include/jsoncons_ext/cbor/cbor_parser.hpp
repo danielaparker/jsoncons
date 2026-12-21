@@ -2063,9 +2063,10 @@ private:
 
         bigdec dec;
 
-        jsoncons::from_bigfloat(std::move(unscaled), exponent, dec, bigfloat_precision_, ec);
-        if (ec)
+        auto result = jsoncons::from_bigfloat(std::move(unscaled), exponent, dec, bigfloat_precision_);
+        if (!result)
         {
+            ec = cbor_errc::invalid_bigfloat;
             more_ = false;
             return;
         }

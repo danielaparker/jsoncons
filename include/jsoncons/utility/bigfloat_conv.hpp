@@ -30,6 +30,7 @@
 #include <jsoncons/utility/unicode_traits.hpp>
 
 namespace jsoncons {
+namespace detail {
 
 template <typename Allocator>
 struct binary_interval {
@@ -777,8 +778,10 @@ bignum_errc from_bigfloat_positive_rounded(
     return bignum_errc{};
 }
 
+} // namespace detail
+
 template <typename Allocator>
-bignum_errc from_bigfloat(basic_bigint<Allocator> unscaled,
+bignum_result from_bigfloat(basic_bigint<Allocator> unscaled,
     int64_t exponent,
     basic_bigdec<Allocator>& value,
     uint64_t max_decimal_places)
@@ -790,13 +793,13 @@ bignum_errc from_bigfloat(basic_bigint<Allocator> unscaled,
 
     if (max_decimal_places > max_scale)
     {
-        return bignum_errc::bigfloat_scale_overflow;
+        return bignum_result{bignum_errc::bigfloat_scale_overflow};
     }
 
     if (unscaled.is_zero())
     {
         value = basic_bigdec<Allocator>{ basic_bigint<Allocator>(0), 0 };
-        return bignum_errc{};
+        return bignum_result{};
     }
 
     const bool negative = unscaled < basic_bigint<Allocator>(0);
@@ -807,19 +810,19 @@ bignum_errc from_bigfloat(basic_bigint<Allocator> unscaled,
     }
 
     if (exponent >= 0) {
-        const auto ec = from_bigfloat_positive_rounded(std::move(unscaled),
+        const auto ec = detail::from_bigfloat_positive_rounded(std::move(unscaled),
             static_cast<uint64_t>(exponent),
             max_decimal_places,
             value);
         if (JSONCONS_UNLIKELY(ec != bignum_errc{}))
         {
-            return ec;
+            return bignum_result{ec};
         }
         if (negative)
         {
             value.set_negative(true);
         }
-        return bignum_errc{};
+        return bignum_result{};
     }
 
     // Absolute exponent, safe for INT64_MIN.
@@ -851,7 +854,7 @@ bignum_errc from_bigfloat(basic_bigint<Allocator> unscaled,
             std::move(unscaled),
             static_cast<int64_t>(k)
         };
-        return bignum_errc{};
+        return bignum_result{};
     }
 
     // Round to max_decimal_places.
@@ -876,7 +879,7 @@ bignum_errc from_bigfloat(basic_bigint<Allocator> unscaled,
             basic_bigint<Allocator>(0),
             static_cast<int64_t>(scale)
         };
-        return bignum_errc{};
+        return bignum_result{};
     }
 
     // Compute scaled positive magnitude.
@@ -900,19 +903,7 @@ bignum_errc from_bigfloat(basic_bigint<Allocator> unscaled,
         std::move(quotient),
         static_cast<int64_t>(scale)
     };
-    return bignum_errc{};
-}
-
-
-template <typename Allocator>
-void from_bigfloat(basic_bigint<Allocator> unscaled,
-    int64_t exponent,
-    basic_bigdec<Allocator>& value,
-    uint64_t max_decimal_places,
-    std::error_code& ec)
-{
-    ec = from_bigfloat(
-        std::move(unscaled), exponent, value, max_decimal_places);
+    return bignum_result{};
 }
 
 } // namespace jsoncons
