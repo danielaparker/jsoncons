@@ -110,7 +110,7 @@ TEST_CASE("jsoncons::nonstd::expected triviality tests")
     vm=em; assert(vm);
     vm=e; assert(!vm);
     expected<const int,int> cv(17), cv_copy(cv);
-    assert(*cv_copy==17);
+    REQUIRE(*cv_copy==17);
 
     expected<custom_copy,int> cc(in_place,1);
     expected<custom_copy,int> cc2(cc), cc3(std::move(cc2));
