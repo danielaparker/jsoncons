@@ -71,6 +71,8 @@ master (1.11.0 preview)
 
   - Git PR #828: jsonschema: stop truncating instance strings at an embedded NUL
 
+  - Git Issue #813: JSON Schema: a schema that refers to itself in place crashes with a stack overflow
+
   - Git Issue #814: Fixed JSON Schema 2020-12: unevaluatedProperties counts properties evaluated inside not
 
   - Git Issue #815: Fixed JSON Schema 2020-12: unevaluatedItems counts items matched by a contains nested in an item
