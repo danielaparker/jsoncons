@@ -39,3 +39,22 @@ TEST_CASE("bson hello world")
                       },jsoncons::json::parse("{\"hello\":\"world\"}"));
 }
 
+TEST_CASE("bson decimal128 that fills the conversion buffer")
+{
+    // -1.000000000000000000000000000000000E+6144
+    std::vector<uint8_t> input = {0x18,0x00,0x00,0x00, // total document size
+                                  0x13, // decimal128
+                                  'a', 0x00, // field name
+                                  0x00,0x00,0x00,0x00,0x0A,0x5B,0xC1,0x38, // low eight bytes, little endian
+                                  0x93,0x8D,0x44,0xC6,0x4D,0x31,0xFE,0xDF, // high eight bytes, little endian
+                                  0x00 // end of document
+                                 };
+
+    json j = bson::decode_bson<json>(input);
+    CHECK(j.at("a").tag() == semantic_tag::float128);
+    CHECK(j.at("a").as<std::string>() == "-1.000000000000000000000000000000000E+6144");
+
+    std::vector<uint8_t> output;
+    bson::encode_bson(j, output);
+    CHECK(output == input);
+}
