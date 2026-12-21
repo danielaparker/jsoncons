@@ -166,10 +166,248 @@ struct is_nothrow_swappable<X, typename make_void<decltype(
     : std::integral_constant<bool, noexcept(expected_detail::adl_swap(
         std::declval<X&>(), std::declval<X&>()))> {};
 
+// The union itself never destroys its active member. The storage layer
+// does that when necessary. An empty union is used only while constructing
+// a copy or move; if that construction throws, no member is destroyed.
+struct empty_init_t {};
+struct copy_init_t {};
+struct move_init_t {};
+struct void_value {};
+
+template <typename T, typename E,
+          bool = std::is_trivially_destructible<T>::value &&
+                 std::is_trivially_destructible<E>::value>
+union expected_union
+{
+    T value_;
+    E error_;
+
+    explicit expected_union(empty_init_t) noexcept {}
+
+    template <typename... Args>
+    explicit expected_union(in_place_t, Args&&... args)
+        noexcept(std::is_nothrow_constructible<T, Args...>::value)
+        : value_(std::forward<Args>(args)...) {}
+
+    template <typename... Args>
+    explicit expected_union(unexpect_t, Args&&... args)
+        noexcept(std::is_nothrow_constructible<E, Args...>::value)
+        : error_(std::forward<Args>(args)...) {}
+
+    expected_union(const expected_union&) = default;
+    expected_union(expected_union&&) = default;
+    ~expected_union() = default;
+};
+
+template <typename T, typename E>
+union expected_union<T, E, false>
+{
+    T value_;
+    E error_;
+
+    explicit expected_union(empty_init_t) noexcept {}
+
+    template <typename... Args>
+    explicit expected_union(in_place_t, Args&&... args)
+        noexcept(std::is_nothrow_constructible<T, Args...>::value)
+        : value_(std::forward<Args>(args)...) {}
+
+    template <typename... Args>
+    explicit expected_union(unexpect_t, Args&&... args)
+        noexcept(std::is_nothrow_constructible<E, Args...>::value)
+        : error_(std::forward<Args>(args)...) {}
+
+    expected_union(const expected_union&) = default;
+    expected_union(expected_union&&) = default;
+
+    // Active-member destruction is performed by expected_storage.
+    ~expected_union() noexcept {}
+};
+
+// Tagged copy/move constructors construct the active member directly.
+// If its constructor throws, expected_storage has not finished construction,
+// so its destructor will not attempt to destroy an unconstructed member.
+template <typename T, typename E>
+struct expected_storage_common
+{
+    bool has_value_;
+    expected_union<T, E> data_;
+
+    template <typename... Args>
+    explicit expected_storage_common(in_place_t tag, Args&&... args)
+        noexcept(std::is_nothrow_constructible<T, Args...>::value)
+        : has_value_(true), data_(tag, std::forward<Args>(args)...) {}
+
+    template <typename... Args>
+    explicit expected_storage_common(unexpect_t tag, Args&&... args)
+        noexcept(std::is_nothrow_constructible<E, Args...>::value)
+        : has_value_(false), data_(tag, std::forward<Args>(args)...) {}
+
+    expected_storage_common(copy_init_t, const expected_storage_common& other)
+        noexcept(std::is_nothrow_copy_constructible<T>::value &&
+                 std::is_nothrow_copy_constructible<E>::value)
+        : has_value_(other.has_value_), data_(empty_init_t{})
+    {
+        if (has_value_)
+        {
+            expected_detail::construct_at(std::addressof(data_.value_),
+                                            other.data_.value_);
+        }
+        else
+        {
+            expected_detail::construct_at(std::addressof(data_.error_),
+                                            other.data_.error_);
+        }
+    }
+
+    expected_storage_common(move_init_t, expected_storage_common&& other)
+        noexcept(std::is_nothrow_move_constructible<T>::value &&
+                 std::is_nothrow_move_constructible<E>::value)
+        : has_value_(other.has_value_), data_(empty_init_t{})
+    {
+        if (has_value_)
+        {
+            expected_detail::construct_at(std::addressof(data_.value_),
+                                            std::move(other.data_.value_));
+        }
+        else
+        {
+            expected_detail::construct_at(std::addressof(data_.error_),
+                                            std::move(other.data_.error_));
+        }
+    }
+
+    expected_storage_common(const expected_storage_common&) = default;
+    expected_storage_common(expected_storage_common&&) = default;
+};
+
+// Destruction, copy construction, and move construction are selected
+// independently, so a nontrivial operation does not force the others
+// to be user-provided.
+template <typename T, typename E,
+          bool = std::is_trivially_destructible<T>::value &&
+                 std::is_trivially_destructible<E>::value>
+struct expected_storage : expected_storage_common<T, E>
+{
+    using base_type = expected_storage_common<T, E>;
+    using base_type::base_type;
+
+    expected_storage(const expected_storage&) = default;
+    expected_storage(expected_storage&&) = default;
+    ~expected_storage() = default;
+};
+
+template <typename T, typename E>
+struct expected_storage<T, E, false> : expected_storage_common<T, E>
+{
+    using base_type = expected_storage_common<T, E>;
+    using base_type::base_type;
+
+    expected_storage(const expected_storage&) = default;
+    expected_storage(expected_storage&&) = default;
+
+    ~expected_storage() noexcept
+    {
+        if (this->has_value_)
+        {
+            expected_detail::destroy_at(std::addressof(this->data_.value_));
+        }
+        else
+        {
+            expected_detail::destroy_at(std::addressof(this->data_.error_));
+        }
+    }
+};
+
+// 0: trivial; 1: nontrivial but available; 2: unavailable.
+template <typename T, typename E>
+struct copy_kind : std::integral_constant<int,
+    std::is_trivially_copy_constructible<T>::value &&
+    std::is_trivially_copy_constructible<E>::value ? 0 :
+    std::is_copy_constructible<T>::value &&
+    std::is_copy_constructible<E>::value ? 1 : 2> {};
+
+template <typename T, typename E>
+struct move_kind : std::integral_constant<int,
+    std::is_trivially_move_constructible<T>::value &&
+    std::is_trivially_move_constructible<E>::value ? 0 :
+    std::is_move_constructible<T>::value &&
+    std::is_move_constructible<E>::value ? 1 : 2> {};
+
+template <typename T, typename E, int = copy_kind<T, E>::value>
+struct expected_copy_base : expected_storage<T, E>
+{
+    using base_type = expected_storage<T, E>;
+    using base_type::base_type;
+
+    expected_copy_base(const expected_copy_base&) = default;
+    expected_copy_base(expected_copy_base&&) = default;
+};
+
+template <typename T, typename E>
+struct expected_copy_base<T, E, 1> : expected_storage<T, E>
+{
+    using base_type = expected_storage<T, E>;
+    using base_type::base_type;
+
+    expected_copy_base(const expected_copy_base& other)
+        noexcept(std::is_nothrow_copy_constructible<T>::value &&
+                 std::is_nothrow_copy_constructible<E>::value)
+        : base_type(copy_init_t{}, other) {}
+
+    expected_copy_base(expected_copy_base&&) = default;
+};
+
+template <typename T, typename E>
+struct expected_copy_base<T, E, 2> : expected_storage<T, E>
+{
+    using base_type = expected_storage<T, E>;
+    using base_type::base_type;
+
+    expected_copy_base(const expected_copy_base&) = delete;
+    expected_copy_base(expected_copy_base&&) = default;
+};
+
+template <typename T, typename E, int = move_kind<T, E>::value>
+struct expected_move_base : expected_copy_base<T, E>
+{
+    using base_type = expected_copy_base<T, E>;
+    using base_type::base_type;
+
+    expected_move_base(const expected_move_base&) = default;
+    expected_move_base(expected_move_base&&) = default;
+};
+
+template <typename T, typename E>
+struct expected_move_base<T, E, 1> : expected_copy_base<T, E>
+{
+    using base_type = expected_copy_base<T, E>;
+    using base_type::base_type;
+
+    expected_move_base(const expected_move_base&) = default;
+
+    expected_move_base(expected_move_base&& other)
+        noexcept(std::is_nothrow_move_constructible<T>::value &&
+                 std::is_nothrow_move_constructible<E>::value)
+        : base_type(move_init_t{}, std::move(other)) {}
+};
+
+template <typename T, typename E>
+struct expected_move_base<T, E, 2> : expected_copy_base<T, E>
+{
+    using base_type = expected_copy_base<T, E>;
+    using base_type::base_type;
+
+    expected_move_base(const expected_move_base&) = default;
+    // A deleted defaulted move constructor in expected can fall back to
+    // copying if the value and error are copyable.
+    expected_move_base(expected_move_base&&) = delete;
+};
+
 } // namespace expected_detail
 
 template <typename T, typename E>
-class expected
+class expected : private expected_detail::expected_move_base<T, E>
 {
     static_assert(std::is_object<T>::value && !std::is_array<T>::value,
                   "T must be a non-array object type or void");
@@ -184,24 +422,21 @@ public:
     using error_type = E;
 
 private:
-    bool has_value_;
-    union
-    {
-        T value_;
-        E error_;
-    };
+    using base_type = expected_detail::expected_move_base<T, E>;
+    using base_type::has_value_;
+    using base_type::data_;
 
     template <typename U>
     void assign_value(U&& value)
     {
         if (has_value_)
         {
-            value_ = std::forward<U>(value);
+            data_.value_ = std::forward<U>(value);
         }
         else
         {
-            expected_detail::reinit(std::addressof(value_),
-                std::addressof(error_), std::forward<U>(value));
+            expected_detail::reinit(std::addressof(data_.value_),
+                std::addressof(data_.error_), std::forward<U>(value));
             has_value_ = true;
         }
     }
@@ -211,25 +446,13 @@ private:
     {
         if (!has_value_)
         {
-            error_ = std::forward<G>(error);
+            data_.error_ = std::forward<G>(error);
         }
         else
         {
-            expected_detail::reinit(std::addressof(error_),
-                std::addressof(value_), std::forward<G>(error));
+            expected_detail::reinit(std::addressof(data_.error_),
+                std::addressof(data_.value_), std::forward<G>(error));
             has_value_ = false;
-        }
-    }
-
-    void destroy() noexcept
-    {
-        if (has_value_)
-        {
-            expected_detail::destroy_at(std::addressof(value_));
-        }
-        else
-        {
-            expected_detail::destroy_at(std::addressof(error_));
         }
     }
 
@@ -237,15 +460,15 @@ public:
     template <typename U = T, typename std::enable_if<
         std::is_default_constructible<U>::value, int>::type = 0>
     expected() noexcept(std::is_nothrow_default_constructible<T>::value)
-        : has_value_(true), value_() {}
+        : base_type(in_place_t{}) {}
 
     expected(const T& value)
         noexcept(std::is_nothrow_copy_constructible<T>::value)
-        : has_value_(true), value_(value) {}
+        : base_type(in_place_t{}, value) {}
 
     expected(T&& value)
         noexcept(std::is_nothrow_move_constructible<T>::value)
-        : has_value_(true), value_(std::move(value)) {}
+        : base_type(in_place_t{}, std::move(value)) {}
 
     template <typename Tag, typename... Args,
     typename std::enable_if<
@@ -257,8 +480,7 @@ public:
         int>::type = 0>
     explicit expected(Tag&&, Args&&... args)
         noexcept(std::is_nothrow_constructible<T, Args...>::value)
-        : has_value_(true),
-          value_(std::forward<Args>(args)...)
+        : base_type(in_place_t{}, std::forward<Args>(args)...)
     {
     }
 
@@ -272,51 +494,13 @@ public:
             int>::type = 0>
     explicit expected(Tag&&, Args&&... args)
         noexcept(std::is_nothrow_constructible<E, Args...>::value)
-        : has_value_(false),
-          error_(std::forward<Args>(args)...)
+        : base_type(unexpect_t{}, std::forward<Args>(args)...)
     {
     }
 
-    expected(const expected& other)
-        noexcept(std::is_nothrow_copy_constructible<T>::value &&
-                 std::is_nothrow_copy_constructible<E>::value)
-        : has_value_(other.has_value_)
-    {
-        if (has_value_)
-        {
-            using storage_type = typename std::remove_cv<T>::type;
-
-            ::new (static_cast<void*>(std::addressof(
-                const_cast<storage_type&>(value_))))
-                T(other.value_);
-        }
-        else
-        {
-            expected_detail::construct_at(
-                std::addressof(error_), other.error_);
-        }
-    }
-
-    expected(expected&& other)
-        noexcept(std::is_nothrow_move_constructible<T>::value &&
-                 std::is_nothrow_move_constructible<E>::value)
-        : has_value_(other.has_value_)
-    {
-        if (has_value_)
-        {
-            using storage_type = typename std::remove_cv<T>::type;
-
-            ::new (static_cast<void*>(std::addressof(
-                const_cast<storage_type&>(value_))))
-                T(std::move(other.value_));
-        }
-        else
-        {
-            expected_detail::construct_at(std::addressof(error_), std::move(other.error_));
-        }
-    }
-
-    ~expected() noexcept { destroy(); }
+    expected(const expected&) = default;
+    expected(expected&&) = default;
+    ~expected() = default;
 
     expected& operator=(const expected& other)
     {
@@ -324,11 +508,11 @@ public:
         {
             if (other.has_value_)
             {
-                assign_value(other.value_);
+                assign_value(other.data_.value_);
             }
             else
             {
-                assign_error(other.error_);
+                assign_error(other.data_.error_);
             }
         }
         return *this;
@@ -344,11 +528,11 @@ public:
         {
             if (other.has_value_)
             {
-                assign_value(std::move(other.value_));
+                assign_value(std::move(other.data_.value_));
             }
             else
             {
-                assign_error(std::move(other.error_));
+                assign_error(std::move(other.data_.error_));
             }
         }
         return *this;
@@ -372,71 +556,71 @@ public:
     JSONCONS_CPP14_CONSTEXPR T& value() &
     {
         if (!has_value_) { JSONCONS_THROW(std::runtime_error("Bad expected access")); }
-        return value_;
+        return data_.value_;
     }
 
     JSONCONS_CPP14_CONSTEXPR const T& value() const &
     {
         if (!has_value_) { JSONCONS_THROW(std::runtime_error("Bad expected access")); }
-        return value_;
+        return data_.value_;
     }
 
     JSONCONS_CPP14_CONSTEXPR T&& value() &&
     {
         if (!has_value_) { JSONCONS_THROW(std::runtime_error("Bad expected access")); }
-        return std::move(value_);
+        return std::move(data_.value_);
     }
 
     JSONCONS_CPP14_CONSTEXPR const T&& value() const &&
     {
         if (!has_value_) { JSONCONS_THROW(std::runtime_error("Bad expected access")); }
-        return std::move(value_);
+        return std::move(data_.value_);
     }
 
     JSONCONS_CPP14_CONSTEXPR E& error() & noexcept
-    { assert(!has_value_); return error_; }
+    { assert(!has_value_); return data_.error_; }
     JSONCONS_CPP14_CONSTEXPR const E& error() const & noexcept
-    { assert(!has_value_); return error_; }
+    { assert(!has_value_); return data_.error_; }
     JSONCONS_CPP14_CONSTEXPR E&& error() && noexcept
-    { assert(!has_value_); return std::move(error_); }
+    { assert(!has_value_); return std::move(data_.error_); }
     JSONCONS_CPP14_CONSTEXPR const E&& error() const && noexcept
-    { assert(!has_value_); return std::move(error_); }
+    { assert(!has_value_); return std::move(data_.error_); }
 
     JSONCONS_CPP14_CONSTEXPR T& operator*() & noexcept
-    { assert(has_value_); return value_; }
+    { assert(has_value_); return data_.value_; }
     JSONCONS_CPP14_CONSTEXPR const T& operator*() const & noexcept
-    { assert(has_value_); return value_; }
+    { assert(has_value_); return data_.value_; }
     JSONCONS_CPP14_CONSTEXPR T&& operator*() && noexcept
-    { assert(has_value_); return std::move(value_); }
+    { assert(has_value_); return std::move(data_.value_); }
     JSONCONS_CPP14_CONSTEXPR const T&& operator*() const && noexcept
-    { assert(has_value_); return std::move(value_); }
+    { assert(has_value_); return std::move(data_.value_); }
     JSONCONS_CPP14_CONSTEXPR T* operator->() noexcept
-    { assert(has_value_); return std::addressof(value_); }
+    { assert(has_value_); return std::addressof(data_.value_); }
     JSONCONS_CPP14_CONSTEXPR const T* operator->() const noexcept
-    { assert(has_value_); return std::addressof(value_); }
+    { assert(has_value_); return std::addressof(data_.value_); }
 
     template <typename U = typename std::remove_cv<T>::type>
     JSONCONS_CPP14_CONSTEXPR T value_or(U&& fallback) const &
     {
-        return has_value_ ? value_ : static_cast<T>(std::forward<U>(fallback));
+        return has_value_ ? data_.value_ : static_cast<T>(std::forward<U>(fallback));
     }
 
     template <typename U = typename std::remove_cv<T>::type>
     JSONCONS_CPP14_CONSTEXPR T value_or(U&& fallback) &&
     {
-        return has_value_ ? std::move(value_) : static_cast<T>(std::forward<U>(fallback));
+        return has_value_ ? std::move(data_.value_) : static_cast<T>(std::forward<U>(fallback));
     }
 
     template <typename G = E>
     JSONCONS_CPP14_CONSTEXPR E error_or(G&& fallback) const &
     {
-        return !has_value_ ? error_ : static_cast<E>(std::forward<G>(fallback));
+        return !has_value_ ? data_.error_ : static_cast<E>(std::forward<G>(fallback));
     }
 
     template <typename G = E>
     JSONCONS_CPP14_CONSTEXPR E error_or(G&& fallback) &&
     {
-        return !has_value_ ? std::move(error_) : static_cast<E>(std::forward<G>(fallback));
+        return !has_value_ ? std::move(data_.error_) : static_cast<E>(std::forward<G>(fallback));
     }
 
     template <typename U = T, typename std::enable_if<
@@ -453,19 +637,19 @@ public:
         if (this == std::addressof(other)) { return; }
         if (has_value_ && other.has_value_)
         {
-            expected_detail::adl_swap(value_, other.value_);
+            expected_detail::adl_swap(data_.value_, other.data_.value_);
         }
         else if (!has_value_ && !other.has_value_)
         {
-            expected_detail::adl_swap(error_, other.error_);
+            expected_detail::adl_swap(data_.error_, other.data_.error_);
         }
         else
         {
             expected& success = has_value_ ? *this : other;
             expected& failure = has_value_ ? other : *this;
-            expected_detail::swap_mixed(std::addressof(success.value_),
-                std::addressof(success.error_), std::addressof(failure.error_),
-                std::addressof(failure.value_), std::is_nothrow_move_constructible<E>{});
+            expected_detail::swap_mixed(std::addressof(success.data_.value_),
+                std::addressof(success.data_.error_), std::addressof(failure.data_.error_),
+                std::addressof(failure.data_.value_), std::is_nothrow_move_constructible<E>{});
             success.has_value_ = false;
             failure.has_value_ = true;
         }
@@ -474,6 +658,7 @@ public:
 
 template <typename E>
 class expected<void, E>
+    : private expected_detail::expected_move_base<expected_detail::void_value, E>
 {
     static_assert(std::is_object<E>::value && !std::is_array<E>::value &&
                   !std::is_const<E>::value && !std::is_volatile<E>::value,
@@ -485,15 +670,16 @@ public:
     using error_type = E;
 
 private:
-    bool has_value_;
-    // No active union member in the success state.
-    union { E error_; };
+    using base_type = expected_detail::expected_move_base<expected_detail::void_value, E>;
+    using base_type::has_value_;
+    using base_type::data_;
+    // The success state has an active, trivial void_value marker.
 
     void assign_success() noexcept
     {
         if (!has_value_)
         {
-            expected_detail::destroy_at(std::addressof(error_));
+            expected_detail::reinit(std::addressof(data_.value_), std::addressof(data_.error_));
             has_value_ = true;
         }
     }
@@ -503,17 +689,18 @@ private:
     {
         if (has_value_)
         {
-            expected_detail::construct_at(std::addressof(error_), std::forward<G>(error));
+            expected_detail::reinit(std::addressof(data_.error_),
+                std::addressof(data_.value_), std::forward<G>(error));
             has_value_ = false;
         }
         else
         {
-            error_ = std::forward<G>(error);
+            data_.error_ = std::forward<G>(error);
         }
     }
 
 public:
-    expected() noexcept : has_value_(true) {}
+    expected() noexcept : base_type(in_place_t{}) {}
     explicit expected(in_place_t) noexcept
         : expected()
     {
@@ -529,42 +716,20 @@ public:
             int>::type = 0>
     explicit expected(Tag&&, Args&&... args)
         noexcept(std::is_nothrow_constructible<E, Args...>::value)
-        : has_value_(false),
-          error_(std::forward<Args>(args)...)
+        : base_type(unexpect_t{}, std::forward<Args>(args)...)
     {
     }
 
-    expected(const expected& other)
-        noexcept(std::is_nothrow_copy_constructible<E>::value)
-        : has_value_(other.has_value_)
-    {
-        if (!has_value_)
-        {
-            expected_detail::construct_at(std::addressof(error_), other.error_);
-        }
-    }
-
-    expected(expected&& other)
-        noexcept(std::is_nothrow_move_constructible<E>::value)
-        : has_value_(other.has_value_)
-    {
-        if (!has_value_)
-        {
-            expected_detail::construct_at(std::addressof(error_), std::move(other.error_));
-        }
-    }
-
-    ~expected() noexcept
-    {
-        if (!has_value_) { expected_detail::destroy_at(std::addressof(error_)); }
-    }
+    expected(const expected&) = default;
+    expected(expected&&) = default;
+    ~expected() = default;
 
     expected& operator=(const expected& other)
     {
         if (this != std::addressof(other))
         {
             if (other.has_value_) { assign_success(); }
-            else { assign_error(other.error_); }
+            else { assign_error(other.data_.error_); }
         }
         return *this;
     }
@@ -576,7 +741,7 @@ public:
         if (this != std::addressof(other))
         {
             if (other.has_value_) { assign_success(); }
-            else { assign_error(std::move(other.error_)); }
+            else { assign_error(std::move(other.data_.error_)); }
         }
         return *this;
     }
@@ -593,24 +758,24 @@ public:
     { assert(has_value_); }
 
     JSONCONS_CPP14_CONSTEXPR E& error() & noexcept
-    { assert(!has_value_); return error_; }
+    { assert(!has_value_); return data_.error_; }
     JSONCONS_CPP14_CONSTEXPR const E& error() const & noexcept
-    { assert(!has_value_); return error_; }
+    { assert(!has_value_); return data_.error_; }
     JSONCONS_CPP14_CONSTEXPR E&& error() && noexcept
-    { assert(!has_value_); return std::move(error_); }
+    { assert(!has_value_); return std::move(data_.error_); }
     JSONCONS_CPP14_CONSTEXPR const E&& error() const && noexcept
-    { assert(!has_value_); return std::move(error_); }
+    { assert(!has_value_); return std::move(data_.error_); }
 
     template <typename G = E>
     JSONCONS_CPP14_CONSTEXPR E error_or(G&& fallback) const &
     {
-        return !has_value_ ? error_ : static_cast<E>(std::forward<G>(fallback));
+        return !has_value_ ? data_.error_ : static_cast<E>(std::forward<G>(fallback));
     }
 
     template <typename G = E>
     JSONCONS_CPP14_CONSTEXPR E error_or(G&& fallback) &&
     {
-        return !has_value_ ? std::move(error_) : static_cast<E>(std::forward<G>(fallback));
+        return !has_value_ ? std::move(data_.error_) : static_cast<E>(std::forward<G>(fallback));
     }
 
     template <typename G = E, typename std::enable_if<
@@ -623,15 +788,15 @@ public:
         if (this == std::addressof(other)) { return; }
         if (!has_value_ && !other.has_value_)
         {
-            expected_detail::adl_swap(error_, other.error_);
+            expected_detail::adl_swap(data_.error_, other.data_.error_);
         }
         else if (has_value_ != other.has_value_)
         {
             expected& success = has_value_ ? *this : other;
             expected& failure = has_value_ ? other : *this;
-            expected_detail::construct_at(std::addressof(success.error_),
-                                           std::move(failure.error_));
-            expected_detail::destroy_at(std::addressof(failure.error_));
+            expected_detail::swap_mixed(std::addressof(success.data_.value_),
+                std::addressof(success.data_.error_), std::addressof(failure.data_.error_),
+                std::addressof(failure.data_.value_), std::is_nothrow_move_constructible<E>{});
             success.has_value_ = false;
             failure.has_value_ = true;
         }
