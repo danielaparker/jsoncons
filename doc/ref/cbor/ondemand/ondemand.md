@@ -46,18 +46,38 @@ of CBOR multi-dimensional arrays ([RFC 8746](https://www.rfc-editor.org/info/rfc
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <jsoncons_ext/cbor/diagnostic_notation.hpp>
 #include <iostream>
-#include <vector>
 
 namespace cbor = jsoncons::cbor;
 
 int main()
 {
-    // {"id": 42, "scores": [1, 2]}
     const std::vector<uint8_t> data = {
-        0xa2,
-        0x62, 'i', 'd', 0x18, 0x2a,
-        0x66, 's', 'c', 'o', 'r', 'e', 's', 0x82, 0x01, 0x02
+        0x87,                         // Array with 7 elements
+
+        // Unsigned integer: 42
+        0x18, 0x2A,
+
+        // Negative integer: -42
+        0x38, 0x29,
+
+        // Byte string with tag 22
+        0xD6, 0x43, 0x01, 0x02, 0x03,
+
+        // Date/time string with tag 0
+        0xC0, 0x74,
+        '2', '0', '2', '6', '-', '1', '2', '-', '2', '1',
+        'T', '1', '2', ':', '0', '0', ':', '0', '0', 'Z',
+
+        // Double-precision floating-point value: 3.125
+        0xFB, 0x40, 0x09, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+
+        // Boolean: true
+        0xF5,
+
+        // Array containing [1, 2, 3]
+        0x83, 0x01, 0x02, 0x03
     };
 
     auto item_result = cbor::ondemand::read_item(
@@ -69,46 +89,12 @@ int main()
     }
     auto item = *item_result;
 
-    bool is_key = true;
-    jsoncons::string_view key;
+    std::string buf;
     for (const auto child : item.children())
     {
-        if (is_key)
-        {
-            auto result = child.get_string();
-            if (!result)
-            {
-                std::cout << result.error().message() << "\n";
-                return 1;
-            }
-            key = *result;
-        }
-        else if (child.is_array())
-        {
-            std::cout << key << ":";
-            for (const auto element : child.children())
-            {
-                auto result = element.get_uint64();
-                if (!result)
-                {
-                    std::cout << result.error().message() << "\n";
-                    return 1;
-                }
-                std::cout << " " << *result;
-            }
-            std::cout << "\n";
-        }
-        else
-        {
-            auto result = child.get_uint64();
-            if (!result)
-            {
-                std::cout << result.error().message() << "\n";
-                return 1;
-            }
-            std::cout << key << ": " << *result << "\n";
-        }
-        is_key = !is_key;
+        diagnostic_notation(child, buf);
+        std::cout << buf << "\n";
+
     }
 }
 ```
@@ -116,6 +102,11 @@ int main()
 Output:
 
 ```
-id: 42
-scores: 1 2
+42
+-42
+22(h'010203')
+0("2026-12-21T12:00:00Z")
+3.125_3
+true
+[1, 2, 3]
 ```

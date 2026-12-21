@@ -75,7 +75,7 @@ TEST_CASE("jsoncons::expected regular_tests")
     assert(imm.has_value());
     expected<const int, int> ci(4);
     expected<const int, int> c2(ci);
-    assert(*c2 == 4);
+    REQUIRE(*c2 == 4);
     expected<std::string, std::string> val("one"), val2("two");
     expected<std::string, std::string> err(unexpect, "error"), err2(unexpect, "other");
     val.swap(val2);
