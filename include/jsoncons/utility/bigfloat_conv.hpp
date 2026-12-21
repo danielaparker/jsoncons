@@ -234,20 +234,20 @@ jsoncons::expected<binary_interval<Allocator>, bignum_errc> pow5_interval(
 
 // Test exact equality:
 //
-//     unscaled * 2^exponent == 10^k
+//     significand * 2^exponent == 10^k
 //
 // This is used only when interval comparison
 // cannot distinguish the operands.
 template <typename Allocator>
 jsoncons::expected<bool, bignum_errc> exactly_power_of_ten(
-    const basic_bigint<Allocator>& unscaled,
+    const basic_bigint<Allocator>& significand,
     uint64_t exponent,
     uint64_t k)
 {
     using result_type = jsoncons::expected<bool, bignum_errc>;
 
     // 10^k = 5^k * 2^k.
-    // An integer unscaled cannot compensate for
+    // An integer significand cannot compensate for
     // more powers of 2 on the left.
     if (exponent > k)
         return false;
@@ -255,14 +255,14 @@ jsoncons::expected<bool, bignum_errc> exactly_power_of_ten(
     // 5^k has more than k bits for k > 0.
     // Avoid allocating an enormous power.
     if (static_cast<uint128>(k) >
-        unscaled.bit_length())
+        significand.bit_length())
         return false;
 
     const basic_bigint<Allocator> power5 =
         powb(basic_bigint<Allocator>(5), k);
 
     const auto cmp = compare_scaled(
-        unscaled, static_cast<int128>(exponent),
+        significand, static_cast<int128>(exponent),
         power5, static_cast<int128>(k));
     if (JSONCONS_UNLIKELY(!cmp))
     {
@@ -275,7 +275,7 @@ jsoncons::expected<bool, bignum_errc> exactly_power_of_ten(
 // Returns -1, 0, +1 for comparison with 10^k.
 template <typename Allocator>
 jsoncons::expected<int, bignum_errc> compare_power10(
-    const basic_bigint<Allocator>& unscaled,
+    const basic_bigint<Allocator>& significand,
     uint64_t exponent,
     uint64_t k)
 {
@@ -285,7 +285,7 @@ jsoncons::expected<int, bignum_errc> compare_power10(
 
     for (;;) {
         const auto value = exact_interval(
-            unscaled,
+            significand,
             static_cast<int128>(exponent),
             workingBits
         );
@@ -333,7 +333,7 @@ jsoncons::expected<int, bignum_errc> compare_power10(
 
         // Handle exact equality without endless refinement.
         const auto exact =
-            exactly_power_of_ten(unscaled, exponent, k);
+            exactly_power_of_ten(significand, exponent, k);
         if (JSONCONS_UNLIKELY(!exact))
         {
             return result_type(jsoncons::unexpect, exact.error());
@@ -352,19 +352,19 @@ jsoncons::expected<int, bignum_errc> compare_power10(
     }
 }
 
-// Find floor(log10(unscaled * 2^exponent)).
+// Find floor(log10(significand * 2^exponent)).
 //
 // This uses O(log(exponent + bit_length)) comparisons,
 // without constructing the expanded value.
 template <typename Allocator>
 jsoncons::expected<uint64_t, bignum_errc> decimal_order(
-    const basic_bigint<Allocator>& unscaled,
+    const basic_bigint<Allocator>& significand,
     uint64_t exponent)
 {
     using result_type = jsoncons::expected<uint64_t, bignum_errc>;
 
     const uint128 upper =
-        unscaled.bit_width() +
+        significand.bit_width() +
         static_cast<uint128>(exponent);
 
     if (upper > static_cast<uint128>(UINT64_MAX))
@@ -382,7 +382,7 @@ jsoncons::expected<uint64_t, bignum_errc> decimal_order(
             low + (high - low) / 2 + 1;
 
         const auto cmp =
-            compare_power10(unscaled, exponent, mid);
+            compare_power10(significand, exponent, mid);
 
         if (JSONCONS_UNLIKELY(!cmp))
         {
@@ -474,7 +474,7 @@ jsoncons::expected<basic_bigint<Allocator>, bignum_errc> round_scaled_ratio(
 // m * 2^(e+1) == (2*q+1) * 5^d * 2^d
 template <typename Allocator>
 jsoncons::expected<bool, bignum_errc> exactly_halfway(
-    const basic_bigint<Allocator>& unscaled,
+    const basic_bigint<Allocator>& significand,
     uint64_t exponent,
     uint64_t d,
     const basic_bigint<Allocator>& lowerRounded)
@@ -488,10 +488,10 @@ jsoncons::expected<bool, bignum_errc> exactly_halfway(
         return false;
 
     // With exponent + 1 <= d, an exact tie requires
-    // 5^d to divide the input unscaled.
+    // 5^d to divide the input significand.
     // Therefore d cannot exceed its bit length.
     if (static_cast<uint128>(d) >
-        unscaled.bit_length())
+        significand.bit_length())
         return false;
 
     basic_bigint<Allocator> odd = lowerRounded;
@@ -504,7 +504,7 @@ jsoncons::expected<bool, bignum_errc> exactly_halfway(
     odd *= power5;
 
     const auto cmp = compare_scaled(
-        unscaled,
+        significand,
         static_cast<int128>(exponent) + 1,
         odd,
         static_cast<int128>(d));
@@ -523,7 +523,7 @@ jsoncons::expected<bool, bignum_errc> exactly_halfway(
 // do not determine a unique answer.
 template <typename Allocator>
 jsoncons::expected<basic_bigint<Allocator>, bignum_errc> rounded_decimal_mantissa(
-    const basic_bigint<Allocator>& unscaled,
+    const basic_bigint<Allocator>& significand,
     uint64_t exponent,
     uint64_t d,
     uint64_t precision)
@@ -540,7 +540,7 @@ jsoncons::expected<basic_bigint<Allocator>, bignum_errc> rounded_decimal_mantiss
 
     for (;;) {
         const auto value = exact_interval(
-            unscaled,
+            significand,
             static_cast<int128>(exponent),
             workingBits
         );
@@ -588,7 +588,7 @@ jsoncons::expected<basic_bigint<Allocator>, bignum_errc> rounded_decimal_mantiss
         if (*upper == next)
         {
             const auto halfway =
-                exactly_halfway(unscaled, exponent, d, *lower);
+                exactly_halfway(significand, exponent, d, *lower);
 
             if (JSONCONS_UNLIKELY(!halfway))
             {
@@ -618,7 +618,7 @@ jsoncons::expected<basic_bigint<Allocator>, bignum_errc> rounded_decimal_mantiss
 // into a negative decimal scale.
 template <typename Allocator>
 jsoncons::expected<basic_bigdec<Allocator>, bignum_errc> compact_exact_positive(
-    basic_bigint<Allocator> unscaled,
+    basic_bigint<Allocator> significand,
     uint64_t exponent)
 {
     using result_type = jsoncons::expected<basic_bigdec<Allocator>, bignum_errc>;
@@ -629,18 +629,18 @@ jsoncons::expected<basic_bigdec<Allocator>, bignum_errc> compact_exact_positive(
         uint64_t(1) << 63;
 
     while (canceled < exponent &&
-           unscaled.mod_small(5) == 0)
+           significand.mod_small(5) == 0)
     {
         if (canceled == maxNegativeScaleMagnitude)
         {
             return result_type(jsoncons::unexpect, bignum_errc::bigfloat_decimal_scale_overflow);
         }
 
-        unscaled.divmod_small(5);
+        significand.divmod_small(5);
         ++canceled;
     }
 
-    unscaled <<= (exponent - canceled);
+    significand <<= (exponent - canceled);
 
     const int64_t scale =
         canceled == maxNegativeScaleMagnitude
@@ -648,14 +648,14 @@ jsoncons::expected<basic_bigdec<Allocator>, bignum_errc> compact_exact_positive(
             : -static_cast<int64_t>(canceled);
 
     return basic_bigdec<Allocator>{
-        std::move(unscaled),
+        std::move(significand),
         scale
     };
 }
 
 template <typename Allocator>
 bignum_errc from_bigfloat_positive_rounded(
-    basic_bigint<Allocator> unscaled,
+    basic_bigint<Allocator> significand,
     uint64_t exponent,
     uint64_t precision,
     basic_bigdec<Allocator>& value)
@@ -665,19 +665,19 @@ bignum_errc from_bigfloat_positive_rounded(
         return bignum_errc::precison_must_be_positive;
     }
 
-    if (unscaled.is_zero())
+    if (significand.is_zero())
     {
         value = {basic_bigint<Allocator>(0), 0};
         return bignum_errc{};
     }
 
-    const bool negative = unscaled < basic_bigint<Allocator>(0);
+    const bool negative = significand < basic_bigint<Allocator>(0);
 
     if (negative)
-        unscaled = -unscaled;
+        significand = -significand;
 
     // decimalOrder = floor(log10(abs(m) * 2^e)).
-    const auto decimalOrder = decimal_order(unscaled, exponent);
+    const auto decimalOrder = decimal_order(significand, exponent);
     if (JSONCONS_UNLIKELY(!decimalOrder))
     {
         return decimalOrder.error();
@@ -688,7 +688,7 @@ bignum_errc from_bigfloat_positive_rounded(
         static_cast<uint128>(precision)) {
 
         auto result = compact_exact_positive(
-            std::move(unscaled), exponent
+            std::move(significand), exponent
         );
         if (JSONCONS_UNLIKELY(!result))
         {
@@ -706,7 +706,7 @@ bignum_errc from_bigfloat_positive_rounded(
         *decimalOrder - (precision - 1);
 
     auto mantissa = rounded_decimal_mantissa(
-        unscaled,
+        significand,
         exponent,
         decimalShift,
         precision
@@ -743,7 +743,7 @@ bignum_errc from_bigfloat_positive_rounded(
     }
 
     // Remove trailing decimal zeros to minimize
-    // the resulting unscaled.
+    // the resulting significand.
     assert(!rounded.is_zero());
     while (rounded.mod_small(10) == 0) {
         rounded.divmod_small(10);
@@ -781,7 +781,7 @@ bignum_errc from_bigfloat_positive_rounded(
 } // namespace detail
 
 template <typename Allocator>
-bignum_result from_bigfloat(basic_bigint<Allocator> unscaled,
+bignum_result from_bigfloat(basic_bigint<Allocator> significand,
     int64_t exponent,
     basic_bigdec<Allocator>& value,
     uint64_t max_decimal_places)
@@ -796,21 +796,21 @@ bignum_result from_bigfloat(basic_bigint<Allocator> unscaled,
         return bignum_result{bignum_errc::bigfloat_scale_overflow};
     }
 
-    if (unscaled.is_zero())
+    if (significand.is_zero())
     {
         value = basic_bigdec<Allocator>{ basic_bigint<Allocator>(0), 0 };
         return bignum_result{};
     }
 
-    const bool negative = unscaled < basic_bigint<Allocator>(0);
+    const bool negative = significand < basic_bigint<Allocator>(0);
 
     if (negative)
     {
-        unscaled.set_negative(false);
+        significand.set_negative(false);
     }
 
     if (exponent >= 0) {
-        const auto ec = detail::from_bigfloat_positive_rounded(std::move(unscaled),
+        const auto ec = detail::from_bigfloat_positive_rounded(std::move(significand),
             static_cast<uint64_t>(exponent),
             max_decimal_places,
             value);
@@ -830,7 +830,7 @@ bignum_result from_bigfloat(basic_bigint<Allocator> unscaled,
         static_cast<uint64_t>(-(exponent + 1)) + 1;
 
     // Cancel powers of 2.
-    const uint128 trailing = unscaled.trailing_zero_bits();
+    const uint128 trailing = significand.trailing_zero_bits();
 
     const uint64_t cancel =
         trailing >= static_cast<uint128>(k)
@@ -838,20 +838,20 @@ bignum_result from_bigfloat(basic_bigint<Allocator> unscaled,
             : static_cast<uint64_t>(trailing);
 
     if (cancel != 0)
-        unscaled >>= (cancel);
+        significand >>= (cancel);
 
     k -= cancel;
 
     // Exact conversion when the scale fits.
     if (k <= max_decimal_places) {
         if (k != 0)
-            unscaled *= jsoncons::powb(basic_bigint<Allocator>(5), k);
+            significand *= jsoncons::powb(basic_bigint<Allocator>(5), k);
 
         if (negative)
-            unscaled = -unscaled;
+            significand = -significand;
 
         value = basic_bigdec<Allocator>{
-            std::move(unscaled),
+            std::move(significand),
             static_cast<int64_t>(k)
         };
         return bignum_result{};
@@ -870,7 +870,7 @@ bignum_result from_bigfloat(basic_bigint<Allocator> unscaled,
     //
     // If shift >= bit_length(m) + 3*scale,
     // the rounded result must be zero.
-    const uint128 bits = unscaled.bit_length();
+    const uint128 bits = significand.bit_length();
     const uint128 bound =
         bits + static_cast<uint128>(3) * scale;
 
@@ -883,14 +883,14 @@ bignum_result from_bigfloat(basic_bigint<Allocator> unscaled,
     }
 
     // Compute scaled positive magnitude.
-    unscaled *= jsoncons::powb(basic_bigint<Allocator>(5), scale);
+    significand *= jsoncons::powb(basic_bigint<Allocator>(5), scale);
 
-    // Round unscaled / 2^shift using HALF_EVEN.
-    basic_bigint<Allocator> quotient = unscaled;
+    // Round significand / 2^shift using HALF_EVEN.
+    basic_bigint<Allocator> quotient = significand;
     quotient >>= (shift);
 
-    const bool halfBit = unscaled.test_bit(shift - 1);
-    const bool lowerBits = unscaled.any_low_bits(shift - 1);
+    const bool halfBit = significand.test_bit(shift - 1);
+    const bool lowerBits = significand.any_low_bits(shift - 1);
     const bool odd = quotient.test_bit(0);
 
     if (halfBit && (lowerBits || odd))
