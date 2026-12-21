@@ -112,7 +112,7 @@ TEST_CASE("jsoncons::nonstd::expected triviality tests")
 
     expected<custom_copy,int> cc(in_place,1);
     expected<custom_copy,int> cc2(cc), cc3(std::move(cc2));
-    assert(cc3->n==2);
+    REQUIRE(cc3->n==2);
     expected<custom_move,int> cm(in_place,1);
     expected<custom_move,int> cm2(cm), cm3(std::move(cm2));
     assert(cm3->n==2 && cm2->n==-1);
@@ -122,15 +122,15 @@ TEST_CASE("jsoncons::nonstd::expected triviality tests")
     expected<copy_only,int> co(in_place);
     expected<copy_only,int> co2(co);
     expected<copy_only,int> co3(std::move(co2));
-    assert(co3);
+    REQUIRE(co3);
     expected<trivial_move_only,int> tmo(in_place);
     expected<trivial_move_only,int> tmo2(std::move(tmo));
-    assert(tmo2);
+    REQUIRE(tmo2);
     expected<const std::string,int> cs(in_place, "a constant string");
     expected<const std::string,int> cs_copy(cs), cs_move(std::move(cs_copy));
-    assert(*cs_move == "a constant string");
+    REQUIRE(*cs_move == "a constant string");
     expected<immovable,int> im(in_place);
-    assert(im);
+    REQUIRE(im);
     expected<std::unique_ptr<int>,int> ptr(in_place,new int(3));
     expected<std::unique_ptr<int>,int> ptr2(std::move(ptr));
     assert(**ptr2==3 && !*ptr);
@@ -141,7 +141,7 @@ TEST_CASE("jsoncons::nonstd::expected triviality tests")
     // Nontrivial success construction, including exceptions.
     {
         expected<tracked,int> a(in_place,9);
-        assert(tracked::live==1);
+        REQUIRE(tracked::live==1);
         tracked::fail_copy=true;
         must_throw([&]{ expected<tracked,int> a2(a); (void)a2; });
         assert(tracked::live==1 && a->n==9);
@@ -163,7 +163,7 @@ TEST_CASE("jsoncons::nonstd::expected triviality tests")
         a=expected<tracked,int>(unexpect,3);
         assert(!a && tracked::live==1);
     }
-    assert(tracked::live==0);
+    REQUIRE(tracked::live==0);
     // Nontrivial error, including exceptions during construction.
     {
         expected<int,tracked> a(unexpect,9);
@@ -180,7 +180,7 @@ TEST_CASE("jsoncons::nonstd::expected triviality tests")
         tracked::fail_move=false;
         a.swap(b); assert(a && *a==2 && !b && tracked::live==1);
     }
-    assert(tracked::live==0);
+    REQUIRE(tracked::live==0);
     // void success marker must be restored on failed error construction.
     {
         expected<void,tracked> a, b(unexpect,15);
@@ -202,7 +202,7 @@ TEST_CASE("jsoncons::nonstd::expected triviality tests")
         a.swap(b); assert(!a && b && a.error().n==15 && tracked::live==3);
         a=b; assert(a && tracked::live==2);
     }
-    assert(tracked::live==0);
+    REQUIRE(tracked::live==0);
     // A value of type bool is distinct from the result's engagement.
     expected<bool,int> false_value(false);
     assert(false_value && !*false_value);
