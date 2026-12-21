@@ -52,7 +52,7 @@ enum class bignum_errc
     precison_must_be_positive,
     bigfloat_invalid_rounding_carry,
     bigfloat_decimal_scale_overflow,
-    bigfloat_scale_overflow,
+    bigfloat_scale_overflow
 };
 
 class bignum_error_category_impl
