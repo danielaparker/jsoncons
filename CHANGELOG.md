@@ -125,6 +125,8 @@ master (1.11.0 preview)
 
   - Git PR #851: Fix json::as<std::vector<json>>() selecting the initializer_list constructor
 
+  - Git PR #854: Fix signed int64 overflow in jsonpath and jmespath
+
   - Fixed defects with jsoncons::nonstd::expected detected by ChatGTP
 
 - Changes:
@@ -157,7 +159,12 @@ master (1.11.0 preview)
 
   - Added checks to detect invalid CBOR multi-dimensional arrays
 
-  - Added `value_or` and `error_or` functions to `jsoncons::expected`
+  - Added `value_or` and `error_or` functions to `jsoncons::expected`.
+
+  - Improved jsoncons::expected<T, E> and jsoncons::expected<void, E> to 
+    preserve trivial destructibility, copy construction, and move construction 
+    when the underlying types permit, enabling more efficient calling conventions 
+    for small result types.
 
 Release 1.10.0
 --------------
