@@ -322,3 +322,20 @@ TEST_CASE("jmespath unpaired codepoint escape")
     jmespath::make_expression<json>("\"\\ud834\\udd1e\"", ec);
     CHECK_FALSE(ec);
 }
+
+TEST_CASE("jmespath integer boundary overflow")
+{
+    SECTION("abs with INT64_MIN does not overflow")
+    {
+        json doc = json::parse("-9223372036854775808");
+        auto result = jmespath::search(doc, "abs(@)");
+        CHECK(result.is_double());
+        CHECK(result.as_double() == 9223372036854775808.0);
+    }
+
+    SECTION("index selector with INT64_MAX does not overflow")
+    {
+        json doc = json::parse("[1,2,3,4,5]");
+        CHECK(json::null() == jmespath::search(doc, "[9223372036854775807]"));
+    }
+}
