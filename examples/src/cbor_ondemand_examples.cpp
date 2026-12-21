@@ -6,6 +6,7 @@
 #include <jsoncons/utility/byte_string.hpp>
 #include <jsoncons/utility/bigint.hpp>
 #include <jsoncons/utility/bigdec.hpp>
+#include <jsoncons/utility/bigfloat_conv.hpp>
 #include <iostream>
 #include <vector>
 #include <string>
@@ -618,7 +619,6 @@ int retrieve_bigdecimal()
     int64_t exponent = (*bigdecimal_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
-
     // Convert into your preferred big decimal type
 
     jsoncons::bigdec big;
@@ -630,6 +630,7 @@ int retrieve_bigdecimal()
         {
             n = -1 - n;
         }
+        // jsoncons::bigdec constructor takes unscaled and scale arguments
         big = jsoncons::bigdec(n, -exponent);
     }
     else if (auto bignum_result = mantissa.get_bignum())
@@ -640,6 +641,7 @@ int retrieve_bigdecimal()
         {
             n = -1 - n;
         }
+        // jsoncons::bigdec constructor takes unscaled and scale arguments
         big = jsoncons::bigdec{std::move(n), -exponent};
     }
 
@@ -688,11 +690,11 @@ int retrieve_bigfloat()
     const std::vector<uint8_t> data = {
         0xC5, // Tag 5: bigfloat
         0x82, // Array of 2 elements
-        0x20, // Exponent: -1
-        0xC2, // Tag 2: positive bignum mantissa
+        0x22, // Exponent: -3
+        0xC2, // Tag 2: positive bignum significand
         0x49, // Byte string of length 9
         0x01, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00 // Mantissa: 2^64 (big-endian)
+        0x00, 0x00, 0x00, 0x01 // Significand: 2^64 + 1
     };
 
     auto item_result = cbor::ondemand::read_item(data);
@@ -709,6 +711,37 @@ int retrieve_bigfloat()
         std::cout << bigfloat_result.error().message() << "\n";
         return 1;
     }
+
+    int64_t exponent = (*bigfloat_result).exponent;
+    cbor::ondemand::cbor_item mantissa = (*bigfloat_result).mantissa;
+
+    // Convert into your preferred big number type
+
+    jsoncons::bigdec big;
+    if (auto integer_result = mantissa.get_full_integer(); integer_result)
+    {
+        auto integer = *integer_result;
+        jsoncons::bigint n(integer.argument);
+        if (integer.is_negative)
+        {
+            n = -1 - n;
+        }
+        auto result = jsoncons::from_bigfloat(n, exponent, big, 34);
+        assert(result);
+    }
+    else if (auto bignum_result = mantissa.get_bignum())
+    {
+        auto integer = *bignum_result;
+        jsoncons::bigint n(false, integer.argument);
+        if (integer.is_negative)
+        {
+            n = -1 - n;
+        }
+        auto result = jsoncons::from_bigfloat(std::move(n), exponent, big, 34);
+        assert(result);
+    }
+
+    std::cout << big << "\n";
 
     return 0;
 }
@@ -1480,8 +1513,6 @@ int main()
     std::cout << "\n";
     retrieve_bigdecimal_full_exp();
     std::cout << "\n";
-    retrieve_bigfloat();
-    std::cout << "\n";
     retrieve_bigfloat_full_exp();
     std::cout << "\n";
     copy_into_container_of_int128();
@@ -1508,5 +1539,8 @@ int main()
 
     std::cout << "\n";
     cbor_ondemand_example();
+
+    std::cout << "\n";
+    retrieve_bigfloat();
 }
 

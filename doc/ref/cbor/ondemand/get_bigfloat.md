@@ -37,18 +37,22 @@ On failure, the return value holds an unexpected value of type [access_error](ac
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <jsoncons/utility/bigint.hpp>
+#include <jsoncons/utility/bigdec.hpp>
+#include <jsoncons/utility/bigfloat_conv.hpp>
 #include <iostream>
+#include <cassert>
 
 int main()
 {
     const std::vector<uint8_t> data = {
         0xC5, // Tag 5: bigfloat
         0x82, // Array of 2 elements
-        0x20, // Exponent: -1
-        0xC2, // Tag 2: positive bignum mantissa
+        0x22, // Exponent: -3
+        0xC2, // Tag 2: positive bignum significand
         0x49, // Byte string of length 9
         0x01, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00 // Mantissa: 2^64 (big-endian)
+        0x00, 0x00, 0x00, 0x01 // Significand: 2^64 + 1
     };
 
     auto item_result = cbor::ondemand::read_item(data);
@@ -65,7 +69,42 @@ int main()
         std::cout << bigfloat_result.error().message() << "\n";
         return 1;
     }
+
+    int64_t exponent = (*bigfloat_result).exponent;
+    cbor::ondemand::cbor_item mantissa = (*bigfloat_result).mantissa;
+
+    // Convert into your preferred big number type
+
+    jsoncons::bigdec big;
+    if (auto integer_result = mantissa.get_full_integer(); integer_result)
+    {
+        auto integer = *integer_result;
+        jsoncons::bigint n(integer.argument);
+        if (integer.is_negative)
+        {
+            n = -1 - n;
+        }
+        auto result = jsoncons::from_bigfloat(n, exponent, big, 34);
+        assert(result);
+    }
+    else if (auto bignum_result = mantissa.get_bignum())
+    {
+        auto integer = *bignum_result;
+        jsoncons::bigint n(false, integer.argument);
+        if (integer.is_negative)
+        {
+            n = -1 - n;
+        }
+        auto result = jsoncons::from_bigfloat(std::move(n), exponent, big, 34);
+        assert(result);
+    }
+
+    std::cout << big << "\n";
 }
+```
+Output:
+```
+2305843009213693952.125
 ```
 
 #### Access CBOR bigfloat when exponent is outside the range of an `int64_t`
@@ -109,6 +148,6 @@ int main()
 ```
 
 Output:
-
+```
 exponent is_negative: true, argument: 9223372036854775808
-
+```

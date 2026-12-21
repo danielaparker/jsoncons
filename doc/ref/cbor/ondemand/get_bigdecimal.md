@@ -38,6 +38,7 @@ On failure, the return value holds an unexpected value of type [access_error](ac
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <jsoncons/utility/bigint.hpp>
+#include <jsoncons/utility/bigdec.hpp>
 #include <iostream>
 
 int main()
@@ -71,7 +72,6 @@ int main()
     int64_t exponent = (*bigdecimal_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
-
     // Convert into your preferred big decimal type
 
     jsoncons::bigdec big;
@@ -83,6 +83,7 @@ int main()
         {
             n = -1 - n;
         }
+        // jsoncons::bigdec constructor takes unscaled and scale arguments
         big = jsoncons::bigdec(n, -exponent);
     }
     else if (auto bignum_result = mantissa.get_bignum())
@@ -93,6 +94,7 @@ int main()
         {
             n = -1 - n;
         }
+        // jsoncons::bigdec constructor takes unscaled and scale arguments
         big = jsoncons::bigdec{std::move(n), -exponent};
     }
 
