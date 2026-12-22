@@ -1133,11 +1133,11 @@ public:
     // Helper types
     struct cbor_integer;
     struct cbor_bignum;
-    struct cbor_bigdecimal_full_exp;
-    struct cbor_bigdecimal;
+    struct cbor_decimal_fraction_full_exp;
+    struct cbor_decimal_fraction;
     struct cbor_bigfloat_full_exp;
     struct cbor_bigfloat;
-    struct cbor_multi_dim_array;
+    struct cbor_multi_array;
 
     cbor_item(const cbor_item& other) = default;
     cbor_item& operator=(const cbor_item& other) = default;
@@ -1365,9 +1365,9 @@ public:
         sizeof(int64_t) < sizeof(typename BackInsertable::value_type), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
-    access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;
+    access_result<cbor_decimal_fraction> get_decimal_fraction() const noexcept;
 
-    access_result<cbor_bigdecimal_full_exp> get_bigdecimal_full_exp() const noexcept;
+    access_result<cbor_decimal_fraction_full_exp> get_decimal_fraction_full_exp() const noexcept;
 
     access_result<cbor_bigfloat> get_bigfloat() const noexcept;
 
@@ -1375,7 +1375,7 @@ public:
 
     access_result<cbor_bignum> get_bignum() const noexcept;
 
-    access_result<cbor_multi_dim_array> get_multi_dim_array() const noexcept;
+    access_result<cbor_multi_array> get_multi_dim_array() const noexcept;
 
 private:
     friend struct ondemand_detail::item_access;
@@ -1407,13 +1407,13 @@ struct cbor_item::cbor_bignum
     jsoncons::span<const uint8_t> argument;
 };
 
-struct cbor_item::cbor_bigdecimal_full_exp
+struct cbor_item::cbor_decimal_fraction_full_exp
 {
     cbor_integer exponent{};
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_bigdecimal
+struct cbor_item::cbor_decimal_fraction
 {
     std::int64_t exponent{};
     cbor_item mantissa;
@@ -1431,7 +1431,7 @@ struct cbor_item::cbor_bigfloat
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_multi_dim_array
+struct cbor_item::cbor_multi_array
 {
     array_layout layout;
     cbor_item shape;
@@ -2572,9 +2572,9 @@ cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::ite
     return last;
 }
 
-access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noexcept
+access_result<cbor_item::cbor_decimal_fraction> cbor_item::get_decimal_fraction() const noexcept
 {
-    using value_type = cbor_item::cbor_bigdecimal;
+    using value_type = cbor_item::cbor_decimal_fraction;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -2632,9 +2632,9 @@ access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noex
     return result_type{value_type{exponent, mantissa}};
 }
 
-access_result<cbor_item::cbor_bigdecimal_full_exp> cbor_item::get_bigdecimal_full_exp() const noexcept
+access_result<cbor_item::cbor_decimal_fraction_full_exp> cbor_item::get_decimal_fraction_full_exp() const noexcept
 {
-    using value_type = cbor_item::cbor_bigdecimal_full_exp;
+    using value_type = cbor_item::cbor_decimal_fraction_full_exp;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -2847,9 +2847,9 @@ access_result<cbor_item::cbor_bignum> cbor_item::get_bignum() const noexcept
     return result_type{value_type{(tag == 3), jsoncons::span<const uint8_t>{content_, head_.value}}};
 }
 
-access_result<cbor_item::cbor_multi_dim_array> cbor_item::get_multi_dim_array() const noexcept
+access_result<cbor_item::cbor_multi_array> cbor_item::get_multi_dim_array() const noexcept
 {
-    using value_type = cbor_item::cbor_multi_dim_array;
+    using value_type = cbor_item::cbor_multi_array;
     using result_type = access_result<value_type>;
 
     if (reverse_tags().empty())

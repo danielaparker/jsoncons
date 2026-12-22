@@ -970,7 +970,7 @@ TEST_CASE("cbor ondemand map_view::find tests")
     }
 }
 
-TEST_CASE("cbor ondemand get_bigdecimal tests")
+TEST_CASE("cbor ondemand get_decimal_fraction tests")
 {
     SECTION("bigdecimal with negative exponent and positive integer mantissa")
     {
@@ -983,7 +983,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_decimal_fraction();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1005,7 +1005,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_decimal_fraction();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1031,7 +1031,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_decimal_fraction();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1057,7 +1057,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_decimal_fraction();
         if (!big)
         {
             std::cout << big.error().message() << "\n";

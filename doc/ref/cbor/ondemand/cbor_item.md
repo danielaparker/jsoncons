@@ -56,11 +56,11 @@ Type               |Definition
 -------------------|------------------------------
 `cbor_integer`              |`struct cbor_integer{bool is_negative; std::uint64_t argument;};`
 `cbor_bignum`               |`struct cbor_bignum{bool is_negative; jsoncons::span<const std::uint8_t> argument;};`
-`cbor_bigdecimal`           |`struct cbor_bigdecimal{std::int64_t exponent; cbor_item mantissa;};`
-`cbor_bigdecimal_full_exp`  |`struct cbor_bigdecimal_full_exp{cbor_integer exponent; cbor_item mantissa;};`
+`cbor_decimal_fraction`     |`struct cbor_decimal_fraction{std::int64_t exponent; cbor_item mantissa;};`
+`cbor_decimal_fraction_full_exp`  |`struct cbor_decimal_fraction_full_exp{cbor_integer exponent; cbor_item mantissa;};`
 `cbor_bigfloat`             |`struct cbor_bigfloat{std::int64_t exponent; cbor_item mantissa;};`
 `cbor_bigfloat_full_exp`    |`struct cbor_bigfloat_full_exp{cbor_integer exponent; cbor_item mantissa;};`
-`cbor_multi_dim_array`      |`struct cbor_multi_dim_array{array_layout layout; cbor_item shape; cbor_item elements;};`
+`cbor_multi_array`          |`struct cbor_multi_array{array_layout layout; cbor_item shape; cbor_item elements;};`
 [child_view](./child_view.md) | A view of the child items of a `cbor_item`.
 [map_view](./map_view.md)     | A view of the key-value pairs of a CBOR map.
 
@@ -169,7 +169,7 @@ Type               |Definition
     <td>Retrieves a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigdecimal.md>get_bigdecimal<br/>get_bigdecimal_full_exp</a></td>
+    <td><a href=get_decimal_fraction.md>get_decimal_fraction<br/>get_decimal_fraction_full_exp</a></td>
     <td>Retrieves a CBOR big decimal value.</td> 
   </tr>
   <tr>

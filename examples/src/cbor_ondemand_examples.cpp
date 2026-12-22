@@ -671,7 +671,7 @@ int retrieve_bigdecimal()
     }
     auto item = *item_result;
 
-    auto bigdecimal_result = item.get_bigdecimal();
+    auto bigdecimal_result = item.get_decimal_fraction();
     if (!bigdecimal_result)
     {
         std::cout << bigdecimal_result.error().message() << "\n";
@@ -731,7 +731,7 @@ int retrieve_bigdecimal_full_exp()
     }
     auto item = *item_result;
 
-    auto bigdecimal_result = item.get_bigdecimal_full_exp();
+    auto bigdecimal_result = item.get_decimal_fraction_full_exp();
     if (!bigdecimal_result)
     {
         std::cout << bigdecimal_result.error().message() << "\n";
