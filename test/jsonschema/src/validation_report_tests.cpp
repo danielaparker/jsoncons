@@ -313,13 +313,27 @@ TEST_CASE("jsonschema unevaluatedItems output tests")
 }
 )");
 
+    SECTION("reporter keyword")
+    {
+        auto compiled = jsonschema::make_json_schema(schema);
+        json data = json::parse(R"(["foo", 42, null])");
+
+        std::string keyword;
+        compiled.validate(data, [&](const jsonschema::validation_message& message)
+        {
+            keyword = message.keyword();
+            return jsonschema::walk_state::abort;
+        });
+        CHECK(keyword == "unevaluatedItems");
+    }
+
     SECTION("Test 1")
     {
         jsoncons::ojson expected = jsoncons::ojson::parse(R"(
 [
     {
         "valid": false,
-        "evaluationPath": "/unevaluatedProperties/2",
+        "evaluationPath": "/unevaluatedItems/2",
         "schemaLocation": "https://jsoncons.com",
         "instanceLocation": "/2",
         "error": "Unevaluated item at index '2' but the schema does not allow unevaluated items."
