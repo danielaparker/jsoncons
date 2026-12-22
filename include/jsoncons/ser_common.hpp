@@ -54,6 +54,8 @@ class read_error
     std::size_t column_{0};
     
 public:
+    read_error() = default; 
+
     read_error(std::error_code ec)
         : ec_{ec}
     {
@@ -73,14 +75,6 @@ public:
         : ec_{ec}, message_arg_(message_arg), line_{line}, column_{column}
     {
     }
-
-    read_error(const read_error& other) = default;
-
-    read_error(read_error&& other) = default;
-
-    read_error& operator=(const read_error& other) = default;
-
-    read_error& operator=(read_error&& other) = default;
     
     const std::error_code& code() const noexcept
     {

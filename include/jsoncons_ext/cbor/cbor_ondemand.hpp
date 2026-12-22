@@ -144,20 +144,12 @@ class access_error
     access_errc code_{};
     
 public:
-    access_error() noexcept = default;
+    access_error() = default;
 
     access_error(access_errc ec) noexcept
         : code_{ec}
     {
     }
-
-    access_error(const access_error& other) noexcept = default;
-
-    access_error(access_error&& other) noexcept = default;
-
-    access_error& operator=(const access_error& other) noexcept = default;
-
-    access_error& operator=(access_error&& other) noexcept = default;
     
     access_errc code() const noexcept
     {

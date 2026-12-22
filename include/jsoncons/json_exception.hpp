@@ -214,7 +214,7 @@ namespace jsoncons {
             return err_.c_str();
         }
         
-        std::error_code code() const
+        std::error_code code() const noexcept
         {
             return ec_;
         }
