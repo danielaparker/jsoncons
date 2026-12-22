@@ -4,7 +4,7 @@ The cbor extension implements decode from and encode to the IETF standard [Conci
 You can either parse into or serialize from a [basic_json](../corelib/basic_json.md), or your own
 types that have [reflection traits](../corelib/reflection-traits.md) defined.
 
-[cbor::ondemand](ondemand/ondemand.md) (experimental)
+[cbor::ondemand](ondemand/ondemand.md) (since 1.11.0)
 
 [decode_cbor, try_decode_cbor](decode_cbor.md)
 

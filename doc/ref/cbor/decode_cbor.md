@@ -455,7 +455,7 @@ Output:
 
 ### See also
 
-[byte_string_view](../corelib/byte_string_view.md)  
+[cbor::ondemand](ondemand/ondemand.md)   (since 1.11.0)  
 
 [encode_cbor](encode_cbor.md) encodes a json value to the [Concise Binary Object Representation](http://cbor.io/) data format.  
 
