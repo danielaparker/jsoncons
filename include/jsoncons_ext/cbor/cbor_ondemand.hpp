@@ -26,7 +26,7 @@
 #include <jsoncons/utility/small_stack.hpp>
 #include <jsoncons/utility/more_type_traits.hpp>
 
-// Zero-copy access to CBOR data in its encoded form. Scanning checks
+// Zero-copy access to CBOR data in its encoded form. Reading checks
 // structural well-formedness once; the resulting items cannot fail.
 // Tags are exposed, not interpreted: semantics such as bignums, string
 // references and typed arrays belong to the parser and cursor.
@@ -1850,7 +1850,7 @@ struct cbor_sequence
 };
 
 // Scans the first item in `input`, checking its structure, and returns it
-// with the bytes that follow. Errors report where scanning stopped.
+// with the bytes that follow. Errors report where reading stopped.
 // Allocates only when nesting exceeds 32 open containers.
 inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> input,
     read_options options = read_options{})

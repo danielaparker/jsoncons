@@ -82,7 +82,7 @@ TEST_CASE("cbor ondemand read and read_item")
         CHECK(result.error().position() == 0);
     }
 
-    SECTION("errors carry the position where scanning stopped")
+    SECTION("errors carry the position where reading stopped")
     {
         // [1, <invalid head 0x1f>]
         std::vector<uint8_t> data = {0x82,0x01,0x1f};
@@ -93,7 +93,7 @@ TEST_CASE("cbor ondemand read and read_item")
     }
 }
 
-TEST_CASE("cbor ondemand scanning validates well-formedness")
+TEST_CASE("cbor ondemand reading validates well-formedness")
 {
     SECTION("nesting at the default depth bound succeeds")
     {
@@ -1278,7 +1278,7 @@ TEST_CASE("cbor::ondemand map_view tests")
     }
 }
 
-TEST_CASE("cbor::ondemand scanning stops at the end of a bare tag head")
+TEST_CASE("cbor::ondemand reading stops at the end of a bare tag head")
 {
     SECTION("a lone tag head fails with unexpected_eof")
     {

@@ -6,8 +6,13 @@ access_result<void> copy_string(ResizableChars& dest) const;
 ```
 
 Copies the contents of a definite-length or indefinite-length CBOR text 
-string into the destination container, resizing it as necessary. On success, 
-the destination contains valid UTF-8.
+string into the destination container, resizing it as necessary.  For an 
+indefinite-length text string, the contents of the chunks are 
+concatenated.  
+
+This function does not perform UTF-8 validation.  If UTF-8 validation was 
+disabled when reading the CBOR data, the destination may contain invalid 
+UTF-8.  
 
 #### Return value
 

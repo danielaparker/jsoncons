@@ -6,7 +6,7 @@
 
 The cbor::ondemand API provides in-place access to encoded [Concise Binary Object 
 Representation (CBOR)](https://www.rfc-editor.org/info/rfc8949/) data without 
-copying the encoded data or building an intermediate data structure. Scanning 
+copying the encoded data or building an intermediate data structure. Reading 
 validates the structure of a CBOR item and returns a [cbor_item](cbor_item.md) 
 that provides on-demand access to its contents.
 
