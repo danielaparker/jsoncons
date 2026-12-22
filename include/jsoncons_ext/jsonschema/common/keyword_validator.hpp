@@ -4008,7 +4008,7 @@ namespace jsonschema {
         unevaluated_items_validator(const Json& schema, const uri& schema_location,
             const std::string& custom_message,
             schema_ptr_type&& schema_val)
-            : keyword_validator<Json>("unevaluatedProperties", schema, std::move(schema_location),
+            : keyword_validator<Json>("unevaluatedItems", schema, std::move(schema_location),
                 custom_message), 
               schema_val_(std::move(schema_val))
         {
