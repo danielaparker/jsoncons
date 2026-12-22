@@ -65,7 +65,7 @@ public:
 
 struct utf8_validation
 {
-    bool operator()(const uint8_t* p, uint64_t length) const
+    bool operator()(const uint8_t* p, uint64_t length) const noexcept
     {
         return unicode_traits::validate(p, length).ec == unicode_traits::unicode_errc{};
     }
