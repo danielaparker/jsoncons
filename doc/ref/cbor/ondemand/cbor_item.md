@@ -54,13 +54,13 @@ using access_result = jsoncons::expected<T,jsoncons::cbor::ondemand::access_erro
 
 Type               |Definition
 -------------------|------------------------------
-`cbor_integer`              |`struct cbor_integer{bool is_negative; std::uint64_t argument;};`
-`cbor_bignum`               |`struct cbor_bignum{bool is_negative; jsoncons::span<const std::uint8_t> argument;};`
-`cbor_decimal_fraction`     |`struct cbor_decimal_fraction{std::int64_t exponent; cbor_item mantissa;};`
-`cbor_decimal_fraction_full_exp`  |`struct cbor_decimal_fraction_full_exp{cbor_integer exponent; cbor_item mantissa;};`
-`cbor_bigfloat`             |`struct cbor_bigfloat{std::int64_t exponent; cbor_item mantissa;};`
-`cbor_bigfloat_full_exp`    |`struct cbor_bigfloat_full_exp{cbor_integer exponent; cbor_item mantissa;};`
-`cbor_multi_array`          |`struct cbor_multi_array{array_layout layout; cbor_item shape; cbor_item elements;};`
+`full_integer`              |`struct full_integer{bool is_negative; std::uint64_t argument;};`
+`bignum`               |`struct bignum{bool is_negative; jsoncons::span<const std::uint8_t> argument;};`
+`decimal_fraction`     |`struct decimal_fraction{std::int64_t exponent; cbor_item mantissa;};`
+`decimal_fraction_full_exp`  |`struct decimal_fraction_full_exp{full_integer exponent; cbor_item mantissa;};`
+`bigfloat`             |`struct bigfloat{std::int64_t exponent; cbor_item mantissa;};`
+`bigfloat_full_exp`    |`struct bigfloat_full_exp{full_integer exponent; cbor_item mantissa;};`
+`multi_array`          |`struct multi_array{array_layout layout; cbor_item shape; cbor_item elements;};`
 [child_view](./child_view.md) | A view of the child items of a `cbor_item`.
 [map_view](./map_view.md)     | A view of the key-value pairs of a CBOR map.
 

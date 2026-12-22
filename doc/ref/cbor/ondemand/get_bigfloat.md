@@ -1,19 +1,19 @@
 ### jsoncons::cbor::ondemand::cbor_item::get_bigfloat, jsoncons::cbor::ondemand::cbor_item::get_bigfloat_full_exp
 
 ```cpp
-access_result<cbor_item::cbor_bigfloat> get_bigfloat() const noexcept;         (1)
+access_result<cbor_item::bigfloat> get_bigfloat() const noexcept;         (1)
 
-struct cbor_bigfloat
+struct bigfloat
 {
     std::int64_t exponent;
     cbor_item mantissa;
 };
 
-access_result<cbor_bigfloat_full_exp> get_bigfloat_full_exp() const noexcept;  (2)
+access_result<bigfloat_full_exp> get_bigfloat_full_exp() const noexcept;  (2)
 
-struct cbor_bigfloat_full_exp
+struct bigfloat_full_exp
 {
-    cbor_integer exponent;
+    full_integer exponent;
     cbor_item mantissa;
 };
 ```
@@ -21,12 +21,12 @@ Acceses a CBOR big decimal value.
 
 #### Return value
 
-(1) On success, the return value holds a value of type `cbor_item::cbor_bigfloat`
+(1) On success, the return value holds a value of type `cbor_item::bigfloat`
 with members `exponent` (an int64_t) and `mantissa` (a byte string) that represent the value 
 <code>mantissa &times; 2<sup>exponent</sup></code>. 
 
-(2) On success, the return value holds a value of type `cbor_item::cbor_bigfloat_full_exp`
-with members `exponent` (a cbor_integer) and `mantissa` (a byte string) that represent the value 
+(2) On success, the return value holds a value of type `cbor_item::bigfloat_full_exp`
+with members `exponent` (a full_integer) and `mantissa` (a byte string) that represent the value 
 <code>mantissa &times; 2<sup>exponent</sup></code>. 
  
 On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
@@ -139,7 +139,7 @@ int main()
         return 1;
     }
 
-    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigfloat_result).exponent;
+    cbor::ondemand::cbor_item::full_integer exponent = (*bigfloat_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigfloat_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";

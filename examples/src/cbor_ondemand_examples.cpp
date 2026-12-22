@@ -738,7 +738,7 @@ int retrieve_bigdecimal_full_exp()
         return 1;
     }
 
-    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigdecimal_result).exponent;
+    cbor::ondemand::cbor_item::full_integer exponent = (*bigdecimal_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
@@ -834,7 +834,7 @@ int retrieve_bigfloat_full_exp()
         return 1;
     }
 
-    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigfloat_result).exponent;
+    cbor::ondemand::cbor_item::full_integer exponent = (*bigfloat_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigfloat_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";

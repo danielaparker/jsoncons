@@ -1,19 +1,19 @@
 ### jsoncons::cbor::ondemand::cbor_item::get_decimal_fraction, jsoncons::cbor::ondemand::cbor_item::get_decimal_fraction_full_exp
 
 ```cpp
-access_result<cbor_decimal_fraction> get_decimal_fraction() const noexcept;                     (1)
+access_result<decimal_fraction> get_decimal_fraction() const noexcept;                     (1)
 
-struct cbor_decimal_fraction
+struct decimal_fraction
 {
     std::int64_t exponent;
     cbor_item mantissa;
 };
 
-access_result<cbor_decimal_fraction_full_exp> get_decimal_fraction_full_exp() const noexcept;   (2)
+access_result<decimal_fraction_full_exp> get_decimal_fraction_full_exp() const noexcept;   (2)
 
-struct cbor_decimal_fraction_full_exp
+struct decimal_fraction_full_exp
 {
-    cbor_integer exponent;
+    full_integer exponent;
     cbor_item mantissa;
 };
 ```
@@ -21,12 +21,12 @@ Acceses a CBOR big decimal value.
 
 #### Return value
 
-(1) On success, the return value holds a value of type `cbor_item::cbor_decimal_fraction`
+(1) On success, the return value holds a value of type `cbor_item::decimal_fraction`
 with members `exponent` (an int64_t) and `mantissa` (a byte string) that represent the value 
 <code>mantissa &times; 10<sup>exponent</sup></code>. 
 
-(2) On success, the return value holds a value of type `cbor_item::cbor_decimal_fraction_full_exp`
-with members `exponent` (a cbor_integer) and `mantissa` (a byte string) that represent the value 
+(2) On success, the return value holds a value of type `cbor_item::decimal_fraction_full_exp`
+with members `exponent` (a full_integer) and `mantissa` (a byte string) that represent the value 
 <code>mantissa &times; 10<sup>exponent</sup></code>. 
  
 On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
@@ -139,7 +139,7 @@ int main()
         return 1;
     }
 
-    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigdecimal_result).exponent;
+    cbor::ondemand::cbor_item::full_integer exponent = (*bigdecimal_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
