@@ -127,7 +127,7 @@ master (1.11.0 preview)
 
   - Git PR #854: Fix signed int64 overflow in jsonpath and jmespath
 
-  - Fixed defects with jsoncons::nonstd::expected detected by ChatGTP
+  - Git PR #856: jsonschema: report the correct keyword for unevaluatedItems
 
 - Changes:
 
