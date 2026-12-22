@@ -41,7 +41,7 @@ public:
     static constexpr std::size_t default_max_nesting_depth = 1024;
 private:
     std::size_t max_nesting_depth_ = default_max_nesting_depth;
-    bool utf8_validation_ = true;
+    bool validate_utf8_ = true;
 public:
     std::size_t max_nesting_depth() const noexcept
     {
@@ -52,13 +52,13 @@ public:
         max_nesting_depth_ = value;
         return *this;
     }
-    bool utf8_validation() const noexcept
+    bool validate_utf8() const noexcept
     {
-        return utf8_validation_;
+        return validate_utf8_;
     }
-    read_options& utf8_validation(bool value) noexcept
+    read_options& validate_utf8(bool value) noexcept
     {
-        max_nesting_depth_ = value;
+        validate_utf8_ = value;
         return *this;
     }
 };
@@ -1855,7 +1855,7 @@ struct cbor_sequence
 // with the bytes that follow. Errors report where scanning stopped.
 // Allocates only when nesting exceeds 32 open containers.
 inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> input,
-    const read_options& options = read_options{})
+    read_options options = read_options{})
 {
     if (input.empty())
     {
@@ -1873,7 +1873,7 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
     {
         if (head.is_container())
         {
-            if (options.utf8_validation())
+            if (options.validate_utf8())
             {
                 ec = ondemand_detail::skip_container(p, end, head, options.max_nesting_depth(), 
                     utf8_validation{});
@@ -1886,7 +1886,7 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
         }
         else
         {
-            if (options.utf8_validation())
+            if (options.validate_utf8())
             {
                 ec = ondemand_detail::skip_scalar_or_string(head, p, end, utf8_validation{});
             }
@@ -1910,7 +1910,7 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
 // Like read_sequence, but `input` must hold exactly one item: trailing bytes are
 // cbor_errc::trailing_data.
 inline expected<cbor_item, read_error> read_item(span<const uint8_t> input,
-    const read_options& options = read_options{})
+    read_options options = read_options{})
 {
     auto seq = read_sequence(input, options);
     if (!seq)
@@ -1927,9 +1927,9 @@ inline expected<cbor_item, read_error> read_item(span<const uint8_t> input,
 
 // Reject temporary owning containers, whose items would dangle.
 template <typename Container>
-expected<cbor_sequence, read_error> read_sequence(const Container&&, const read_options& = read_options{}) = delete;
+expected<cbor_sequence, read_error> read_sequence(const Container&&, read_options = read_options{}) = delete;
 template <typename Container>
-expected<cbor_item, read_error> read_item(const Container&&, const read_options& = read_options{}) = delete;
+expected<cbor_item, read_error> read_item(const Container&&, read_options = read_options{}) = delete;
 
 template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_string(StringLike& dest) const

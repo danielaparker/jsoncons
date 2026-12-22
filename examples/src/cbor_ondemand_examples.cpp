@@ -13,6 +13,41 @@
 
 namespace cbor = jsoncons::cbor;
 
+int read_options_example()
+{
+    const std::vector<uint8_t> data = {
+        0x63,             // CBOR text string, length 3
+        0x61, 0xFF, 0x62  // 'a', invalid UTF-8 byte, 'b'
+    };
+
+    // (1) UTF-8 validation enabled (default)
+    auto result1 = cbor::ondemand::read_item(data);
+    if (!result1)
+    {
+        std::cout << "(1) " << result1.error().message() << "\n";
+    }
+
+    // (2) UTF-8 validation disabled
+    auto result2 = cbor::ondemand::read_item(data,
+        cbor::ondemand::read_options{}.validate_utf8(false));
+    if (!result2)
+    {
+        std::cout << "(2) " << result2.error().message() << "\n";
+        return 1;
+    }
+
+    auto item = *result2;
+    auto str_result = item.get_string();
+    if (!str_result)
+    {
+        std::cout << "(2) " << str_result.error().message() << "\n";
+        return 1;
+    }    
+    std::cout << "(2) " << jsoncons::byte_string_view(*str_result) << "\n";
+
+    return 0;
+}
+
 int first_example()
 {
     const std::vector<uint8_t> data = {
@@ -1572,5 +1607,8 @@ int main()
     definite_length_string_invalid_utf8();
     std::cout << "\n";
     indefinite_length_string_invalid_utf8();
+
+    std::cout << "\n";
+    read_options_example();
 }
 
