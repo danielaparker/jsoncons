@@ -136,11 +136,20 @@ namespace detail {
             }
         }
 
+        if (i == 1)
+        {
+            return to_bytes_result<InputIt>{first, conv_errc::conversion_failed};
+        }
+
         if (i > 0)
         {
             for (j = 0; j < i; ++j) 
             {
                 a4[j] = reverse_alphabet[a4[j]];
+            }
+            for (j = i; j < 4; ++j) 
+            {
+                a4[j] = 0;
             }
 
             a3[0] = (a4[0] << 2) + ((a4[1] & 0x30) >> 4);
