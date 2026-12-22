@@ -1,7 +1,7 @@
-### jsoncons::cbor::ondemand::cbor_item::get_multi_dim_array
+### jsoncons::cbor::ondemand::cbor_item::get_multi_array
 
 ```cpp
-access_result<multi_array> get_multi_dim_array() const noexcept;
+access_result<multi_array> get_multi_array() const noexcept;
 
 struct multi_array
 {
@@ -48,7 +48,7 @@ int main()
     auto item = *item_result;
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
-    auto value_result = item.get_multi_dim_array();
+    auto value_result = item.get_multi_array();
     assert(value_result);
 
     auto value = *value_result;
@@ -112,7 +112,7 @@ int main()
     auto item = *item_result;
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
-    auto value_result = item.get_multi_dim_array();
+    auto value_result = item.get_multi_array();
     assert(value_result);
 
     auto value = *value_result;

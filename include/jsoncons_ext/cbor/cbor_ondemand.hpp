@@ -1375,7 +1375,7 @@ public:
 
     access_result<bignum> get_bignum() const noexcept;
 
-    access_result<multi_array> get_multi_dim_array() const noexcept;
+    access_result<multi_array> get_multi_array() const noexcept;
 
 private:
     friend struct ondemand_detail::item_access;
@@ -2847,7 +2847,7 @@ access_result<cbor_item::bignum> cbor_item::get_bignum() const noexcept
     return result_type{value_type{(tag == 3), jsoncons::span<const uint8_t>{content_, head_.value}}};
 }
 
-access_result<cbor_item::multi_array> cbor_item::get_multi_dim_array() const noexcept
+access_result<cbor_item::multi_array> cbor_item::get_multi_array() const noexcept
 {
     using value_type = cbor_item::multi_array;
     using result_type = access_result<value_type>;

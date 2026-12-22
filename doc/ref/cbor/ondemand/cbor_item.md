@@ -177,7 +177,7 @@ Type               |Definition
     <td>Retrieves a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><a href=get_multi_dim_array.md>get_multi_dim_array</a></td>
+    <td><a href=get_multi_array.md>get_multi_array</a></td>
     <td>Retrieves a CBOR multi-dimensional array.</td> 
   </tr>
 </table>

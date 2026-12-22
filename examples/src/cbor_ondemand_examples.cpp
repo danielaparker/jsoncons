@@ -1108,7 +1108,7 @@ int tag_40_row_major_storage()
 
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
-    auto value_result = item.get_multi_dim_array();
+    auto value_result = item.get_multi_array();
     assert(value_result);
 
     auto value = *value_result;
@@ -1166,7 +1166,7 @@ int tag_1040_column_major_storage()
 
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
-    auto value_result = item.get_multi_dim_array();
+    auto value_result = item.get_multi_array();
     assert(value_result);
 
     auto value = *value_result;

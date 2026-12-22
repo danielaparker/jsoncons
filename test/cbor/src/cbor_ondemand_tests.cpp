@@ -1531,7 +1531,7 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         auto item = *item_result;
         REQUIRE(cbor::ondemand::cbor_type::multi_dim_array == item.type());
 
-        auto value_result = item.get_multi_dim_array();
+        auto value_result = item.get_multi_array();
         REQUIRE(value_result);
 
         auto value = *value_result;
@@ -1577,7 +1577,7 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         auto item = *item_result;
         REQUIRE(cbor::ondemand::cbor_type::multi_dim_array == item.type());
 
-        auto value_result = item.get_multi_dim_array();
+        auto value_result = item.get_multi_array();
         REQUIRE(value_result);
 
         auto value = *value_result;
