@@ -15,7 +15,7 @@ underlying encoded data remains valid and unmodified.
 A `cbor_item` provides access to both the underlying CBOR representation and 
 the logical type of the item.  The logical type, returned by `type()`, is 
 determined from the CBOR major type, additional information, and 
-recognized tags.  
+[recognized tags](../cbor_tag.md).  
 
 Member functions prefixed by `get_` retrieve a scalar value or a borrowed 
 view without dynamic allocation or copying the encoded payload. These 
