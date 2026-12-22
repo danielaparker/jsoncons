@@ -35,6 +35,34 @@ namespace jsoncons {
 namespace cbor {
 namespace ondemand {
 
+class read_options
+{
+public:
+    static constexpr std::size_t default_max_nesting_depth = 1024;
+private:
+    std::size_t max_nesting_depth_ = default_max_nesting_depth;
+    bool utf8_validation_ = true;
+public:
+    std::size_t max_nesting_depth() const noexcept
+    {
+        return max_nesting_depth_;
+    }
+    read_options& max_nesting_depth(std::size_t value) noexcept
+    {
+        max_nesting_depth_ = value;
+        return *this;
+    }
+    bool utf8_validation() const noexcept
+    {
+        return utf8_validation_;
+    }
+    read_options& utf8_validation(bool value) noexcept
+    {
+        max_nesting_depth_ = value;
+        return *this;
+    }
+};
+
 struct utf8_validation
 {
     bool operator()(const uint8_t* p, uint64_t length) const
@@ -144,8 +172,6 @@ public:
 
 template <typename T>
 using access_result = expected<T,access_error>;
-
-constexpr int default_max_nesting_depth = 1024;
 
 // The major type of an item's head, after any leading tags. `simple` is
 // major type 7: simple values and floats, told apart by the argument.
@@ -968,7 +994,7 @@ namespace ondemand_detail {
     // `open`, above a root level of zero.
     template <typename Validation>
     cbor_errc skip_container(const uint8_t*& p, const uint8_t* end, item_head head,
-        int max_nesting_depth, Validation validation)
+        std::size_t max_nesting_depth, Validation validation)
     {
         const std::size_t depth_limit = max_nesting_depth > 0 ? static_cast<std::size_t>(max_nesting_depth) : 0;
 
@@ -1829,7 +1855,7 @@ struct cbor_sequence
 // with the bytes that follow. Errors report where scanning stopped.
 // Allocates only when nesting exceeds 32 open containers.
 inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> input,
-    int max_nesting_depth = default_max_nesting_depth)
+    const read_options& options = read_options{})
 {
     if (input.empty())
     {
@@ -1847,11 +1873,27 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
     {
         if (head.is_container())
         {
-            ec = ondemand_detail::skip_container(p, end, head, max_nesting_depth, utf8_validation{});
+            if (options.utf8_validation())
+            {
+                ec = ondemand_detail::skip_container(p, end, head, options.max_nesting_depth(), 
+                    utf8_validation{});
+            }
+            else
+            {
+                ec = ondemand_detail::skip_container(p, end, head, options.max_nesting_depth(), 
+                    no_utf8_validation{});
+            }
         }
         else
         {
-            ec = ondemand_detail::skip_scalar_or_string(head, p, end, utf8_validation{});
+            if (options.utf8_validation())
+            {
+                ec = ondemand_detail::skip_scalar_or_string(head, p, end, utf8_validation{});
+            }
+            else
+            {
+                ec = ondemand_detail::skip_scalar_or_string(head, p, end, no_utf8_validation{});
+            }
         }
     }
     if (ec != cbor_errc{})
@@ -1868,9 +1910,9 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
 // Like read_sequence, but `input` must hold exactly one item: trailing bytes are
 // cbor_errc::trailing_data.
 inline expected<cbor_item, read_error> read_item(span<const uint8_t> input,
-    int max_nesting_depth = default_max_nesting_depth)
+    const read_options& options = read_options{})
 {
-    auto seq = read_sequence(input, max_nesting_depth);
+    auto seq = read_sequence(input, options);
     if (!seq)
     {
         return expected<cbor_item, read_error>(unexpect, seq.error());
@@ -1885,9 +1927,9 @@ inline expected<cbor_item, read_error> read_item(span<const uint8_t> input,
 
 // Reject temporary owning containers, whose items would dangle.
 template <typename Container>
-expected<cbor_sequence, read_error> read_sequence(const Container&&, int = default_max_nesting_depth) = delete;
+expected<cbor_sequence, read_error> read_sequence(const Container&&, const read_options& = read_options{}) = delete;
 template <typename Container>
-expected<cbor_item, read_error> read_item(const Container&&, int = default_max_nesting_depth) = delete;
+expected<cbor_item, read_error> read_item(const Container&&, const read_options& = read_options{}) = delete;
 
 template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_string(StringLike& dest) const

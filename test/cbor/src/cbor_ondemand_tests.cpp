@@ -97,7 +97,7 @@ TEST_CASE("cbor ondemand scanning validates well-formedness")
 {
     SECTION("nesting at the default depth bound succeeds")
     {
-        std::vector<uint8_t> data(cbor::ondemand::default_max_nesting_depth, 0x81);
+        std::vector<uint8_t> data(cbor::ondemand::read_options::default_max_nesting_depth, 0x81);
         data.push_back(0x01);
         auto result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
         REQUIRE(result.has_value());
@@ -106,13 +106,14 @@ TEST_CASE("cbor ondemand scanning validates well-formedness")
 
     SECTION("nesting past the depth bound is rejected")
     {
-        std::vector<uint8_t> data(cbor::ondemand::default_max_nesting_depth + 1, 0x81);
+        std::vector<uint8_t> data(cbor::ondemand::read_options::default_max_nesting_depth + 1, 0x81);
         data.push_back(0x01);
         auto result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
         REQUIRE_FALSE(result.has_value());
         CHECK(result.error().code() == cbor::cbor_errc::max_nesting_depth_exceeded);
 
-        CHECK(cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data), 4000).has_value());
+        CHECK(cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data), 
+            cbor::ondemand::read_options{}.max_nesting_depth(4000)).has_value());
     }
 
     SECTION("tag chains do not consume nesting depth or stack")
@@ -745,7 +746,8 @@ TEST_CASE("cbor ondemand item children")
         data.insert(data.end(), depth, 0x81);
         data.push_back(0x01);
         data.push_back(0x07);
-        auto result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data), 200);
+        auto result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data), 
+            cbor::ondemand::read_options{}.max_nesting_depth(200));
         REQUIRE(result.has_value());
         auto it = result.value().children().begin();
         REQUIRE(it != cbor::ondemand::cbor_item::child_iterator());
