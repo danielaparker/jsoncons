@@ -174,8 +174,8 @@ void exercise_item(const cbor_item& scanned, int budget)
 
 void exercise_input(byte_span input, int depth)
 {
-    auto scanned = read_sequence(input, depth);
-    auto exact = read_item(input, depth);
+    auto scanned = read_sequence(input, read_options{}.max_nesting_depth(depth));
+    auto exact = read_item(input, read_options{}.max_nesting_depth(depth));
 
     if (scanned.has_value())
     {
