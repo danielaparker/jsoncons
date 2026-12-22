@@ -671,7 +671,7 @@ int retrieve_bigdecimal()
     }
     auto item = *item_result;
 
-    auto bigdecimal_result = item.get_bigdecimal();
+    auto bigdecimal_result = item.get_decimal_fraction();
     if (!bigdecimal_result)
     {
         std::cout << bigdecimal_result.error().message() << "\n";
@@ -731,14 +731,14 @@ int retrieve_bigdecimal_full_exp()
     }
     auto item = *item_result;
 
-    auto bigdecimal_result = item.get_bigdecimal_full_exp();
+    auto bigdecimal_result = item.get_decimal_fraction_full_exp();
     if (!bigdecimal_result)
     {
         std::cout << bigdecimal_result.error().message() << "\n";
         return 1;
     }
 
-    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigdecimal_result).exponent;
+    cbor::ondemand::cbor_item::full_integer exponent = (*bigdecimal_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
@@ -834,7 +834,7 @@ int retrieve_bigfloat_full_exp()
         return 1;
     }
 
-    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigfloat_result).exponent;
+    cbor::ondemand::cbor_item::full_integer exponent = (*bigfloat_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigfloat_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";
@@ -1108,7 +1108,7 @@ int tag_40_row_major_storage()
 
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
-    auto value_result = item.get_multi_dim_array();
+    auto value_result = item.get_multi_array();
     assert(value_result);
 
     auto value = *value_result;
@@ -1166,7 +1166,7 @@ int tag_1040_column_major_storage()
 
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
-    auto value_result = item.get_multi_dim_array();
+    auto value_result = item.get_multi_array();
     assert(value_result);
 
     auto value = *value_result;

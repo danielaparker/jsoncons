@@ -81,7 +81,7 @@ TEST_CASE("cbor view scan and parse_item")
         CHECK(result.error().offset == 0);
     }
 
-    SECTION("errors carry the offset where scanning stopped")
+    SECTION("errors carry the offset where reading stopped")
     {
         // [1, <invalid head 0x1f>]
         std::vector<uint8_t> data = {0x82,0x01,0x1f};
@@ -92,7 +92,7 @@ TEST_CASE("cbor view scan and parse_item")
     }
 }
 
-TEST_CASE("cbor view scanning validates well-formedness")
+TEST_CASE("cbor view reading validates well-formedness")
 {
     SECTION("nesting at the default depth bound succeeds")
     {

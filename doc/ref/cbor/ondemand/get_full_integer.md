@@ -1,9 +1,9 @@
 ### jsoncons::cbor::ondemand::cbor_item::get_full_integer
 
 ```cpp
-access_result<cbor_integer> get_full_integer() const noexcept;
+access_result<full_integer> get_full_integer() const noexcept;
 
-struct cbor_integer
+struct full_integer
 {
     bool is_negative;
     std::uint64_t argument;
@@ -12,7 +12,7 @@ struct cbor_integer
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_item::cbor_integer`
+On success, the return value holds a value of type `cbor_item::full_integer`
 with members `is_negative` and `argument` that represents an integer. 
 `argument` is a 64 bit unsigned integer value. 
 

@@ -1,19 +1,19 @@
-### jsoncons::cbor::ondemand::cbor_item::get_bigdecimal, jsoncons::cbor::ondemand::cbor_item::get_bigdecimal_full_exp
+### jsoncons::cbor::ondemand::cbor_item::get_decimal_fraction, jsoncons::cbor::ondemand::cbor_item::get_decimal_fraction_full_exp
 
 ```cpp
-access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;                     (1)
+access_result<decimal_fraction> get_decimal_fraction() const noexcept;                     (1)
 
-struct cbor_bigdecimal
+struct decimal_fraction
 {
     std::int64_t exponent;
     cbor_item mantissa;
 };
 
-access_result<cbor_bigdecimal_full_exp> get_bigdecimal_full_exp() const noexcept;   (2)
+access_result<decimal_fraction_full_exp> get_decimal_fraction_full_exp() const noexcept;   (2)
 
-struct cbor_bigdecimal_full_exp
+struct decimal_fraction_full_exp
 {
-    cbor_integer exponent;
+    full_integer exponent;
     cbor_item mantissa;
 };
 ```
@@ -21,12 +21,12 @@ Acceses a CBOR big decimal value.
 
 #### Return value
 
-(1) On success, the return value holds a value of type `cbor_item::cbor_bigdecimal`
+(1) On success, the return value holds a value of type `cbor_item::decimal_fraction`
 with members `exponent` (an int64_t) and `mantissa` (a byte string) that represent the value 
 <code>mantissa &times; 10<sup>exponent</sup></code>. 
 
-(2) On success, the return value holds a value of type `cbor_item::cbor_bigdecimal_full_exp`
-with members `exponent` (a cbor_integer) and `mantissa` (a byte string) that represent the value 
+(2) On success, the return value holds a value of type `cbor_item::decimal_fraction_full_exp`
+with members `exponent` (a full_integer) and `mantissa` (a byte string) that represent the value 
 <code>mantissa &times; 10<sup>exponent</sup></code>. 
  
 On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
@@ -62,7 +62,7 @@ int main()
     }
     auto item = *item_result;
 
-    auto bigdecimal_result = item.get_bigdecimal();
+    auto bigdecimal_result = item.get_decimal_fraction();
     if (!bigdecimal_result)
     {
         std::cout << bigdecimal_result.error().message() << "\n";
@@ -132,14 +132,14 @@ int main()
     }
     auto item = *item_result;
 
-    auto bigdecimal_result = item.get_bigdecimal_full_exp();
+    auto bigdecimal_result = item.get_decimal_fraction_full_exp();
     if (!bigdecimal_result)
     {
         std::cout << bigdecimal_result.error().message() << "\n";
         return 1;
     }
 
-    cbor::ondemand::cbor_item::cbor_integer exponent = (*bigdecimal_result).exponent;
+    cbor::ondemand::cbor_item::full_integer exponent = (*bigdecimal_result).exponent;
     cbor::ondemand::cbor_item mantissa = (*bigdecimal_result).mantissa;
 
     std::cout << std::boolalpha << "exponent is_negative: " << exponent.is_negative << ", argument: " << exponent.argument << "\n";

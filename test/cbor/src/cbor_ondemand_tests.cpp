@@ -82,7 +82,7 @@ TEST_CASE("cbor ondemand read and read_item")
         CHECK(result.error().position() == 0);
     }
 
-    SECTION("errors carry the position where scanning stopped")
+    SECTION("errors carry the position where reading stopped")
     {
         // [1, <invalid head 0x1f>]
         std::vector<uint8_t> data = {0x82,0x01,0x1f};
@@ -93,7 +93,7 @@ TEST_CASE("cbor ondemand read and read_item")
     }
 }
 
-TEST_CASE("cbor ondemand scanning validates well-formedness")
+TEST_CASE("cbor ondemand reading validates well-formedness")
 {
     SECTION("nesting at the default depth bound succeeds")
     {
@@ -970,7 +970,7 @@ TEST_CASE("cbor ondemand map_view::find tests")
     }
 }
 
-TEST_CASE("cbor ondemand get_bigdecimal tests")
+TEST_CASE("cbor ondemand get_decimal_fraction tests")
 {
     SECTION("bigdecimal with negative exponent and positive integer mantissa")
     {
@@ -983,7 +983,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_decimal_fraction();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1005,7 +1005,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_decimal_fraction();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1031,7 +1031,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_decimal_fraction();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1057,7 +1057,7 @@ TEST_CASE("cbor ondemand get_bigdecimal tests")
 
         auto item = cbor::ondemand::read_item(data);
         REQUIRE(item);
-        auto big = (*item).get_bigdecimal();
+        auto big = (*item).get_decimal_fraction();
         if (!big)
         {
             std::cout << big.error().message() << "\n";
@@ -1278,7 +1278,7 @@ TEST_CASE("cbor::ondemand map_view tests")
     }
 }
 
-TEST_CASE("cbor::ondemand scanning stops at the end of a bare tag head")
+TEST_CASE("cbor::ondemand reading stops at the end of a bare tag head")
 {
     SECTION("a lone tag head fails with unexpected_eof")
     {
@@ -1531,7 +1531,7 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         auto item = *item_result;
         REQUIRE(cbor::ondemand::cbor_type::multi_dim_array == item.type());
 
-        auto value_result = item.get_multi_dim_array();
+        auto value_result = item.get_multi_array();
         REQUIRE(value_result);
 
         auto value = *value_result;
@@ -1577,7 +1577,7 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         auto item = *item_result;
         REQUIRE(cbor::ondemand::cbor_type::multi_dim_array == item.type());
 
-        auto value_result = item.get_multi_dim_array();
+        auto value_result = item.get_multi_array();
         REQUIRE(value_result);
 
         auto value = *value_result;

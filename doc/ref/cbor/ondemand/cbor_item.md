@@ -4,18 +4,18 @@
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 ```
 
-A cbor_item represents a non-owning view of one complete, structurally 
+A `cbor_item` represents a non-owning view of one complete, structurally 
 well-formed CBOR data item, including any leading tags.  Structural 
 well-formedness does not imply semantic validity.  Additional validation 
 may be performed when accessing a value.  
 
-A cbor_item and any views obtained from it remain valid only while the 
+A `cbor_item` and any views obtained from it remain valid only while the 
 underlying encoded data remains valid and unmodified.  
 
-A cbor_item provides access to both the underlying CBOR representation and 
+A `cbor_item` provides access to both the underlying CBOR representation and 
 the logical type of the item.  The logical type, returned by `type()`, is 
 determined from the CBOR major type, additional information, and 
-recognized tags.  
+[recognized tags](../cbor_tag.md).  
 
 Member functions prefixed by `get_` retrieve a scalar value or a borrowed 
 view without dynamic allocation or copying the encoded payload. These 
@@ -54,13 +54,13 @@ using access_result = jsoncons::expected<T,jsoncons::cbor::ondemand::access_erro
 
 Type               |Definition
 -------------------|------------------------------
-`cbor_integer`              |`struct cbor_integer{bool is_negative; std::uint64_t argument;};`
-`cbor_bignum`               |`struct cbor_bignum{bool is_negative; jsoncons::span<const std::uint8_t> argument;};`
-`cbor_bigdecimal`           |`struct cbor_bigdecimal{std::int64_t exponent; cbor_item mantissa;};`
-`cbor_bigdecimal_full_exp`  |`struct cbor_bigdecimal_full_exp{cbor_integer exponent; cbor_item mantissa;};`
-`cbor_bigfloat`             |`struct cbor_bigfloat{std::int64_t exponent; cbor_item mantissa;};`
-`cbor_bigfloat_full_exp`    |`struct cbor_bigfloat_full_exp{cbor_integer exponent; cbor_item mantissa;};`
-`cbor_multi_dim_array`      |`struct cbor_multi_dim_array{array_layout layout; cbor_item shape; cbor_item elements;};`
+`full_integer`              |`struct full_integer{bool is_negative; std::uint64_t argument;};`
+`bignum`               |`struct bignum{bool is_negative; jsoncons::span<const std::uint8_t> argument;};`
+`decimal_fraction`     |`struct decimal_fraction{std::int64_t exponent; `cbor_item` mantissa;};`
+`decimal_fraction_full_exp`  |`struct decimal_fraction_full_exp{full_integer exponent; `cbor_item` mantissa;};`
+`bigfloat`             |`struct bigfloat{std::int64_t exponent; `cbor_item` mantissa;};`
+`bigfloat_full_exp`    |`struct bigfloat_full_exp{full_integer exponent; `cbor_item` mantissa;};`
+`multi_array`          |`struct multi_array{array_layout layout; `cbor_item` shape; `cbor_item` elements;};`
 [child_view](./child_view.md) | A view of the child items of a `cbor_item`.
 [map_view](./map_view.md)     | A view of the key-value pairs of a CBOR map.
 
@@ -169,7 +169,7 @@ Type               |Definition
     <td>Retrieves a CBOR bignum.</td> 
   </tr>
   <tr>
-    <td><a href=get_bigdecimal.md>get_bigdecimal<br/>get_bigdecimal_full_exp</a></td>
+    <td><a href=get_decimal_fraction.md>get_decimal_fraction<br/>get_decimal_fraction_full_exp</a></td>
     <td>Retrieves a CBOR big decimal value.</td> 
   </tr>
   <tr>
@@ -177,7 +177,7 @@ Type               |Definition
     <td>Retrieves a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><a href=get_multi_dim_array.md>get_multi_dim_array</a></td>
+    <td><a href=get_multi_array.md>get_multi_array</a></td>
     <td>Retrieves a CBOR multi-dimensional array.</td> 
   </tr>
 </table>

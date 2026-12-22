@@ -26,7 +26,7 @@
 #include <jsoncons/utility/small_stack.hpp>
 #include <jsoncons/utility/more_type_traits.hpp>
 
-// Zero-copy access to CBOR data in its encoded form. Scanning checks
+// Zero-copy access to CBOR data in its encoded form. Reading checks
 // structural well-formedness once; the resulting items cannot fail.
 // Tags are exposed, not interpreted: semantics such as bignums, string
 // references and typed arrays belong to the parser and cursor.
@@ -65,7 +65,7 @@ public:
 
 struct utf8_validation
 {
-    bool operator()(const uint8_t* p, uint64_t length) const
+    bool operator()(const uint8_t* p, uint64_t length) const noexcept
     {
         return unicode_traits::validate(p, length).ec == unicode_traits::unicode_errc{};
     }
@@ -1131,13 +1131,13 @@ class cbor_item
 public:
 
     // Helper types
-    struct cbor_integer;
-    struct cbor_bignum;
-    struct cbor_bigdecimal_full_exp;
-    struct cbor_bigdecimal;
-    struct cbor_bigfloat_full_exp;
-    struct cbor_bigfloat;
-    struct cbor_multi_dim_array;
+    struct full_integer;
+    struct bignum;
+    struct decimal_fraction_full_exp;
+    struct decimal_fraction;
+    struct bigfloat_full_exp;
+    struct bigfloat;
+    struct multi_array;
 
     cbor_item(const cbor_item& other) = default;
     cbor_item& operator=(const cbor_item& other) = default;
@@ -1255,7 +1255,7 @@ public:
         return ondemand_detail::get_int64(head_);
     }
 
-    access_result<cbor_item::cbor_integer> get_full_integer() const noexcept;
+    access_result<cbor_item::full_integer> get_full_integer() const noexcept;
 
     access_result<bool> get_bool() const noexcept
     {
@@ -1365,17 +1365,17 @@ public:
         sizeof(int64_t) < sizeof(typename BackInsertable::value_type), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
-    access_result<cbor_bigdecimal> get_bigdecimal() const noexcept;
+    access_result<decimal_fraction> get_decimal_fraction() const noexcept;
 
-    access_result<cbor_bigdecimal_full_exp> get_bigdecimal_full_exp() const noexcept;
+    access_result<decimal_fraction_full_exp> get_decimal_fraction_full_exp() const noexcept;
 
-    access_result<cbor_bigfloat> get_bigfloat() const noexcept;
+    access_result<bigfloat> get_bigfloat() const noexcept;
 
-    access_result<cbor_bigfloat_full_exp> get_bigfloat_full_exp() const noexcept;
+    access_result<bigfloat_full_exp> get_bigfloat_full_exp() const noexcept;
 
-    access_result<cbor_bignum> get_bignum() const noexcept;
+    access_result<bignum> get_bignum() const noexcept;
 
-    access_result<cbor_multi_dim_array> get_multi_dim_array() const noexcept;
+    access_result<multi_array> get_multi_array() const noexcept;
 
 private:
     friend struct ondemand_detail::item_access;
@@ -1395,43 +1395,43 @@ private:
     access_result<void> copy_typed_array_(uint64_t tag, ResizableArray& dest) const;
 };
 
-struct cbor_item::cbor_integer
+struct cbor_item::full_integer
 {
     bool is_negative{false};
     std::uint64_t argument{0};
 };
 
-struct cbor_item::cbor_bignum
+struct cbor_item::bignum
 {
     bool is_negative{false};
     jsoncons::span<const uint8_t> argument;
 };
 
-struct cbor_item::cbor_bigdecimal_full_exp
+struct cbor_item::decimal_fraction_full_exp
 {
-    cbor_integer exponent{};
+    full_integer exponent{};
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_bigdecimal
-{
-    std::int64_t exponent{};
-    cbor_item mantissa;
-};
-
-struct cbor_item::cbor_bigfloat_full_exp
-{
-    cbor_integer exponent{};
-    cbor_item mantissa;
-};
-
-struct cbor_item::cbor_bigfloat
+struct cbor_item::decimal_fraction
 {
     std::int64_t exponent{};
     cbor_item mantissa;
 };
 
-struct cbor_item::cbor_multi_dim_array
+struct cbor_item::bigfloat_full_exp
+{
+    full_integer exponent{};
+    cbor_item mantissa;
+};
+
+struct cbor_item::bigfloat
+{
+    std::int64_t exponent{};
+    cbor_item mantissa;
+};
+
+struct cbor_item::multi_array
 {
     array_layout layout;
     cbor_item shape;
@@ -1850,7 +1850,7 @@ struct cbor_sequence
 };
 
 // Scans the first item in `input`, checking its structure, and returns it
-// with the bytes that follow. Errors report where scanning stopped.
+// with the bytes that follow. Errors report where reading stopped.
 // Allocates only when nesting exceeds 32 open containers.
 inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> input,
     read_options options = read_options{})
@@ -2572,9 +2572,9 @@ cbor_item::map_view::iterator cbor_item::map_view::find(cbor_item::map_view::ite
     return last;
 }
 
-access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noexcept
+access_result<cbor_item::decimal_fraction> cbor_item::get_decimal_fraction() const noexcept
 {
-    using value_type = cbor_item::cbor_bigdecimal;
+    using value_type = cbor_item::decimal_fraction;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -2632,9 +2632,9 @@ access_result<cbor_item::cbor_bigdecimal> cbor_item::get_bigdecimal() const noex
     return result_type{value_type{exponent, mantissa}};
 }
 
-access_result<cbor_item::cbor_bigdecimal_full_exp> cbor_item::get_bigdecimal_full_exp() const noexcept
+access_result<cbor_item::decimal_fraction_full_exp> cbor_item::get_decimal_fraction_full_exp() const noexcept
 {
-    using value_type = cbor_item::cbor_bigdecimal_full_exp;
+    using value_type = cbor_item::decimal_fraction_full_exp;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -2651,7 +2651,7 @@ access_result<cbor_item::cbor_bigdecimal_full_exp> cbor_item::get_bigdecimal_ful
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
 
-    cbor_integer exponent{};
+    full_integer exponent{};
     cbor_item mantissa{};
 
     std::size_t index = 0;
@@ -2692,9 +2692,9 @@ access_result<cbor_item::cbor_bigdecimal_full_exp> cbor_item::get_bigdecimal_ful
     return result_type{value_type{exponent, mantissa}};
 }
 
-access_result<cbor_item::cbor_bigfloat> cbor_item::get_bigfloat() const noexcept
+access_result<cbor_item::bigfloat> cbor_item::get_bigfloat() const noexcept
 {
-    using value_type = cbor_item::cbor_bigfloat;
+    using value_type = cbor_item::bigfloat;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -2751,9 +2751,9 @@ access_result<cbor_item::cbor_bigfloat> cbor_item::get_bigfloat() const noexcept
     return result_type{value_type{exponent, mantissa}};
 }
 
-access_result<cbor_item::cbor_bigfloat_full_exp> cbor_item::get_bigfloat_full_exp() const noexcept
+access_result<cbor_item::bigfloat_full_exp> cbor_item::get_bigfloat_full_exp() const noexcept
 {
-    using value_type = cbor_item::cbor_bigfloat_full_exp;
+    using value_type = cbor_item::bigfloat_full_exp;
     using result_type = access_result<value_type>;
     if (!(head_.major_type == cbor::cbor_major_type::array && head_.value == 2))
     {
@@ -2769,7 +2769,7 @@ access_result<cbor_item::cbor_bigfloat_full_exp> cbor_item::get_bigfloat_full_ex
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
 
-    cbor_integer exponent{};
+    full_integer exponent{};
     cbor_item mantissa{};
 
     std::size_t index = 0;
@@ -2811,9 +2811,9 @@ access_result<cbor_item::cbor_bigfloat_full_exp> cbor_item::get_bigfloat_full_ex
 }
 
 inline
-access_result<cbor_item::cbor_integer> cbor_item::get_full_integer() const noexcept
+access_result<cbor_item::full_integer> cbor_item::get_full_integer() const noexcept
 {
-    using value_type = cbor_item::cbor_integer;
+    using value_type = cbor_item::full_integer;
     using result_type = access_result<value_type>;
     if (head_.major_type == cbor::cbor_major_type::unsigned_integer)
     {
@@ -2826,9 +2826,9 @@ access_result<cbor_item::cbor_integer> cbor_item::get_full_integer() const noexc
     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
 }
 
-access_result<cbor_item::cbor_bignum> cbor_item::get_bignum() const noexcept
+access_result<cbor_item::bignum> cbor_item::get_bignum() const noexcept
 {
-    using value_type = cbor_item::cbor_bignum;
+    using value_type = cbor_item::bignum;
     using result_type = access_result<value_type>;
 
     if (reverse_tags().empty())
@@ -2847,9 +2847,9 @@ access_result<cbor_item::cbor_bignum> cbor_item::get_bignum() const noexcept
     return result_type{value_type{(tag == 3), jsoncons::span<const uint8_t>{content_, head_.value}}};
 }
 
-access_result<cbor_item::cbor_multi_dim_array> cbor_item::get_multi_dim_array() const noexcept
+access_result<cbor_item::multi_array> cbor_item::get_multi_array() const noexcept
 {
-    using value_type = cbor_item::cbor_multi_dim_array;
+    using value_type = cbor_item::multi_array;
     using result_type = access_result<value_type>;
 
     if (reverse_tags().empty())
