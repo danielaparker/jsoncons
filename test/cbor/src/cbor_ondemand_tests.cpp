@@ -234,7 +234,7 @@ TEST_CASE("cbor ondemand rejects the RFC 8949 compliance vectors")
     CHECK(parse_errc({0x74,0x32,0x30,0x31,0x33}) == cbor_errc::length_too_large);
     CHECK(parse_errc({0x7f,0x01,0xff}) == cbor_errc::illegal_chunked_string);
     CHECK(parse_errc({0x7f,0x65,0x73,0x74,0x72,0x65,0x61,0x64,0x6d,0x69,0x6e}) == cbor_errc::length_too_large);
-    CHECK(parse_errc({0x62,0xc0,0xae}) == cbor_errc::success);   // validate_text's concern
+    CHECK(parse_errc({0x62,0xc0,0xae}) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
     CHECK(parse_errc({0x81}) == cbor_errc::unexpected_eof);
     CHECK(parse_errc({0x82,0x01}) == cbor_errc::unexpected_eof);
     CHECK(parse_errc({0x81,0x81,0x81,0x81,0x81}) == cbor_errc::unexpected_eof);
@@ -414,14 +414,17 @@ TEST_CASE("cbor ondemand typed accessors")
             0x63,             // CBOR text string, length 3
             0x61, 0xFF, 0x62  // 'a', invalid UTF-8 byte, 'b'
         };
-        cbor::ondemand::cbor_item text_item = parse(data);
+
+        CHECK(parse_errc(data) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
+
+        /*cbor::ondemand::cbor_item text_item = parse(data);
         cbor::ondemand::access_result<jsoncons::string_view> r;
         REQUIRE_FALSE((r = text_item.get_string()));
         CHECK((r.error().code() == cbor::ondemand::access_errc::invalid_utf8));
 
         // utf-8 validation state is cached, check again 
         REQUIRE_FALSE((r = text_item.get_string()));
-        CHECK((r.error().code() == cbor::ondemand::access_errc::invalid_utf8));
+        CHECK((r.error().code() == cbor::ondemand::access_errc::invalid_utf8));*/
     }
     SECTION("text string indefinite with utf8 error")
     {
@@ -431,7 +434,9 @@ TEST_CASE("cbor ondemand typed accessors")
             0x62, 0xA9, 0x62, // Chunk 2: second byte of sequence + 'b'
             0xFF              // Break
         };
-        cbor::ondemand::cbor_item text_item = parse(data);
+
+        CHECK(parse_errc(data) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
+        /*cbor::ondemand::cbor_item text_item = parse(data);
         cbor::ondemand::access_result<jsoncons::string_view> r;
         REQUIRE_FALSE((r = text_item.get_string()));
         CHECK((r.error().code() == cbor::ondemand::access_errc::non_contiguous));
@@ -441,7 +446,7 @@ TEST_CASE("cbor ondemand typed accessors")
         CHECK((r2.error().code() == cbor::ondemand::access_errc::invalid_utf8));
         // utf-8 validation state is cached, check again
         REQUIRE_FALSE((r2 = text_item.copy_string(buf)));
-        CHECK((r2.error().code() == cbor::ondemand::access_errc::invalid_utf8));
+        CHECK((r2.error().code() == cbor::ondemand::access_errc::invalid_utf8));*/
     }
 
 #if defined(JSONCONS_HAS_CHAR8)
@@ -615,17 +620,23 @@ TEST_CASE("cbor ondemand validate_text")
     SECTION("ill-formed UTF-8 is rejected")
     {
         std::vector<uint8_t> data1 = {0x62, 0xc3, 0x28};
-        CHECK(parse(data1).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
-        std::vector<uint8_t> data2 = {0x61, 0x80};
-        CHECK(parse(data2).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
+
+        CHECK(parse_errc(data1) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
+
+        //CHECK(parse(data1).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
+        //std::vector<uint8_t> data2 = {0x61, 0x80};
+        //CHECK(parse(data2).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
     }
 
     SECTION("a multibyte sequence may not straddle chunks")
     {
         // RFC 8949 3.2.3
         std::vector<uint8_t> data1 = {0x7f,0x61,0xc3,0x61,0xa9,0xff};
-        std::string buf;
-        CHECK(parse(data1).copy_string(buf).error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
+
+        CHECK(parse_errc(data1) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
+
+        //std::string buf;
+        //CHECK(parse(data1).copy_string(buf).error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
     }
 
     SECTION("non-text items are not valid text")

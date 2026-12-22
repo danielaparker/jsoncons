@@ -16,7 +16,6 @@
 #include <iterator>
 #include <limits>
 #include <string>
-#include <atomic>
 #include <memory>
 
 #include <jsoncons/config/jsoncons_config.hpp>
@@ -36,6 +35,22 @@ namespace jsoncons {
 namespace cbor {
 namespace ondemand {
 
+struct utf8_validation
+{
+    bool operator()(const uint8_t* p, uint64_t length) const
+    {
+        return unicode_traits::validate(p, length).ec == unicode_traits::unicode_errc{};
+    }
+};
+
+struct no_utf8_validation
+{
+    constexpr bool operator()(const uint8_t* /*p*/, uint64_t /*length*/) const noexcept
+    {
+        return true;
+    }
+};
+
 inline
 std::size_t tag_size(uint8_t initial) noexcept
 {
@@ -46,7 +61,6 @@ std::size_t tag_size(uint8_t initial) noexcept
 enum class access_errc
 {
     success = 0,
-    invalid_utf8 = 1,
     invalid_cbor,
     result_out_of_range,
     type_mismatch,
@@ -72,8 +86,6 @@ public:
                 return "CBOR syntax, structure, or tag semantics are violated";
             case access_errc::result_out_of_range:
                 return "A numeric item is out of range";
-            case access_errc::invalid_utf8:
-                return "A text string contains an invalid UTF-8 sequence";
             case access_errc::key_not_found:
                 return "Key not found";
             case access_errc::type_mismatch:
@@ -554,14 +566,11 @@ namespace ondemand_detail {
         return tag == 0x0410 ? M : type;
     }
 
-    enum class utf8_validation_state : uint8_t {initial, valid, invalid};
-
     struct item_head
     {
         cbor::cbor_major_type major_type{};
         uint8_t additional_info{0};
         cbor_type type{};
-        mutable std::atomic<utf8_validation_state> validation_state{};
         uint64_t value{0};
         const uint8_t* content;
 
@@ -571,7 +580,6 @@ namespace ondemand_detail {
             : major_type(other.major_type),
               additional_info(other.additional_info),
               type(other.type),
-              validation_state(other.validation_state.load(std::memory_order_relaxed)),
               value(other.value)
         {
         }
@@ -584,10 +592,6 @@ namespace ondemand_detail {
                 additional_info = other.additional_info;
                 type = other.type;
                 value = other.value;
-                validation_state.store(
-                    other.validation_state.load(std::memory_order_relaxed),
-                    std::memory_order_relaxed
-                );
             }
             return *this;
         }
@@ -748,21 +752,6 @@ namespace ondemand_detail {
         const char* s = reinterpret_cast<const char*>(content);
         std::size_t length = static_cast<std::size_t>(head.value);
 
-        auto state = head.validation_state.load(std::memory_order_relaxed);
-        if (state == utf8_validation_state::initial)
-        {
-            if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc())
-            {
-                head.validation_state.store(utf8_validation_state::invalid, std::memory_order_relaxed);
-                return result_type(jsoncons::unexpect, access_errc::invalid_utf8);
-            }
-            head.validation_state.store(utf8_validation_state::valid, std::memory_order_relaxed);
-            return result_type{jsoncons::in_place, s, length};
-        }
-        if (state != utf8_validation_state::valid)
-        {
-            return result_type(jsoncons::unexpect, access_errc::invalid_utf8);
-        }
         return result_type{jsoncons::in_place, s, length};
     }
 
@@ -869,8 +858,9 @@ namespace ondemand_detail {
         return cbor_errc{};
     }
 
-    inline cbor_errc skip_string_chunks(const uint8_t*& p, const uint8_t* end,
-        cbor::cbor_major_type expected_major)
+    template <typename Validation>
+    cbor_errc skip_string_chunks(const uint8_t*& p, const uint8_t* end,
+        cbor::cbor_major_type expected_major, Validation validation)
     {
         for (;;)
         {
@@ -898,12 +888,17 @@ namespace ondemand_detail {
             {
                 return cbor_errc::length_too_large;
             }
+            if (!validation(p, chunk.value))
+            {
+                return cbor_errc::invalid_utf8;
+            }
             p += static_cast<std::size_t>(chunk.value);
         }
     }
 
     // Skips the payload of any non-container head in place.
-    JSONCONS_FORCE_INLINE cbor_errc skip_scalar_or_string(const item_head& head, const uint8_t*& p, const uint8_t* end)
+    template <typename Validation>
+    cbor_errc skip_scalar_or_string(const item_head& head, const uint8_t*& p, const uint8_t* end, Validation validation)
     {
         switch (head.major_type)
         {
@@ -913,14 +908,28 @@ namespace ondemand_detail {
                 return cbor_errc{};
 
             case cbor::cbor_major_type::byte_string:
-            case cbor::cbor_major_type::text_string:
                 if (head.indefinite())
                 {
-                    return skip_string_chunks(p, end, head.major_type);
+                    return skip_string_chunks(p, end, head.major_type, no_utf8_validation{});
                 }
                 if (static_cast<uint64_t>(end - p) < head.value)
                 {
                     return cbor_errc::length_too_large;
+                }
+                p += static_cast<std::size_t>(head.value);
+                return cbor_errc{};
+            case cbor::cbor_major_type::text_string:
+                if (head.indefinite())
+                {
+                    return skip_string_chunks(p, end, head.major_type, validation);
+                }
+                if (static_cast<uint64_t>(end - p) < head.value)
+                {
+                    return cbor_errc::length_too_large;
+                }
+                if (!validation(p, head.value))
+                {
+                    return cbor_errc::invalid_utf8;
                 }
                 p += static_cast<std::size_t>(head.value);
                 return cbor_errc{};
@@ -957,8 +966,9 @@ namespace ondemand_detail {
     // depth is bounded by max_nesting_depth rather than the call stack. The
     // innermost level's count is `current`; enclosing levels are pushed on
     // `open`, above a root level of zero.
-    inline cbor_errc skip_container(const uint8_t*& p, const uint8_t* end, item_head head,
-        int max_nesting_depth)
+    template <typename Validation>
+    cbor_errc skip_container(const uint8_t*& p, const uint8_t* end, item_head head,
+        int max_nesting_depth, Validation validation)
     {
         const std::size_t depth_limit = max_nesting_depth > 0 ? static_cast<std::size_t>(max_nesting_depth) : 0;
 
@@ -1027,7 +1037,7 @@ namespace ondemand_detail {
                 {
                     break;
                 }
-                ec = skip_scalar_or_string(head, p, end);
+                ec = skip_scalar_or_string(head, p, end, validation);
                 if (ec != cbor_errc{})
                 {
                     return ec;
@@ -1052,7 +1062,7 @@ namespace ondemand_detail {
                 if (head.indefinite())
                 {
                     p = content;
-                    ec = skip_container(p, end, first, (std::numeric_limits<int>::max)());
+                    ec = skip_container(p, end, first, (std::numeric_limits<int>::max)(), no_utf8_validation{});
                     assert(ec == cbor_errc{});
                     (void)ec;
                     return p;
@@ -1061,7 +1071,7 @@ namespace ondemand_detail {
             }
             else
             {
-                ec = skip_scalar_or_string(head, p, end);
+                ec = skip_scalar_or_string(head, p, end, no_utf8_validation{});
                 assert(ec == cbor_errc{});
             }
             if (left == 0)
@@ -1837,11 +1847,11 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
     {
         if (head.is_container())
         {
-            ec = ondemand_detail::skip_container(p, end, head, max_nesting_depth);
+            ec = ondemand_detail::skip_container(p, end, head, max_nesting_depth, utf8_validation{});
         }
         else
         {
-            ec = ondemand_detail::skip_scalar_or_string(head, p, end);
+            ec = ondemand_detail::skip_scalar_or_string(head, p, end, utf8_validation{});
         }
     }
     if (ec != cbor_errc{})

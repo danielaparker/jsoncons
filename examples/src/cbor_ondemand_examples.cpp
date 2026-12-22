@@ -244,16 +244,6 @@ int definite_length_string_invalid_utf8()
         std::cout << item_result.error().message() << "\n";
         return 1;
     }
-    auto item = *item_result;
-
-    if (auto str_result = item.get_string(); str_result)
-    {
-        std::cout << *str_result << "\n";
-    }
-    else
-    {
-        std::cout << str_result.error().message() << "\n";
-    }
     return 0;
 }
 
@@ -271,17 +261,6 @@ int indefinite_length_string_invalid_utf8()
     {
         std::cout << item_result.error().message() << "\n";
         return 1;
-    }
-    auto item = *item_result;
-
-    std::string buf;
-    if (auto str = item.copy_string(buf); str)
-    {
-        std::cout << buf << "\n";
-    }
-    else
-    {
-        std::cout << str.error().message() << "\n";
     }
     return 0;
 }
@@ -1545,11 +1524,7 @@ int main()
     std::cout << "\n";
     copy_indefinite_length_string();
     std::cout << "\n";
-    indefinite_length_string_invalid_utf8();
-    std::cout << "\n";
     copy_array_of_mixed_floating_point();
-    std::cout << "\n";
-    definite_length_string_invalid_utf8();
     std::cout << "\n";
     get_definite_length_string();
     std::cout << "\n";
@@ -1593,5 +1568,9 @@ int main()
 
     std::cout << "\n";
     first_example();
+    std::cout << "\n";
+    definite_length_string_invalid_utf8();
+    std::cout << "\n";
+    indefinite_length_string_invalid_utf8();
 }
 

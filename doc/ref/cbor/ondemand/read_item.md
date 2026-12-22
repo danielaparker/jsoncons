@@ -20,11 +20,7 @@ A CBOR sequence can be read by repeatedly calling `read_sequence` on the remaini
 Scanning validates the structure of the CBOR item, including framing, lengths, 
 container balance, and the configured nesting limit.
 
-UTF-8 encoding of text strings is not validated during scanning.
-Validation is performed on the first call to any of the text string access 
-functions (`get_string`, `get_u8string`, or `copy_string`) on an item.  
-Once successfully validated, the text string is not revalidated on 
-subsequent calls.  
+UTF-8 encoding of text strings is validated during scanning.
 
 Recognized tags, together with the CBOR major type and additional 
 information, are used to determine the [cbor_type](cbor_type.md) of an 

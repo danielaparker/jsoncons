@@ -6,9 +6,7 @@ access_result<void> copy_string(ResizableChars& dest) const;
 ```
 
 Copies the contents of a definite-length or indefinite-length CBOR text 
-string into the destination container, resizing it as necessary. For 
-indefinite-length text strings, each chunk must independently contain 
-valid UTF-8, and the contents of the chunks are concatenated. On success, 
+string into the destination container, resizing it as necessary. On success, 
 the destination contains valid UTF-8.
 
 #### Return value
@@ -114,25 +112,15 @@ int main()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
-    auto item = *item_result;
-
-    assert(item.major_type() == cbor::cbor_major_type::text_string);
-    assert(item.indefinite());
-    std::string buf;
-    if (auto str_result = item.copy_string(buf); str_result)
+    if (!item_result)
     {
-        std::cout << buf << "\n";
+        std::cout << item_result.error().message() << "\n";
+        return 1;
     }
-    else
-    {
-        std::cout << str_result.error().message() << "\n";
-    }
-    return 0;
 }
 ```
 Output:
 ```
-A text string contains an invalid UTF-8 sequence
+Illegal UTF-8 encoding in text string at position 2
 ```
 

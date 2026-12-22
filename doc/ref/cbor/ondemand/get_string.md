@@ -11,7 +11,6 @@ access_result<jsoncons::u8string_view> get_u8string() const noexcept;  (2)
 (2) Returns a borrowed view of a definite-length CBOR text string as a `jsoncons::u8string_view`. 
 This function is available only if __cpp_char8_t is defined.
 
-Both functions validate the UTF-8 encoding if not already validated. 
 On success, the returned view is guaranteed to contain valid UTF-8.
 Indefinite-length text strings are not supported by this function. Use [copy_string](copy_string.md) instead.
 
@@ -25,7 +24,7 @@ On failure, the return value holds an unexpected value of type [access_error](ac
 
 ### Examples
 
-#### Access a definite-length text string
+#### Retrieve a definite-length text string
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -73,7 +72,7 @@ Output:
 Without music, life would be a mistake - Friedrich Nietzsche
 ```
 
-#### Try accessing a definite-length text string containing invalid UTF-8
+#### Try reading a definite-length text string containing invalid UTF-8
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
@@ -88,22 +87,16 @@ int main()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
-
-    auto item = *item_result;
-    if (auto str_result = item.get_string(); str_result)
+    if (!item_result)
     {
-        std::cout << *str_result << "\n";
-    }
-    else
-    {
-        std::cout << str_result.error().message() << "\n";
+        std::cout << item_result.error().message() << "\n";
+        return 1;
     }
 }
 ```
 Output:
 
 ```
-A text string contains an invalid UTF-8 sequence
+Illegal UTF-8 encoding in text string at position 1
 ```
 
