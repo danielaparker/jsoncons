@@ -1785,6 +1785,38 @@ private:
             return;
         }
 
+        // Skip past tags, if any, before switching on the major type.
+        // The mantissa can be an unsigned integer, a negative integer,
+        // or a bignum (tag 2 or 3 over a byte string).
+        uint64_t last_tag = 0;
+        bool has_tag = false;
+        while (major_type == jsoncons::cbor::cbor_major_type::tag)
+        {
+            source_.ignore(1);
+            last_tag = read_unsigned_integer(info, ec);
+            if (JSONCONS_UNLIKELY(ec))
+            {
+                more_ = false;
+                return;
+            }
+            has_tag = true;
+            c = source_.peek();
+            if (JSONCONS_UNLIKELY(c.eof))
+            {
+                ec = cbor_errc::unexpected_eof;
+                more_ = false;
+                return;
+            }
+            major_type = get_major_type(c.value);
+            info = get_additional_info(c.value);
+            if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
+            {
+                ec = cbor_errc::reserved_additional_info;
+                more_ = false;
+                return;
+            }
+        }
+
         bigint unscaled;
         switch (major_type)
         {
@@ -1821,48 +1853,25 @@ private:
                 }
                 break;
             }
-            case jsoncons::cbor::cbor_major_type::tag:
+            case jsoncons::cbor::cbor_major_type::byte_string:
             {
-                uint8_t b;
-                if (source_.read(&b, 1) == 0)
+                if (!has_tag || (last_tag != 2 && last_tag != 3))
                 {
-                    ec = cbor_errc::unexpected_eof;
+                    ec = cbor_errc::invalid_bigdecimal;
                     more_ = false;
                     return;
                 }
-                info = get_additional_info(b);
-                if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
+                bytes_buffer_.clear();
+                read_byte_string(bytes_buffer_, ec);
+                if (JSONCONS_UNLIKELY(ec))
                 {
-                    ec = cbor_errc::reserved_additional_info;
                     more_ = false;
                     return;
                 }
-                c = source_.peek();
-                if (JSONCONS_UNLIKELY(c.eof))
+                bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
+                if (last_tag == 3)
                 {
-                    ec = cbor_errc::unexpected_eof;
-                    more_ = false;
-                    return;
-                }
-
-                if (get_major_type(c.value) == jsoncons::cbor::cbor_major_type::byte_string)
-                {
-                    bytes_buffer_.clear();
-                    read_byte_string(bytes_buffer_, ec);
-                    if (JSONCONS_UNLIKELY(ec))
-                    {
-                        more_ = false;
-                        return;
-                    }
-                    if (info == 2)
-                    {
-                        bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
-                    }
-                    else if (info == 3)
-                    {
-                        bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
-                        unscaled = -1 - unscaled;
-                    }
+                    unscaled = -1 - unscaled;
                 }
                 break;
             }
@@ -1971,6 +1980,38 @@ private:
             return;
         }
 
+        // Skip past tags, if any, before switching on the major type.
+        // The mantissa can be an unsigned integer, a negative integer,
+        // or a bignum (tag 2 or 3 over a byte string).
+        uint64_t last_tag = 0;
+        bool has_tag = false;
+        while (major_type == jsoncons::cbor::cbor_major_type::tag)
+        {
+            source_.ignore(1);
+            last_tag = read_unsigned_integer(info, ec);
+            if (JSONCONS_UNLIKELY(ec))
+            {
+                more_ = false;
+                return;
+            }
+            has_tag = true;
+            c = source_.peek();
+            if (JSONCONS_UNLIKELY(c.eof))
+            {
+                ec = cbor_errc::unexpected_eof;
+                more_ = false;
+                return;
+            }
+            major_type = get_major_type(c.value);
+            info = get_additional_info(c.value);
+            if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
+            {
+                ec = cbor_errc::reserved_additional_info;
+                more_ = false;
+                return;
+            }
+        }
+
         bigint unscaled;
         switch (major_type)
         {
@@ -2011,45 +2052,25 @@ private:
                 //append_to_string(dec, str);
                 break;
             }
-            case jsoncons::cbor::cbor_major_type::tag:
+            case jsoncons::cbor::cbor_major_type::byte_string:
             {
-                uint8_t x;
-                if (source_.read(&x, 1) == 0)
+                if (!has_tag || (last_tag != 2 && last_tag != 3))
                 {
-                    ec = cbor_errc::unexpected_eof;
+                    ec = cbor_errc::invalid_bigfloat;
                     more_ = false;
                     return;
                 }
-                uint8_t tag = get_additional_info(x);
-                if (JSONCONS_UNLIKELY(tag >= 0x1C && tag <= 0x1E))
+                bytes_buffer_.clear();
+                read_byte_string(bytes_buffer_, ec);
+                if (JSONCONS_UNLIKELY(ec))
                 {
-                    ec = cbor_errc::reserved_additional_info;
                     more_ = false;
                     return;
                 }
-
-                c = source_.peek();
-                if (JSONCONS_UNLIKELY(c.eof))
+                bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
+                if (last_tag == 3)
                 {
-                    ec = cbor_errc::unexpected_eof;
-                    more_ = false;
-                    return;
-                }
-
-                if (get_major_type(c.value) == jsoncons::cbor::cbor_major_type::byte_string)
-                {
-                    bytes_buffer_.clear();
-                    read_byte_string(bytes_buffer_, ec);
-                    if (JSONCONS_UNLIKELY(ec))
-                    {
-                        more_ = false;
-                        return;
-                    }
-                    bigint::from_sign_magnitude(false, bytes_buffer_.data(), bytes_buffer_.size(), unscaled);
-                    if (tag == 3)
-                    {
-                        unscaled = -1 - unscaled;
-                    }
+                    unscaled = -1 - unscaled;
                 }
                 break;
             }
