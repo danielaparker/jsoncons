@@ -35,7 +35,7 @@ CBOR data.  If UTF-8 validation is disabled through options, text strings
 containing invalid UTF-8 are accepted.  The text string access functions 
 do not perform UTF-8 validation.  
 
-Recognized tags, together with the CBOR major type and additional 
+[Recognized tags](../cbor_tag.md), together with the CBOR major type and additional 
 information, are used to determine the logical type (cbor_type) of an 
 item.  All tags remain accessible to the caller.  
 
