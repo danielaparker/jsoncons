@@ -13,6 +13,42 @@
 
 namespace cbor = jsoncons::cbor;
 
+int date_time_string_tag_example()
+{
+    // 55799(0("2026-12-22T12:00:00Z"))
+    const std::vector<uint8_t> data = {
+        0xD9, 0xD9, 0xF7, // Tag 55799 (self-described CBOR)
+        0xC0,             // Tag 0 (date/time string)
+        0x74,             // Text string, length 20
+        '2', '0', '2', '6', '-', '1', '2', '-', '2', '2',
+        'T', '1', '2', ':', '0', '0', ':', '0', '0', 'Z'
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+
+    auto item = *item_result;
+
+    if (item.reverse_tags().front() ==
+        static_cast<uint64_t>(cbor::cbor_tag::date_time_string))
+    {
+        auto str_result = item.get_string();
+        if (!str_result)
+        {
+            std::cout << str_result.error().message() << "\n";
+            return 1;
+        }
+
+        std::cout << "Date/time string: " << *str_result << "\n";
+    }
+
+    return 0;
+}
+
 int read_options_example()
 {
     const std::vector<uint8_t> data = {
@@ -1610,5 +1646,8 @@ int main()
 
     std::cout << "\n";
     read_options_example();
+
+    std::cout << "\n";
+    date_time_string_tag_example();
 }
 
