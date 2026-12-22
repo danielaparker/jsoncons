@@ -11,5 +11,5 @@ The return value is a value of type [map_view](./map_view.md).
 
 #### Exceptions
 
-May throw std::bad_alloc if allocation of internal stack storage is required due to deep nesting and fails.
+May throw `std::bad_alloc` if allocation of internal stack storage is required due to deep nesting and fails.
 
