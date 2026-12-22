@@ -27,6 +27,9 @@ Name                    | Definition
     access_errc code() const noexcept;
 Returns an error code.
 
+    const uint8_t* ptr() const noexcept;
+Returns a pointer of type `const uint8_t*`.
+
     std::string message() const;
 Returns an error message
 

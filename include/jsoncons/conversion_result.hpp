@@ -19,9 +19,11 @@ namespace jsoncons {
 
 class conversion_error
 {
-    std::error_code ec_;
+    std::error_code ec_{};
     std::string message_arg_;
 public:
+    conversion_error() = default;
+
     conversion_error(std::error_code ec)
         : ec_(ec)
     {
@@ -39,12 +41,12 @@ public:
 
     conversion_error& operator=(conversion_error&& other) = default;
     
-    std::error_code code() const
+    std::error_code code() const noexcept
     {
         return ec_;
     }
     
-    const std::string& msg_arg() const 
+    const std::string& msg_arg() const noexcept
     {
         return message_arg_;
     }
