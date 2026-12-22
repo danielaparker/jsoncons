@@ -9,10 +9,14 @@ access_result<jsoncons::u8string_view> get_u8string() const noexcept;  (2)
 (1) Returns a borrowed view of a definite-length CBOR text string as a `jsoncons::string_view`.
 
 (2) Returns a borrowed view of a definite-length CBOR text string as a `jsoncons::u8string_view`. 
-This function is available only if __cpp_char8_t is defined.
+This function is available only if `__cpp_char8_t` is defined.
 
-On success, the returned view is guaranteed to contain valid UTF-8.
-Indefinite-length text strings are not supported by this function. Use [copy_string](copy_string.md) instead.
+Neither function performs UTF-8 validation.  If UTF-8 validation was 
+disabled when reading the CBOR data, the returned view may contain invalid 
+UTF-8.  
+
+Indefinite-length text strings are not supported by either function.  Use 
+[copy_string](copy_string.md) instead.  
 
 #### Return value
 
