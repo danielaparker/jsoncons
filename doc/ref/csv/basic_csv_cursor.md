@@ -138,9 +138,7 @@ Reset cursor to read new value from a new source
     basic_staj_filter_view<CharT> operator|(basic_csv_cursor<CharT,Source,Allocator>& cursor, 
         std::function<bool(const basic_staj_event<CharT>&, const ser_context&)> pred);
 
-### Examples
-
-### See also
+#### See also
 
 [basic_staj_event](../corelib/basic_staj_event.md)  
 

@@ -153,6 +153,16 @@ Functions (8)-(9) are identical to (6)-(7) except an [allocator_set](allocator_s
 (1)-(9) Throw [ser_error](ser_error.md) if encode fails.
 
 Any overload may throw `std::bad_alloc` if memory allocation fails.
+
+#### See also
+
+[basic_json_visitor](basic_json_visitor.md)  
+
+[basic_json_options](basic_json_options.md)  
+
+[basic_json_encoder](basic_json_encoder.md)  
+
+[decode_json](decode_json.md)  
     
 ### Examples
 
@@ -267,14 +277,4 @@ Output:
 ```json
 {"Employees":{"Jane Doe":["Commission","Sales",20000.0],"John Smith":["Hourly","Software Engineer",10000.0]}}
 ```
-
-### See also
-
-[basic_json_visitor](basic_json_visitor.md)  
-
-[basic_json_options](basic_json_options.md)  
-
-[basic_json_encoder](basic_json_encoder.md)  
-
-[decode_json](decode_json.md)  
 

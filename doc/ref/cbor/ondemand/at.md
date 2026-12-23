@@ -23,6 +23,10 @@ On failure, the return value holds an unexpected value of type [access_error](ac
 May throw `std::bad_alloc` if allocation of internal stack storage fails when 
 traversing deeply nested items.
 
+#### See also
+
+- [find](find.md)
+
 ### Examples
 
 #### Access a definite-length text string
@@ -161,6 +165,3 @@ Output:
 (2) Key not found
 ```
 
-### See also
-
-- [find](find.md)

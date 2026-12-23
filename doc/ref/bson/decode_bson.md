@@ -82,6 +82,10 @@ or support jsoncons reflection traits.
 
 Any overload may throw `std::bad_alloc` if memory allocation fails.
 
+#### See also
+
+[encode_bson](encode_bson.md) encodes a json value to the [Bin­ary JSON](http://bsonspec.org/) data format.
+
 ### Examples
 
 #### Throwing overload
@@ -170,9 +174,5 @@ tag: ext
 raw_tag: 128
 binary data: 48,65,6c,6c,6f
 ```
-
-### See also
-
-[encode_bson](encode_bson.md) encodes a json value to the [Bin­ary JSON](http://bsonspec.org/) data format.
 
 

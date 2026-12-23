@@ -114,7 +114,11 @@ CBOR data item|CBOR tag                                         | jsoncons data 
  array |&#160;                                                  | array         |                  
  map |&#160;                                                    | object        |                  
 
-## Examples
+#### See also
+
+[byte_string_view](../corelib/byte_string_view.md)
+
+### Examples
 
 [Working with CBOR data](#A1)  
 [Encode and decode of a large typed array](#A2)  
@@ -654,6 +658,3 @@ Output:
 ]
 ```
 
-### See also
-
-[byte_string_view](../corelib/byte_string_view.md)

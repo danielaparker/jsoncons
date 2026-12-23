@@ -52,6 +52,10 @@ After `get_result()` is called, 'is_valid()' becomes false.
 Once the result has been retrieved, `get_result` cannot be called again until
 another `basic_json` value has been received.
 
+#### See also
+
+[basic_json_visitor](basic_json_visitor.md)
+
 ### Examples
 
 #### Decode a JSON text using stateful result and work allocators
@@ -179,8 +183,4 @@ Output:
     }
 ]
 ```
-
-### See also
-
-[basic_json_visitor](basic_json_visitor.md)
 

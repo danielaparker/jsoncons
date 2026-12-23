@@ -92,11 +92,15 @@ Json& get(Json& root,
     const json j(json_array_arg, {"baz","foo"});
     const json& item = jsonpointer::get(j,"/1"); // "foo"
 
-### Exceptions
+#### Exceptions
 
 (1)-(2) throw a [jsonpointer_error](jsonpointer_error.md) if get fails.
  
 (3)-(5) set the out-parameter `ec` to the [jsonpointer_error_category](jsonpointer_errc.md) if get fails. 
+
+#### See also
+
+[basic_json_pointer](basic_json_pointer.md)
 
 ### Examples
 
@@ -314,8 +318,4 @@ Output:
     }
 }
 ```
-
-### See also
-
-[basic_json_pointer](basic_json_pointer.md)
 

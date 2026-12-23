@@ -38,6 +38,10 @@ BSON data item                   | jsoncons data item |jsoncons semantic_tag
  undefined (since 0.165.0)       | null          | undefined                
  symbol (since 0.165.0)          | string        |               
 
+#### See also
+
+[byte_string_view](../corelib/byte_string_view.md)
+
 ### Examples
 
 [Document with string and binary](#eg1)  
@@ -288,11 +292,6 @@ Output:
 
 (2) id
 ```
-
-### See also
-
-[byte_string_view](../corelib/byte_string_view.md)
-
 
 ### Acknowledgements
 

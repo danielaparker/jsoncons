@@ -304,6 +304,10 @@ Throws a [ser_error](ser_error.md) on parse errors.
 
 (18)-(33) Same as (2)-(17), except sets `ec` and returns **false** on parse errors.
 
+#### See also
+
+[byte_string_view](../corelib/byte_string_view.md)
+
 ### Examples
 
 ### Serializing an array of json values to a comma delimted file
@@ -458,6 +462,3 @@ Charles Bukowski,Women: A Novel,12.0
 Ivan Passer,Cutter's Way,
 ```
 
-### See also
-
-[byte_string_view](../corelib/byte_string_view.md)

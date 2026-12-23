@@ -85,6 +85,12 @@ or support jsoncons reflection traits.
 
 Any overload may throw `std::bad_alloc` if memory allocation fails.
 
+#### See also
+
+[cbor::ondemand](ondemand/ondemand.md)   (since 1.11.0)  
+
+[encode_cbor](encode_cbor.md) encodes a json value to the [Concise Binary Object Representation](http://cbor.io/) data format.  
+
 ### Examples
 
 #### Round trip (JSON to CBOR bytes back to JSON)
@@ -452,11 +458,5 @@ Output:
     ]
 }
 ```
-
-### See also
-
-[cbor::ondemand](ondemand/ondemand.md)   (since 1.11.0)  
-
-[encode_cbor](encode_cbor.md) encodes a json value to the [Concise Binary Object Representation](http://cbor.io/) data format.  
 
 

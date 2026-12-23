@@ -23,6 +23,10 @@ Any of the values types `int8_t`, `uint8_t`, `char`, `unsigned char` and `std::b
 (2) Writes a value of type T into a binary stream in the TOON data format, using the specified (or defaulted) [options](toon_options.md). 
 Type 'T' must be an instantiation of [basic_json](../corelib/basic_json.md). 
 
+#### See also
+
+[decode_toon](decode_toon.md)
+
 ### Examples
 
 #### Encode to string
@@ -93,8 +97,4 @@ hikes[3]{id,name,distanceKm,elevationGain,companion,wasSunny}:
 ```
 
 Exanple credit: [toon-format](https://github.com/toon-format/toon)
-
-### See also
-
-[decode_toon](decode_toon.md)
 

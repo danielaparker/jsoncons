@@ -143,6 +143,10 @@ Returns the CBOR tag associated with the current value
     staj_filter_view operator|(basic_cbor_cursor<Source,Allocator>& cursor, 
                                std::function<bool(const staj_event&, const ser_context&)> pred);
 
+#### See also
+
+[staj_events](../corelib/basic_staj_events.md)  
+
 ### Examples
 
 [Read CBOR parse events](#read-a-typed-array)  
@@ -919,8 +923,4 @@ begin array
   end object
 end array
 ```
-
-### See also
-
-[staj_events](../corelib/basic_staj_events.md)  
 

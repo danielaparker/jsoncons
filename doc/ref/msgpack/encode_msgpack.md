@@ -36,6 +36,10 @@ or support jsoncons reflection traits.
 
 Functions (3)-(4) are identical to (1)-(2) except an [allocator_set](../corelib/allocator_set.md) is passed as an additional argument.
 
+#### See also
+
+[decode_msgpack](decode_msgpack) decodes a [MessagePack](http://msgpack.org/index.html) data format to a json value.
+
 ### Examples
 
 #### MessagePack example
@@ -112,8 +116,4 @@ Output:
     "Key too long for small string optimization": "String too long for small string optimization"
 }
 ```
-
-### See also
-
-[decode_msgpack](decode_msgpack) decodes a [MessagePack](http://msgpack.org/index.html) data format to a json value.
 

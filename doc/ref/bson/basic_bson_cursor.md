@@ -114,6 +114,14 @@ Reset cursor to read new value from a new source
     staj_filter_view operator|(basic_bson_cursor<Source,Allocator>& cursor, 
                                std::function<bool(const staj_event&, const ser_context&)> pred);
 
+#### See also
+
+[staj_event](../corelib/basic_staj_event.md)  
+
+[staj_array_iterator](../corelib/staj_array_iterator.md)  
+
+[staj_object_iterator](../corelib/staj_object_iterator.md)  
+
 ### Examples
 
 Input JSON file `book_catalog.json`:
@@ -285,12 +293,4 @@ Output:
 Haruki Murakami
 Graham Greene
 ```
-
-### See also
-
-[staj_event](../corelib/basic_staj_event.md)  
-
-[staj_array_iterator](../corelib/staj_array_iterator.md)  
-
-[staj_object_iterator](../corelib/staj_object_iterator.md)  
 

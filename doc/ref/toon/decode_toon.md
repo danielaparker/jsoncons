@@ -63,6 +63,10 @@ or have [json_traits](../corelib/reflect/json_traits.md) defined.
 
 Any overload may throw `std::bad_alloc` if memory allocation fails.
 
+#### See also
+
+[encode_toon](encode_toon.md)
+
 ### Examples
 
 #### Decode from string, non-throwing overload
@@ -228,9 +232,5 @@ Output:
 ```
 
 Example credit: [toon-format](https://github.com/toon-format/toon)
-
-### See also
-
-[encode_toon](encode_toon.md)
 
 

@@ -113,6 +113,11 @@ Reset cursor to read new value from a new source
     staj_filter_view operator|(basic_msgpack_cursor<Source,Allocator>& cursor, 
                                std::function<bool(const staj_event&, const ser_context&)> pred);
 
+
+#### See also
+
+[staj_events](../corelib/basic_staj_events.md)  
+
 ### Examples
 
 #### Read non-string keys (since 1.9.0)
@@ -226,9 +231,4 @@ begin array
   end object
 end array
 ```
-
-
-### See also
-
-[staj_events](../corelib/basic_staj_events.md)  
 

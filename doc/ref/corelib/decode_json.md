@@ -105,6 +105,12 @@ or support [reflection traits](./reflection-traits.md).
 
 Any overload may throw `std::bad_alloc` if memory allocation fails.
 
+#### See also
+
+[allocator_set](allocator_set.md)
+
+[encode_json](encode_json.md)
+
 ### Examples
 
 #### Throwing overload
@@ -247,10 +253,4 @@ Output:
 
 (5) Haruki Murakami, Kafka on the Shore, 25.17
 ```
-
-### See also
-
-[allocator_set](allocator_set.md)
-
-[encode_json](encode_json.md)
 

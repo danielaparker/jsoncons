@@ -29,6 +29,10 @@ provides additonal options.
 
 (2) An unflattened json object
 
+#### See also
+
+[jsoncons::jsonpath::flatten](../jsonpath/flatten.md)
+
 ### Examples
 
 #### Flatten and unflatten a json object with non-numeric keys
@@ -152,6 +156,4 @@ Output:
     }
 }
 ```
-### See also
 
-[jsoncons::jsonpath::flatten](../jsonpath/flatten.md)

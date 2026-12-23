@@ -36,6 +36,10 @@ const_iterator|iterator
   </tr>
 </table>
 
+#### See also
+
+[tag_view](tag_view.md)
+
 ### Example
 
 ```cpp
@@ -84,6 +88,3 @@ Output:
 (2) 24
 ```
 
-### See also
-
-[tag_view](tag_view.md)

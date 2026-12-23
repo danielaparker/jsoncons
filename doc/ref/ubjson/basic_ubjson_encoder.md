@@ -295,8 +295,6 @@ Throws a [ser_error](ser_error.md) on parse errors.
 
 (18)-(33) Same as (2)-(17), except sets `ec` and returns **false** on parse errors.
 
-### Examples
-
-### See also
+#### See also
 
 [byte_string_view](../corelib/byte_string_view.md)

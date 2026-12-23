@@ -36,6 +36,10 @@ or support jsoncons reflection traits.
 
 Functions (3)-(4) are identical to (1)-(2) except an [allocator_set](../corelib/allocator_set.md) is passed as an additional argument.
 
+#### See also
+
+[decode_bson](decode_bson) decodes a [Bin­ary JSON](http://bsonspec.org/) data format to a json value.
+
 ### Examples
 
 #### null
@@ -231,8 +235,4 @@ Time since epoch (seconds): 1595957777
 BSON bytes:
 13,00,00,00,09,74,69,6d,65,00,ea,14,7f,96,73,01,00,00,00
 ```
-
-### See also
-
-[decode_bson](decode_bson) decodes a [Bin­ary JSON](http://bsonspec.org/) data format to a json value.
 

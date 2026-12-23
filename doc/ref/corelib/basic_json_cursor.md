@@ -137,6 +137,14 @@ Reset cursor to read new value from a new source
     basic_staj_filter_view<CharT> operator|(basic_json_cursor<CharT,Source,Allocator>& cursor, 
         std::function<bool(const basic_staj_event<CharT>&, const ser_context&)> pred);
 
+#### See also
+
+[basic_staj_event](basic_staj_event.md)  
+
+[staj_array_iterator](staj_array_iterator.md)  
+
+[staj_object_iterator](staj_object_iterator.md)  
+
 ### Examples
 
 Input JSON file `book_catalog.json`:
@@ -380,12 +388,4 @@ begin_object
 }
 end_array
 ```
-
-### See also
-
-[basic_staj_event](basic_staj_event.md)  
-
-[staj_array_iterator](staj_array_iterator.md)  
-
-[staj_object_iterator](staj_object_iterator.md)  
 

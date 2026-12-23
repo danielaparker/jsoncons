@@ -36,6 +36,10 @@ const_iterator|iterator
   </tr>
 </table>
 
+#### See also
+
+[reverse_tag_view](reverse_tag_view.md)
+
 ### Example
 
 #### Access tags in encoding order.
@@ -87,6 +91,3 @@ Output:
 (2) 55799
 ```
 
-### See also
-
-[reverse_tag_view](reverse_tag_view.md)

@@ -36,6 +36,12 @@ or support jsoncons reflection traits.
 
 Functions (3)-(4) are identical to (1)-(2) except an [allocator_set](../corelib/allocator_set.md) is passed as an additional argument.
 
+#### See also
+
+[byte_string_view](../corelib/byte_string_view.md)  
+
+[decode_cbor](decode_cbor.md) decodes a [Concise Binary Object Representation](http://cbor.io/) data format to a json value.  
+
 ### Examples
 
 #### cbor example
@@ -261,10 +267,4 @@ Output:
 ```
 d9,01,00,83,a3,64,6e,61,6d,65,68,43,6f,63,6b,74,61,69,6c,65,63,6f,75,6e,74,19,01,a1,64,72,61,6e,6b,04,a3,d8,19,03,04,d8,19,02,19,01,38,d8,19,00,64,42,61,74,68,a3,d8,19,02,19,02,b3,d8,19,00,64,46,6f,6f,64,d8,19,03,04
 ```
-
-### See also
-
-[byte_string_view](../corelib/byte_string_view.md)  
-
-[decode_cbor](decode_cbor.md) decodes a [Concise Binary Object Representation](http://cbor.io/) data format to a json value.  
 

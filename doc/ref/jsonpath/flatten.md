@@ -19,6 +19,10 @@ The values are primitive (string, number, boolean, or null), empty object (`{}`)
 
 (2) An unflattened json object
 
+#### See also
+
+[jsoncons::jsonpointer::flatten](../jsonpointer/flatten.md)
+
 ### Examples
 
 #### Flatten and unflatten
@@ -78,6 +82,3 @@ Output:
 }
 ```
 
-### See also
-
-[jsoncons::jsonpointer::flatten](../jsonpointer/flatten.md)
