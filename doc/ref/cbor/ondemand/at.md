@@ -23,6 +23,10 @@ On failure, the return value holds an unexpected value of type [access_error](ac
 May throw `std::bad_alloc` if allocation of internal stack storage fails when 
 traversing deeply nested items.
 
+#### Complexity
+
+1–3) Linear in the number of entries in the map.
+
 #### See also
 
 - [find](find.md)

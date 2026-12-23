@@ -38,6 +38,17 @@ if no matching entry is found.
 May throw `std::bad_alloc` if allocation of internal stack storage fails when 
 traversing deeply nested items.
 
+#### Complexity
+
+1–3) Linear in the number of entries in the map.
+
+4–6) Linear in the number of entries examined, at most the number of entries in the map.
+
+For all overloads, the cost of advancing past an entry depends on the size 
+and structure of its encoded key and value.  When successive keys are 
+looked up in encoding order using the hinted overloads, a sequence of 
+lookups can be performed in a single traversal of the map.  
+
 ### Examples
 
 #### Find entries by string key starting from the beginning of the map
