@@ -89,12 +89,15 @@ int main()
     }
     auto item = *item_result;
 
-    std::string buf;
     for (const auto child : item.children())
     {
-        diagnostic_notation(child, buf);
-        std::cout << buf << "\n";
-
+        auto notation_result = diagnostic_notation(child);
+        if (!notation_result)
+        {
+            std::cout << notation_result.error().message() << "\n";
+            return 1;
+        }
+        std::cout << *notation_result << "\n";
     }
 }
 ```

@@ -354,10 +354,15 @@ access_result<void> append_diagnostic_notation(const cbor_item& item,
 } // namespace detail
 
 inline
-access_result<void> diagnostic_notation(const cbor_item& item, std::string& str)
+access_result<std::string> diagnostic_notation(const cbor_item& item)
 {
-    str.clear();
-    return detail::append_diagnostic_notation(item, str);
+    std::string buf;
+    auto result = detail::append_diagnostic_notation(item, buf);
+    if (!result)
+    {
+        return access_result<std::string>{jsoncons::unexpect, result.error()};
+    }
+    return access_result<std::string>(std::move(buf));
 }
 
 } // namespace ondemand
