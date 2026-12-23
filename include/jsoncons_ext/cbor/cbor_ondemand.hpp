@@ -602,6 +602,13 @@ namespace ondemand_detail {
 
         item_head() noexcept = default;
 
+        item_head(cbor::cbor_major_type major_type, 
+            uint8_t additional_info, 
+            uint64_t value)
+            : major_type{major_type}, additional_info(additional_info), value(value) 
+        {
+        }
+
         bool indefinite() const noexcept
         {
             return additional_info == cbor::detail::additional_info::indefinite_length;
@@ -785,21 +792,24 @@ namespace ondemand_detail {
         return result_type{jsoncons::in_place, content, static_cast<std::size_t>(head.value)};
     }
 
-    JSONCONS_FORCE_INLINE cbor_errc read_head(const uint8_t*& p, const uint8_t* end, item_head& head)
+    inline
+    expected<item_head,cbor_errc> read_head(const uint8_t*& p, const uint8_t* end)
     {
+        using result_type = expected<item_head,cbor_errc>;
+
         if (p == end)
         {
-            return cbor_errc::unexpected_eof;
+            return result_type(unexpect, cbor_errc::unexpected_eof);
         }
 
         const uint8_t initial = *p++;
-        head.major_type = static_cast<cbor::cbor_major_type>(initial >> 5);
-        head.additional_info = initial & 0x1f;
-        head.value = 0;
+        cbor::cbor_major_type major_type = static_cast<cbor::cbor_major_type>(initial >> 5);
+        uint8_t additional_info = initial & 0x1f;
+        uint64_t value = 0;
 
-        if (head.additional_info == cbor::detail::additional_info::indefinite_length)
+        if (additional_info == cbor::detail::additional_info::indefinite_length)
         {
-            switch (head.major_type)
+            switch (major_type)
             {
                 case cbor::cbor_major_type::byte_string:
                 case cbor::cbor_major_type::text_string:
@@ -807,27 +817,27 @@ namespace ondemand_detail {
                 case cbor::cbor_major_type::map:
                     break;
                 default:
-                    return cbor_errc::unknown_type;
+                    return result_type(unexpect, cbor_errc::unknown_type);
             }
         }
         else 
         {
-            cbor_errc ec = read_unsigned_integer(head.additional_info, p, end, head.value);
+            cbor_errc ec = read_unsigned_integer(additional_info, p, end, value);
             if (ec != cbor_errc{})
             {
-                return ec;
+                return result_type(unexpect, ec);
             }
 
             // RFC 8949 3.3: a two-byte encoding of a simple value below 32
             // is not well-formed.
-            if (head.major_type == cbor::cbor_major_type::simple &&
-                head.additional_info == 24 && head.value < 32)
+            if (major_type == cbor::cbor_major_type::simple &&
+                additional_info == 24 && value < 32)
             {
-                return cbor_errc::unknown_type;
+                return result_type(unexpect, cbor_errc::unknown_type);
             }
         }
 
-        return cbor_errc{};
+        return result_type(in_place, major_type, additional_info, value);
     }
 
     // Head of the item's content, past any leading semantic tags.
@@ -849,12 +859,14 @@ namespace ondemand_detail {
             }
         }
 
-        cbor_errc ec = read_head(p, end, head);
-        if (ec != cbor_errc{})
+        auto head_result = read_head(p, end);
+        if (!head_result)
         {
-            return ec;
+            return head_result.error();
         }
+        head = *head_result;
 
+        // set cbor_type
         if (head.major_type == cbor_major_type::simple)
         {
             head.type = simple_types[head.additional_info];
@@ -889,12 +901,12 @@ namespace ondemand_detail {
                 return cbor_errc{};
             }
 
-            item_head chunk;
-            cbor_errc ec = read_head(p, end, chunk);
-            if (ec != cbor_errc{})
+            auto head_result = read_head(p, end);
+            if (!head_result)
             {
-                return ec;
+                return head_result.error();
             }
+            item_head chunk = *head_result;
             if (chunk.major_type != expected_major || chunk.indefinite())
             {
                 return cbor_errc::illegal_chunked_string;
