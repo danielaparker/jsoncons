@@ -598,7 +598,7 @@ namespace ondemand_detail {
         uint8_t additional_info{0};
         cbor_type type{};
         uint64_t value{0};
-        const uint8_t* content;
+        const uint8_t* content{nullptr};
 
         item_head() noexcept = default;
 
@@ -608,18 +608,6 @@ namespace ondemand_detail {
               type(other.type),
               value(other.value)
         {
-        }
-
-        item_head& operator=(const item_head& other)
-        {
-            if (this != &other)
-            {
-                major_type = other.major_type;
-                additional_info = other.additional_info;
-                type = other.type;
-                value = other.value;
-            }
-            return *this;
         }
 
         bool indefinite() const noexcept
