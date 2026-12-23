@@ -414,6 +414,7 @@ public:
     iterator begin() const noexcept { return tag_iterator(first_, stop_); }
     iterator end() const noexcept { return tag_iterator(); }
     bool empty() const noexcept { return first_ == stop_; }
+    uint64_t front() const noexcept {return empty() ? no_tag : *begin();}
 
 private:
     friend class cbor_item;
@@ -513,6 +514,7 @@ public:
     iterator begin() const noexcept { return reverse_tag_iterator(first_, stop_); }
     iterator end() const noexcept { return reverse_tag_iterator(); }
     bool empty() const noexcept { return first_ == stop_; }
+    uint64_t front() const noexcept {return empty() ? no_tag : *begin();}
 
 private:
     friend class cbor_item;

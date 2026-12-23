@@ -121,11 +121,13 @@ Type               |Definition
   </tr>
   <tr>
     <td><code>tag_view tags() const noexcept</code></td>
-    <td>Returns a view of the leading tags, outermost first.</td> 
+    <td>Returns a <a href="tag_view.md">tag_view</a> of the item's tags
+      in encoding order (outermost tag first).</td> 
   </tr>
   <tr>
     <td><code>reverse_tag_view reverse_tags() const noexcept</code></td>
-    <td>Returns a view of the leading tags, innermost first.</td> 
+    <td>Returns a <a href="reverse_tag_view.md">view</a> of the item's tags
+      in reverse encoding order (innermost tag first).</td> 
   </tr>
 </table>
 

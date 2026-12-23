@@ -33,8 +33,7 @@ int date_time_string_tag_example()
 
     auto item = *item_result;
 
-    if (item.reverse_tags().front() ==
-        static_cast<uint64_t>(cbor::cbor_tag::date_time_string))
+    if (item.reverse_tags().front() == cbor::cbor_tag::date_time_string)
     {
         auto str_result = item.get_string();
         if (!str_result)
@@ -44,6 +43,44 @@ int date_time_string_tag_example()
         }
 
         std::cout << "Date/time string: " << *str_result << "\n";
+    }
+
+    return 0;
+}
+
+int uri_string_tag_example()
+{
+    // 32((_ "https://", "example.com"))
+    const std::vector<uint8_t> data = {
+        0xD8, 0x20, // Tag 32 (URI)
+        0x7F,       // Indefinite-length text string
+        0x68,       // Text string, length 8
+        'h', 't', 't', 'p', 's', ':', '/', '/',
+        0x6B,       // Text string, length 11
+        'e', 'x', 'a', 'm', 'p', 'l', 'e', '.', 'c', 'o', 'm',
+        0xFF        // Break
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+
+    auto item = *item_result;
+
+    if (item.reverse_tags().front() == cbor::cbor_tag::uri)
+    {
+        std::string s;
+        auto result = item.copy_string(s);
+        if (!result)
+        {
+            std::cout << result.error().message() << "\n";
+            return 1;
+        }
+
+        std::cout << "URI: " << s << "\n";
     }
 
     return 0;
@@ -1649,5 +1686,8 @@ int main()
 
     std::cout << "\n";
     date_time_string_tag_example();
+
+    std::cout << "\n";
+    uri_string_tag_example();
 }
 

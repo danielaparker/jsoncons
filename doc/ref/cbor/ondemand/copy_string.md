@@ -129,3 +129,54 @@ Output:
 Illegal UTF-8 encoding in text string at position 2
 ```
 
+#### Retrieve a tagged uri string
+
+```cpp
+#include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <vector>
+#include <string>
+#include <iostream>
+
+namespace cbor = jsoncons::cbor;
+
+int main()
+{
+    // 32((_ "https://", "example.com"))
+    const std::vector<uint8_t> data = {
+        0xD8, 0x20, // Tag 32 (URI)
+        0x7F,       // Indefinite-length text string
+        0x68,       // Text string, length 8
+        'h', 't', 't', 'p', 's', ':', '/', '/',
+        0x6B,       // Text string, length 11
+        'e', 'x', 'a', 'm', 'p', 'l', 'e', '.', 'c', 'o', 'm',
+        0xFF        // Break
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+
+    auto item = *item_result;
+
+    if (item.reverse_tags().front() == cbor::cbor_tag::uri)
+    {
+        std::string s;
+        auto result = item.copy_string(s);
+        if (!result)
+        {
+            std::cout << result.error().message() << "\n";
+            return 1;
+        }
+
+        std::cout << "URI: " << s << "\n";
+    }
+}
+```
+Output:
+```
+URI: https://example.com
+```
+
