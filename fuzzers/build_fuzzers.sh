@@ -49,7 +49,20 @@ oss_fuzz_compile_all()
 
     # Fuzzers that target the views
     $CXX ./fuzzers/fuzz_cbor_view.cpp -I./include -I./third_party $CXXFLAGS $LIB_FUZZING_ENGINE -o $OUT/fuzz_cbor_view
-    $CXX ./fuzzers/fuzz_cbor_ondemand.cpp -I./include -I./third_party $CXXFLAGS $LIB_FUZZING_ENGINE -o $OUT/fuzz_cbor_view
+    $CXX ./fuzzers/fuzz_cbor_ondemand.cpp -I./include -I./third_party $CXXFLAGS $LIB_FUZZING_ENGINE -o $OUT/fuzz_cbor_ondemand
+
+    # Fuzzers that target query and schema extensions
+    $CXX ./fuzzers/fuzz_jsonpath.cpp -I./include -I./third_party $CXXFLAGS $LIB_FUZZING_ENGINE -o $OUT/fuzz_jsonpath
+    $CXX ./fuzzers/fuzz_jmespath.cpp -I./include -I./third_party $CXXFLAGS $LIB_FUZZING_ENGINE -o $OUT/fuzz_jmespath
+    $CXX ./fuzzers/fuzz_jsonschema.cpp -I./include -I./third_party $CXXFLAGS $LIB_FUZZING_ENGINE -o $OUT/fuzz_jsonschema
+
+    zip -j $OUT/fuzz_jsonpath_seed_corpus.zip ./fuzzers/corpus/jsonpath/*
+    zip -j $OUT/fuzz_jmespath_seed_corpus.zip ./fuzzers/corpus/jmespath/*
+    zip -j $OUT/fuzz_jsonschema_seed_corpus.zip ./fuzzers/corpus/jsonschema/*
+
+    cp ./fuzzers/dicts/jsonpath.dict $OUT/fuzz_jsonpath.dict
+    cp ./fuzzers/dicts/jmespath.dict $OUT/fuzz_jmespath.dict
+    cp ./fuzzers/dicts/jsonschema.dict $OUT/fuzz_jsonschema.dict
 }
 
 if [[ -z "${OUT:-}" ]]; then
