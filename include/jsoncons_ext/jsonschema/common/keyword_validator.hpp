@@ -272,6 +272,8 @@ namespace jsonschema {
                 return result;
             }
 
+            // Detect infinite evaluation recursion
+            this_context.push_reference(schema_ptr, instance_location);
             return schema_ptr->validate(this_context, instance, instance_location, results, reporter, patch);
         }
 
@@ -304,6 +306,8 @@ namespace jsonschema {
                 return walk_state::advance;
             }
             eval_context<Json> this_context(context, this->keyword());
+            // Detect infinite evaluation recursion
+            this_context.push_reference(schema_ptr, instance_location);
             return schema_ptr->walk(this_context, instance, instance_location, reporter, patch);
         }
     };
@@ -378,6 +382,8 @@ namespace jsonschema {
             //std::cout << "dynamic_ref.do_validate " << "keywordLocation: << " << this->schema_location().string() << ", instanceLocation:" << instance_location.string() << "\n";
 
             eval_context<Json> this_context(context, this->keyword());
+            // Detect infinite evaluation recursion
+            this_context.push_reference(schema_ptr, instance_location);
             return schema_ptr->validate(this_context, instance, instance_location, results, reporter, patch);
         }
 
@@ -405,6 +411,8 @@ namespace jsonschema {
             }
 
             eval_context<Json> this_context(context, this->keyword());
+            // Detect infinite evaluation recursion
+            this_context.push_reference(schema_ptr, instance_location);
             return schema_ptr->walk(this_context, instance, instance_location, reporter, patch);
         }
     };
