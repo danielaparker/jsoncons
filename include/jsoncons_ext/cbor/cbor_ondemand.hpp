@@ -89,7 +89,7 @@ std::size_t tag_size(uint8_t initial) noexcept
 enum class access_errc
 {
     success = 0,
-    invalid_cbor,
+    invalid_cbor_tag_content,
     result_out_of_range,
     type_mismatch,
     non_contiguous,
@@ -110,8 +110,8 @@ public:
         {
             case access_errc::success:
                 return "Success";
-            case access_errc::invalid_cbor:
-                return "CBOR syntax, structure, or tag semantics are violated";
+            case access_errc::invalid_cbor_tag_content:
+                return "CBOR tag content does not conform to the tag's requirements";
             case access_errc::result_out_of_range:
                 return "A numeric item is out of range";
             case access_errc::key_not_found:
@@ -2844,7 +2844,7 @@ access_result<cbor_item::bignum> cbor_item::get_bignum() const noexcept
     }
     if (major_type() != cbor_major_type::byte_string)
     {
-        return result_type(jsoncons::unexpect, access_errc::invalid_cbor, content_);
+        return result_type(jsoncons::unexpect, access_errc::invalid_cbor_tag_content, content_);
     }
     return result_type{value_type{(tag == 3), jsoncons::span<const uint8_t>{content_, head_.value}}};
 }
@@ -2865,7 +2865,7 @@ access_result<cbor_item::multi_array> cbor_item::get_multi_array() const noexcep
     }
     if (major_type() != cbor_major_type::array)
     {
-        return result_type(jsoncons::unexpect, access_errc::invalid_cbor, content_);
+        return result_type(jsoncons::unexpect, access_errc::invalid_cbor_tag_content, content_);
     }
 
     value_type value;
@@ -2889,7 +2889,7 @@ access_result<cbor_item::multi_array> cbor_item::get_multi_array() const noexcep
         }   
     }
 
-    return result_type(jsoncons::unexpect, access_errc::invalid_cbor, content_);
+    return result_type(jsoncons::unexpect, access_errc::invalid_cbor_tag_content, content_);
 }
 
 } // namespace ondemand

@@ -161,13 +161,7 @@ int first_example()
 
     for (const auto child : item.children())
     {
-        auto notation_result = diagnostic_notation(child);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << diagnostic_notation(child) << "\n";
     }
     return 0;
 }
@@ -436,36 +430,22 @@ int retrieve_entry_by_string_key()
     auto item = *item_result;
     auto map_view = item.as_map();   
 
-    std::cout << "(1) ";
     if (auto result = map_view.at("bar"); result)
     {
-        auto notation_result = diagnostic_notation(*result);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << "(1) " << diagnostic_notation(*result) << "\n";
     }
     else
     {
-        std::cout << result.error().message() << "\n";
+        std::cout << "(1) " << result.error().message() << "\n";
     }
 
-    std::cout << "(2) ";
     if (auto result = map_view.at("qux"); result)
     {
-        auto notation_result = diagnostic_notation(*result);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << "(2) " << diagnostic_notation(*result) << "\n";
     }
     else
     {
-        std::cout << result.error().message() << "\n";
+        std::cout << "(2) " << result.error().message() << "\n";
     }
     return 0;
 }
@@ -493,13 +473,7 @@ int retrieve_entry_by_unsigned_integer_key()
 
     if (auto result = map_view.at(1u); result)
     {
-        auto notation_result = diagnostic_notation(*result);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << "(1) " << *notation_result << "\n";
+        std::cout << "(1) " << diagnostic_notation(*result) << "\n";
     }
     else
     {
@@ -508,13 +482,7 @@ int retrieve_entry_by_unsigned_integer_key()
 
     if (auto result = map_view.at(4u); result)
     {
-        auto notation_result = diagnostic_notation(*result);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << "(2) " << diagnostic_notation(*result) << "\n";
     }
     else
     {
@@ -929,27 +897,6 @@ int retrieve_bigfloat_full_exp()
     return 0;
 }
 
-template <typename Iterator>
-bool print_entry(Iterator it)
-{
-    auto key_result = diagnostic_notation((*it).first);
-    if (!key_result)
-    {
-        std::cout << key_result.error().message() << "\n";
-        return false;
-    }
-
-    auto value_result = diagnostic_notation((*it).second);
-    if (!value_result)
-    {
-        std::cout << value_result.error().message() << "\n";
-        return false;
-    }
-
-    std::cout << *key_result << ": " << *value_result << "\n";
-    return true;
-}
-
 int find_by_string_key()
 {
     const std::vector<uint8_t> data = {
@@ -972,22 +919,26 @@ int find_by_string_key()
     auto map_view = item.as_map();
 
     auto it = map_view.find("foo");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    std::cout << diagnostic_notation((*it).first) << ": " << diagnostic_notation((*it).second) << "\n";
+
 
     it = map_view.find("bar");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    std::cout << diagnostic_notation((*it).first) << ": " << diagnostic_notation((*it).second) << "\n";
 
     it = map_view.find("baz");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    std::cout << diagnostic_notation((*it).first) << ": " << diagnostic_notation((*it).second) << "\n";
 
     return 0;
 }
@@ -1013,22 +964,25 @@ int find_by_string_key_with_hint()
     auto map_view = item.as_map();
 
     auto it = map_view.find("foo");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    std::cout << diagnostic_notation((*it).first) << ": " << diagnostic_notation((*it).second) << "\n";
 
     it = map_view.find(it, "bar");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    std::cout << diagnostic_notation((*it).first) << ": " << diagnostic_notation((*it).second) << "\n";
 
     it = map_view.find(it, "baz");
-    if (it == map_view.end() || !print_entry(it))
+    if (it == map_view.end())
     {
         return 1;
     }
+    std::cout << diagnostic_notation((*it).first) << ": " << diagnostic_notation((*it).second) << "\n";
 
     return 0;
 }

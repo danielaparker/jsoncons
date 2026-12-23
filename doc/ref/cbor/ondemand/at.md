@@ -36,17 +36,14 @@ traversing deeply nested items.
 #include <iostream>
 #include <cassert>
 
-int main()
-{
-
 #### Retrieve entries by string key, starting from the beginning of the map
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <jsoncons_ext/cbor/diagnostic_notation.hpp>
+#include <vector>
 #include <string>
 #include <iostream>
-#include <cassert>
 
 int main()
 {
@@ -69,36 +66,22 @@ int main()
     auto item = *item_result;
     auto map_view = item.as_map();   
 
-    std::cout << "(1) ";
     if (auto result = map_view.at("bar"); result)
     {
-        auto notation_result = diagnostic_notation(*result);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << "(1) " << diagnostic_notation(*result) << "\n";
     }
     else
     {
-        std::cout << result.error().message() << "\n";
+        std::cout << "(1) " << result.error().message() << "\n";
     }
 
-    std::cout << "(2) ";
     if (auto result = map_view.at("qux"); result)
     {
-        auto notation_result = diagnostic_notation(*result);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << "(2) " << diagnostic_notation(*result) << "\n";
     }
     else
     {
-        std::cout << result.error().message() << "\n";
+        std::cout << "(2) " << result.error().message() << "\n";
     }
 }
 ```
@@ -108,14 +91,14 @@ Output:
 (2) Key not found
 ```
 
-#### Retrieve entries by unsigned key, starting from the beginning of the map
+#### Retrieve entries by unsigned integer key, starting from the beginning of the map
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <jsoncons_ext/cbor/diagnostic_notation.hpp>
+#include <vector>
 #include <string>
 #include <iostream>
-#include <cassert>
 
 int main()
 {
@@ -140,13 +123,7 @@ int main()
 
     if (auto result = map_view.at(1u); result)
     {
-        auto notation_result = diagnostic_notation(*result);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << "(1) " << diagnostic_notation(*result) << "\n";
     }
     else
     {
@@ -155,13 +132,7 @@ int main()
 
     if (auto result = map_view.at(4u); result)
     {
-        auto notation_result = diagnostic_notation(*result);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << "(2) " << diagnostic_notation(*result) << "\n";
     }
     else
     {

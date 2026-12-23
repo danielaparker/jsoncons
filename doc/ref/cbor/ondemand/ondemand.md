@@ -47,6 +47,7 @@ of CBOR multi-dimensional arrays ([RFC 8746](https://www.rfc-editor.org/info/rfc
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <jsoncons_ext/cbor/diagnostic_notation.hpp>
+#include <vector>
 #include <iostream>
 
 namespace cbor = jsoncons::cbor;
@@ -91,13 +92,7 @@ int main()
 
     for (const auto child : item.children())
     {
-        auto notation_result = diagnostic_notation(child);
-        if (!notation_result)
-        {
-            std::cout << notation_result.error().message() << "\n";
-            return 1;
-        }
-        std::cout << *notation_result << "\n";
+        std::cout << diagnostic_notation(child) << "\n";
     }
 }
 ```

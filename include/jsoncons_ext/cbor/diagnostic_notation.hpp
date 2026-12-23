@@ -16,6 +16,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <cassert>
 
 namespace jsoncons {
 namespace cbor {
@@ -135,7 +136,7 @@ void append_floating_point(double value, uint8_t additional_info,
 }
 
 inline 
-access_result<void> append_diagnostic_notation(const cbor_item& item,
+void append_diagnostic_notation(const cbor_item& item,
     std::string& str)
 {
     // Opening tags, outermost first.
@@ -185,12 +186,7 @@ access_result<void> append_diagnostic_notation(const cbor_item& item,
                         str += ", ";
                     }
 
-                    auto result =
-                        append_diagnostic_notation(child, str);
-                    if (!result)
-                    {
-                        return result;
-                    }
+                    append_diagnostic_notation(child, str);
 
                     first = false;
                 }
@@ -210,20 +206,14 @@ access_result<void> append_diagnostic_notation(const cbor_item& item,
                      cbor_major_type::byte_string)
             {
                 auto result = item.get_byte_string();
-                if (!result)
-                {
-                    return access_result<void>(jsoncons::unexpect, result.error());
-                }
+                assert(result); // By design, shouldn't happen
 
                 append_byte_string(*result, str);
             }
             else
             {
                 auto result = item.get_string();
-                if (!result)
-                {
-                    return access_result<void>(jsoncons::unexpect, result.error());
-                }
+                assert(result); // By design, shouldn't happen
 
                 append_quoted_string(*result, str);
             }
@@ -246,12 +236,7 @@ access_result<void> append_diagnostic_notation(const cbor_item& item,
                     str += ", ";
                 }
 
-                auto result =
-                    append_diagnostic_notation(child, str);
-                if (!result)
-                {
-                    return result;
-                }
+                append_diagnostic_notation(child, str);
 
                 first = false;
             }
@@ -276,21 +261,11 @@ access_result<void> append_diagnostic_notation(const cbor_item& item,
                     str += ", ";
                 }
 
-                auto key_result =
-                    append_diagnostic_notation(entry.first, str);
-                if (!key_result)
-                {
-                    return key_result;
-                }
+                append_diagnostic_notation(entry.first, str);
 
                 str += ": ";
 
-                auto value_result =
-                    append_diagnostic_notation(entry.second, str);
-                if (!value_result)
-                {
-                    return value_result;
-                }
+                append_diagnostic_notation(entry.second, str);
 
                 first = false;
             }
@@ -304,13 +279,9 @@ access_result<void> append_diagnostic_notation(const cbor_item& item,
                 item.additional_info() <= 27)
             {
                 auto result = item.get_double();
-                if (!result)
-                {
-                    return access_result<void>(jsoncons::unexpect, result.error());
-                }
+                assert (result);  // By design shouldn't happen
 
-                append_floating_point(
-                    *result, item.additional_info(), str);
+                append_floating_point(*result, item.additional_info(), str);
             }
             else
             {
@@ -347,22 +318,16 @@ access_result<void> append_diagnostic_notation(const cbor_item& item,
 
     // Closing tags.
     str.append(tag_count, ')');
-
-    return {};
 }
 
 } // namespace detail
 
 inline
-access_result<std::string> diagnostic_notation(const cbor_item& item)
+std::string diagnostic_notation(const cbor_item& item)
 {
     std::string buf;
-    auto result = detail::append_diagnostic_notation(item, buf);
-    if (!result)
-    {
-        return access_result<std::string>{jsoncons::unexpect, result.error()};
-    }
-    return access_result<std::string>(std::move(buf));
+    detail::append_diagnostic_notation(item, buf);
+    return buf;
 }
 
 } // namespace ondemand

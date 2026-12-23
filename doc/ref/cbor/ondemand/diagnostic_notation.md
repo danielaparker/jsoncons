@@ -3,7 +3,7 @@
 ```cpp
 #include <jsoncons_ext/cbor/diagnostic_notation.hpp>
 
-access_result<std::string> diagnostic_notation(const cbor_item& item);
+std::string diagnostic_notation(const cbor_item& item);
 ```
 
 Produces the CBOR diagnostic notation for an item.
@@ -19,9 +19,7 @@ Name|Description
 
 #### Return value
 
-On success, an `access_result<std::string>` containing the diagnostic notation.
-
-On failure, an unexpected value of type access_error.
+A `std::string` containing the diagnostic notation.
 
 #### Exceptions
 
