@@ -24,6 +24,27 @@ namespace ondemand {
 
 namespace detail {
 
+enum class diagnostic_mode : uint8_t
+{
+    array,
+    map,
+    byte_string,
+    text_string
+};
+
+using child_iterator = decltype(
+    std::declval<const cbor_item&>().children().begin());
+
+struct diagnostic_frame
+{
+    diagnostic_mode mode;
+    child_iterator current;
+    child_iterator end;
+    std::size_t tag_count;
+    bool first;
+    bool is_key;
+};
+
 inline 
 void append_quoted_string(jsoncons::string_view value, std::string& str)
 {
@@ -135,29 +156,16 @@ void append_floating_point(double value, uint8_t additional_info,
     }
 }
 
-inline 
-void append_diagnostic_notation(const cbor_item& item,
-    std::string& str)
+inline
+void append_scalar_diagnostic_notation(
+    const cbor_item& item, std::string& str)
 {
-    // Opening tags, outermost first.
-    std::size_t tag_count = 0;
-
-    for (auto tag : item.tags())
-    {
-        str += std::to_string(tag);
-        str += '(';
-        ++tag_count;
-    }
-
     switch (item.major_type())
     {
         case cbor_major_type::unsigned_integer:
-        {
             str += std::to_string(item.argument());
             break;
-        }
         case cbor_major_type::negative_integer:
-        {
             str += '-';
 
             if (item.argument() ==
@@ -170,154 +178,155 @@ void append_diagnostic_notation(const cbor_item& item,
                 str += std::to_string(item.argument() + 1);
             }
             break;
-        }
         case cbor_major_type::byte_string:
+        {
+            assert(!item.indefinite());
+            auto result = item.get_byte_string();
+            assert(result); // By design, shouldn't happen
+            append_byte_string(*result, str);
+            break;
+        }
         case cbor_major_type::text_string:
         {
-            if (item.indefinite())
-            {
-                str += "(_ ";
-
-                bool first = true;
-                for (const auto child : item.children())
-                {
-                    if (!first)
-                    {
-                        str += ", ";
-                    }
-
-                    append_diagnostic_notation(child, str);
-
-                    first = false;
-                }
-
-                // Distinguish empty indefinite-length byte
-                // strings from empty indefinite-length text strings.
-                if (first)
-                {
-                    str += item.major_type() ==
-                           cbor_major_type::byte_string
-                         ? "h''" : "\"\"";
-                }
-
-                str += ')';
-            }
-            else if (item.major_type() ==
-                     cbor_major_type::byte_string)
-            {
-                auto result = item.get_byte_string();
-                assert(result); // By design, shouldn't happen
-
-                append_byte_string(*result, str);
-            }
-            else
-            {
-                auto result = item.get_string();
-                assert(result); // By design, shouldn't happen
-
-                append_quoted_string(*result, str);
-            }
-            break;
-        }
-        case cbor_major_type::array:
-        {
-            str += '[';
-
-            if (item.indefinite())
-            {
-                str += "_ ";
-            }
-
-            bool first = true;
-            for (const auto child : item.children())
-            {
-                if (!first)
-                {
-                    str += ", ";
-                }
-
-                append_diagnostic_notation(child, str);
-
-                first = false;
-            }
-
-            str += ']';
-            break;
-        }
-        case cbor_major_type::map:
-        {
-            str += '{';
-
-            if (item.indefinite())
-            {
-                str += "_ ";
-            }
-
-            bool first = true;
-            for (const auto entry : item.as_map())
-            {
-                if (!first)
-                {
-                    str += ", ";
-                }
-
-                append_diagnostic_notation(entry.first, str);
-
-                str += ": ";
-
-                append_diagnostic_notation(entry.second, str);
-
-                first = false;
-            }
-
-            str += '}';
+            assert(!item.indefinite());
+            auto result = item.get_string();
+            assert(result); // By design, shouldn't happen
+            append_quoted_string(*result, str);
             break;
         }
         case cbor_major_type::simple:
         {
-            if (item.additional_info() >= 25 &&
-                item.additional_info() <= 27)
-            {
-                auto result = item.get_double();
-                assert (result);  // By design shouldn't happen
-
-                append_floating_point(*result, item.additional_info(), str);
-            }
-            else
-            {
-                switch (item.argument())
+                const auto ai = item.additional_info();
+                if (ai >= 25 && ai <= 27)
                 {
-                    case 20:
-                        str += "false";
-                        break;
-                    case 21:
-                        str += "true";
-                        break;
-                    case 22:
-                        str += "null";
-                        break;
-                    case 23:
-                        str += "undefined";
-                        break;
-                    default:
-                        str += "simple(";
-                        str += std::to_string(item.argument());
-                        str += ')';
-                        break;
+                    auto result = item.get_double();
+                    assert (result);  // By design shouldn't happen
+
+                    append_floating_point(*result, ai, str);
                 }
-            }
-            break;
+                else
+                {
+                    switch (item.argument())
+                    {
+                        case 20:
+                            str += "false";
+                            break;
+                        case 21:
+                            str += "true";
+                            break;
+                        case 22:
+                            str += "null";
+                            break;
+                        case 23:
+                            str += "undefined";
+                            break;
+                        default:
+                            str += "simple(";
+                            str += std::to_string(item.argument());
+                            str += ')';
+                            break;
+                    }
+                }
+                break;
         }
+        case cbor_major_type::array:
+        case cbor_major_type::map:
         case cbor_major_type::tag:
-        {
-            // Leading tags have already been processed.
-            assert(false);
+            assert(false); // Handled by the traversal code
             break;
+    }
+}
+
+inline void begin_diagnostic_item(
+    const cbor_item& item,
+    std::string& str,
+    std::vector<diagnostic_frame>& stack)
+{
+    std::size_t tag_count = 0;
+
+    for (auto tag : item.tags())
+    {
+        str += std::to_string(tag);
+        str += '(';
+        ++tag_count;
+    }
+
+    diagnostic_mode mode;
+
+    switch (item.major_type())
+    {
+        case cbor_major_type::array:
+            str += item.indefinite() ? "[_ " : "[";
+            mode = diagnostic_mode::array;
+            break;
+
+        case cbor_major_type::map:
+            str += item.indefinite() ? "{_ " : "{";
+            mode = diagnostic_mode::map;
+            break;
+
+        case cbor_major_type::byte_string:
+            if (!item.indefinite())
+            {
+                append_scalar_diagnostic_notation(item, str);
+                str.append(tag_count, ')');
+                return;
+            }
+            mode = diagnostic_mode::byte_string;
+            break;
+
+        case cbor_major_type::text_string:
+            if (!item.indefinite())
+            {
+                append_scalar_diagnostic_notation(item, str);
+                str.append(tag_count, ')');
+                return;
+            }
+            mode = diagnostic_mode::text_string;
+            break;
+
+        default:
+            append_scalar_diagnostic_notation(item, str);
+            str.append(tag_count, ')');
+            return;
+    }
+
+    auto children = item.children();
+    auto first = children.begin();
+    auto last = children.end();
+
+    // Handle indefinite-length strings containing no chunks.
+    if (first == last)
+    {
+        if (mode == diagnostic_mode::byte_string)
+        {
+            str += "h''_";
+            str.append(tag_count, ')');
+            return;
+        }
+
+        if (mode == diagnostic_mode::text_string)
+        {
+            str += "\"\"_";
+            str.append(tag_count, ')');
+            return;
         }
     }
 
-    // Closing tags.
-    str.append(tag_count, ')');
+    if (mode == diagnostic_mode::byte_string ||
+        mode == diagnostic_mode::text_string)
+    {
+        str += "(_ ";
+    }
+
+    stack.push_back(diagnostic_frame{
+        mode,
+        first,
+        last,
+        tag_count,
+        true,
+        true
+    });
 }
 
 } // namespace detail
@@ -325,9 +334,68 @@ void append_diagnostic_notation(const cbor_item& item,
 inline
 std::string diagnostic_notation(const cbor_item& item)
 {
-    std::string buf;
-    detail::append_diagnostic_notation(item, buf);
-    return buf;
+    std::string str;
+    std::vector<detail::diagnostic_frame> stack;
+
+    detail::begin_diagnostic_item(item, str, stack);
+
+    while (!stack.empty())
+    {
+        auto& frame = stack.back();
+
+        if (frame.current == frame.end)
+        {
+            switch (frame.mode)
+            {
+                case detail::diagnostic_mode::array:
+                    str += ']';
+                    break;
+
+                case detail::diagnostic_mode::map:
+                    str += '}';
+                    break;
+
+                case detail::diagnostic_mode::byte_string:
+                case detail::diagnostic_mode::text_string:
+                    str += ')';
+                    break;
+            }
+
+            str.append(frame.tag_count, ')');
+            stack.pop_back();
+            continue;
+        }
+
+        if (frame.mode == detail::diagnostic_mode::map)
+        {
+            if (frame.is_key)
+            {
+                if (!frame.first)
+                {
+                    str += ", ";
+                }
+            }
+            else
+            {
+                str += ": ";
+            }
+
+            frame.is_key = !frame.is_key;
+        }
+        else if (!frame.first)
+        {
+            str += ", ";
+        }
+
+        frame.first = false;
+
+        auto child = *frame.current;
+        ++frame.current;
+
+        detail::begin_diagnostic_item(child, str, stack);
+    }
+
+    return str;
 }
 
 } // namespace ondemand
