@@ -129,6 +129,10 @@ master (1.11.0 preview)
 
   - Git PR #856: jsonschema: report the correct keyword for unevaluatedItems
 
+  - Git PR #857: base64: reject a trailing group of one character when decoding
+
+  - Git PR #858: cbor: read mantissa tags before switching on major type
+
 - Changes:
 
   - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has
