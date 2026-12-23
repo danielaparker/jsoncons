@@ -49,6 +49,27 @@ traversing deeply nested items.
 #include <iostream>
 #include <cassert>
 
+template <typename Iterator>
+bool print_entry(Iterator it)
+{
+    auto key_result = diagnostic_notation((*it).first);
+    if (!key_result)
+    {
+        std::cout << key_result.error().message() << "\n";
+        return false;
+    }
+
+    auto value_result = diagnostic_notation((*it).second);
+    if (!value_result)
+    {
+        std::cout << value_result.error().message() << "\n";
+        return false;
+    }
+
+    std::cout << *key_result << ": " << *value_result << "\n";
+    return true;
+}
+
 int main()
 {
     const std::vector<uint8_t> data = {
@@ -69,45 +90,31 @@ int main()
     }
     auto item = *item_result;
     auto map_view = item.as_map();
-    std::string key;
-    std::string value;
 
     auto it = map_view.find("foo");
-    if (it == map_view.end())
+    if (it == map_view.end() || !print_entry(it))
     {
         return 1;
-    }
-    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
-    {
-        std::cout << "(1) " << key << ": " << value << "\n";
     }
 
     it = map_view.find("bar");
-    if (it == map_view.end())
+    if (it == map_view.end() || !print_entry(it))
     {
         return 1;
-    }
-    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
-    {
-        std::cout << "(2) " << key << ": " << value << "\n";
     }
 
     it = map_view.find("baz");
-    if (it == map_view.end())
+    if (it == map_view.end() || !print_entry(it))
     {
         return 1;
-    }
-    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
-    {
-        std::cout << "(3) " << key << ": " << value << "\n";
     }
 }
 ```
 Output:
 ```
-foo: 1
-bar: 2
-baz: 3
+"foo": 1
+"bar": 2
+"baz": 3
 ```
 
 #### Find entries by key using the previous search result as a hint
@@ -118,6 +125,27 @@ baz: 3
 #include <string>
 #include <iostream>
 #include <cassert>
+
+template <typename Iterator>
+bool print_entry(Iterator it)
+{
+    auto key_result = diagnostic_notation((*it).first);
+    if (!key_result)
+    {
+        std::cout << key_result.error().message() << "\n";
+        return false;
+    }
+
+    auto value_result = diagnostic_notation((*it).second);
+    if (!value_result)
+    {
+        std::cout << value_result.error().message() << "\n";
+        return false;
+    }
+
+    std::cout << *key_result << ": " << *value_result << "\n";
+    return true;
+}
 
 int main()
 {
@@ -138,43 +166,29 @@ int main()
     }
     auto item = *item_result;
     auto map_view = item.as_map();
-    std::string key;
-    std::string value;
 
     auto it = map_view.find("foo");
-    if (it == map_view.end())
+    if (it == map_view.end() || !print_entry(it))
     {
         return 1;
-    }
-    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
-    {
-        std::cout << "(1) " << key << ": " << value << "\n";
     }
 
     it = map_view.find(it, "bar");
-    if (it == map_view.end())
+    if (it == map_view.end() || !print_entry(it))
     {
         return 1;
-    }
-    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
-    {
-        std::cout << "(2) " << key << ": " << value << "\n";
     }
 
     it = map_view.find(it, "baz");
-    if (it == map_view.end())
+    if (it == map_view.end() || !print_entry(it))
     {
         return 1;
-    }
-    if (diagnostic_notation((*it).first, key) && diagnostic_notation((*it).second, value))
-    {
-        std::cout << "(3) " << key << ": " << value << "\n";
     }
 }
 ```
 Output:
 ```
-foo: 1
-bar: 2
-baz: 3
+"foo": 1
+"bar": 2
+"baz": 3
 ```

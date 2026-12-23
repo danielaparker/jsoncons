@@ -68,15 +68,17 @@ int main()
     }
     auto item = *item_result;
     auto map_view = item.as_map();   
-    std::string str;
 
     std::cout << "(1) ";
     if (auto result = map_view.at("bar"); result)
     {
-        if (diagnostic_notation(*result,str))
+        auto notation_result = diagnostic_notation(*result);
+        if (!notation_result)
         {
-            std::cout << str << "\n";
+            std::cout << notation_result.error().message() << "\n";
+            return 1;
         }
+        std::cout << *notation_result << "\n";
     }
     else
     {
@@ -86,10 +88,13 @@ int main()
     std::cout << "(2) ";
     if (auto result = map_view.at("qux"); result)
     {
-        if (diagnostic_notation(*result, str))
+        auto notation_result = diagnostic_notation(*result);
+        if (!notation_result)
         {
-            std::cout << str << "\n";
+            std::cout << notation_result.error().message() << "\n";
+            return 1;
         }
+        std::cout << *notation_result << "\n";
     }
     else
     {
@@ -132,26 +137,31 @@ int main()
     }
     auto item = *item_result;
     auto map_view = item.as_map();
-    std::string str;
 
     if (auto result = map_view.at(1u); result)
     {
-        if (diagnostic_notation(*result, str))
+        auto notation_result = diagnostic_notation(*result);
+        if (!notation_result)
         {
-            std::cout << "(1) " << str << "\n";
+            std::cout << notation_result.error().message() << "\n";
+            return 1;
         }
+        std::cout << *notation_result << "\n";
     }
     else
     {
         std::cout << "(1) " << result.error().message() << "\n";
     }
 
-    if (auto result = map_view.at(4u))
+    if (auto result = map_view.at(4u); result)
     {
-        if (diagnostic_notation(*result, str))
+        auto notation_result = diagnostic_notation(*result);
+        if (!notation_result)
         {
-            std::cout << "(2) "  << result.error().message() << "\n";
+            std::cout << notation_result.error().message() << "\n";
+            return 1;
         }
+        std::cout << *notation_result << "\n";
     }
     else
     {
