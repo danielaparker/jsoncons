@@ -602,14 +602,6 @@ namespace ondemand_detail {
 
         item_head() noexcept = default;
 
-        item_head(const item_head& other)
-            : major_type(other.major_type),
-              additional_info(other.additional_info),
-              type(other.type),
-              value(other.value)
-        {
-        }
-
         bool indefinite() const noexcept
         {
             return additional_info == cbor::detail::additional_info::indefinite_length;
@@ -625,6 +617,15 @@ namespace ondemand_detail {
             return cbor::is_integer(major_type);
         }
     };
+
+    static_assert(std::is_trivially_copyable<item_head>::value,
+        "item_head must be trivially copyable");
+    static_assert(std::is_trivially_copy_constructible<item_head>::value,
+        "item_head must be trivially copy constructible");
+    static_assert(std::is_trivially_copy_assignable<item_head>::value,
+        "item_head must be trivially copy assignable");
+    static_assert(std::is_trivially_destructible<item_head>::value,
+        "item_head must be trivially destructible");
 
     inline cbor_major_type major_type(const item_head& head) noexcept
     {
@@ -1117,7 +1118,7 @@ class cbor_item
 {
     span<const uint8_t> bytes_;
     ondemand_detail::item_head head_;
-    const uint8_t* content_;   // first byte after the untagged head
+    const uint8_t* content_{nullptr};   // first byte after the untagged head
 public:
 
     // Helper types
@@ -1128,9 +1129,6 @@ public:
     struct bigfloat_full_exp;
     struct bigfloat;
     struct multi_array;
-
-    cbor_item(const cbor_item& other) = default;
-    cbor_item& operator=(const cbor_item& other) = default;
 
     // The item's complete encoding, including leading tags.
     span<const uint8_t> encoded_bytes() const noexcept
@@ -1385,6 +1383,15 @@ private:
     access_result<void> copy_typed_array_(uint64_t tag, ResizableArray& dest) const;
 };
 
+static_assert(std::is_trivially_copyable<cbor_item>::value,
+    "cbor_item must be trivially copyable");
+static_assert(std::is_trivially_copy_constructible<cbor_item>::value,
+    "cbor_item must be trivially copy constructible");
+static_assert(std::is_trivially_copy_assignable<cbor_item>::value,
+    "cbor_item must be trivially copy assignable");
+static_assert(std::is_trivially_destructible<cbor_item>::value,
+    "cbor_item must be trivially destructible");
+
 struct cbor_item::full_integer
 {
     bool is_negative{false};
@@ -1542,6 +1549,15 @@ private:
         next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
     }
 };
+
+static_assert(std::is_trivially_copyable<cbor_item::child_iterator>::value,
+    "cbor_item::child_iterator must be trivially copyable");
+static_assert(std::is_trivially_copy_constructible<cbor_item::child_iterator>::value,
+    "cbor_item::child_iterator must be trivially copy constructible");
+static_assert(std::is_trivially_copy_assignable<cbor_item::child_iterator>::value,
+    "cbor_item::child_iterator must be trivially copy assignable");
+static_assert(std::is_trivially_destructible<cbor_item::child_iterator>::value,
+    "cbor_item::child_iterator must be trivially destructible");
 
 class cbor_item::child_view
 {
