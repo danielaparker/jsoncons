@@ -841,11 +841,13 @@ namespace ondemand_detail {
     }
 
     // Head of the item's content, past any leading semantic tags.
-    JSONCONS_FORCE_INLINE cbor_errc read_value_head(const uint8_t*& p, const uint8_t* end, item_head& head)
+    JSONCONS_FORCE_INLINE 
+    expected<item_head,cbor_errc> read_value_head(const uint8_t*& p, const uint8_t* end)
     {
+        using result_type = expected<item_head,cbor_errc>;
         if (p >= end)
         {
-            return cbor_errc::unexpected_eof;
+            return result_type(unexpect, cbor_errc::unexpected_eof);
         }
 
         uint64_t tag{0};
@@ -855,16 +857,17 @@ namespace ondemand_detail {
             cbor_errc ec = read_unsigned_integer(info, p, end, tag);
             if (ec != cbor_errc{})
             {
-                return ec;
+                return result_type(unexpect, ec);
             }
         }
 
         auto head_result = read_head(p, end);
         if (!head_result)
         {
-            return head_result.error();
+            return head_result;
         }
-        head = *head_result;
+
+        item_head& head(*head_result);
 
         // set cbor_type
         if (head.major_type == cbor_major_type::simple)
@@ -882,7 +885,7 @@ namespace ondemand_detail {
             }
         }
 
-        return cbor_errc{};
+        return head_result;
     }
 
     template <typename Validation>
@@ -1055,16 +1058,17 @@ namespace ondemand_detail {
                     }
                 }
 
-                cbor_errc ec = read_value_head(p, end, head);
-                if (ec != cbor_errc{})
+                auto head_result = read_value_head(p, end);
+                if (!head_result)
                 {
-                    return ec;
+                    return head_result.error();
                 }
+                head = *head_result;
                 if (head.is_container())
                 {
                     break;
                 }
-                ec = skip_scalar_or_string(head, p, end, validation);
+                auto ec = skip_scalar_or_string(head, p, end, validation);
                 if (ec != cbor_errc{})
                 {
                     return ec;
@@ -1106,9 +1110,9 @@ namespace ondemand_detail {
                 return p;
             }
             --left;
-            ec = read_value_head(p, end, head);
-            assert(ec == cbor_errc{});
-            (void)ec;
+            auto head_result = read_value_head(p, end);
+            assert(head_result);
+            head = *head_result;
         }
     }
 
@@ -1554,9 +1558,9 @@ private:
         }
 
         const uint8_t* p = pos_;
-        cbor_errc ec = ondemand_detail::read_value_head(p, end_, head_);
-        assert(ec == cbor_errc{});
-        (void)ec;
+        auto head_result = ondemand_detail::read_value_head(p, end_);
+        assert(head_result);
+        head_ = *head_result;
         content_ = p;
         next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
     }
@@ -1706,9 +1710,9 @@ private:
         }
 
         const uint8_t* p = pos_;
-        cbor_errc ec = ondemand_detail::read_value_head(p, end_, head_);
-        assert(ec == cbor_errc{});
-        (void)ec;
+        auto head_result = ondemand_detail::read_value_head(p, end_);
+        assert(head_result);
+        head_ = *head_result;
         content_ = p;
         next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
     }
@@ -1881,12 +1885,12 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
     const uint8_t* end = p + input.size();
     cbor_errc ec{};
 
-    ondemand_detail::item_head head;
-    ec = ondemand_detail::read_value_head(p, end, head);
+    auto head_result = ondemand_detail::read_value_head(p, end);
     const uint8_t* content = p;
 
-    if (ec == cbor_errc{})
+    if (head_result)
     {
+        ondemand_detail::item_head& head(*head_result);
         if (head.is_container())
         {
             if (options.validate_utf8())
@@ -1911,16 +1915,21 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
                 ec = ondemand_detail::skip_scalar_or_string(head, p, end, no_utf8_validation{});
             }
         }
+        if (ec != cbor_errc{})
+        {
+            return expected<cbor_sequence, read_error>(unexpect,
+                ec, static_cast<std::size_t>(p - input.data()));
+        }
+        return cbor_sequence{
+            ondemand_detail::item_access::make(
+                span<const uint8_t>(input.data(), static_cast<std::size_t>(p - input.data())), head, content),
+                span<const uint8_t>(p, static_cast<std::size_t>(end - p))};
     }
-    if (ec != cbor_errc{})
+    else
     {
         return expected<cbor_sequence, read_error>(unexpect,
-            ec, static_cast<std::size_t>(p - input.data()));
+            head_result.error(), static_cast<std::size_t>(p - input.data()));
     }
-    return cbor_sequence{
-        ondemand_detail::item_access::make(
-            span<const uint8_t>(input.data(), static_cast<std::size_t>(p - input.data())), head, content),
-        span<const uint8_t>(p, static_cast<std::size_t>(end - p))};
 }
 
 // Like read_sequence, but `input` must hold exactly one item: trailing bytes are
