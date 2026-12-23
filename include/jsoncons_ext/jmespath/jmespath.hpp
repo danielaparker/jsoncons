@@ -1133,7 +1133,7 @@ namespace detail {
             if (is_expression())
             {
                 JSONCONS_ASSERT(expression_ != nullptr);
-                return expression_->is_projection();;
+                return expression_->is_projection();
             }
             return false; 
         }

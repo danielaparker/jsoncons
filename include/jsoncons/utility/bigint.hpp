@@ -168,9 +168,9 @@ public:
             using unsigned_type = typename std::make_unsigned<T>::type;
 
             auto u = n < 0 ? (unsigned_type(0) - static_cast<unsigned_type>(n)) : static_cast<unsigned_type>(n);
-            values_[0] = word_type(u & max_word);;
+            values_[0] = word_type(u & max_word);
             u >>= word_bits;
-            values_[1] = word_type(u & max_word);;
+            values_[1] = word_type(u & max_word);
         }
 
         template <typename T>
@@ -182,9 +182,9 @@ public:
             is_negative_(false),
             size_(n == 0 ? 0 : inlined_capacity)
         {
-            values_[0] = word_type(n & max_word);;
+            values_[0] = word_type(n & max_word);
             n >>= word_bits;
-            values_[1] = word_type(n & max_word);;
+            values_[1] = word_type(n & max_word);
         }
 
         inlined_storage(const inlined_storage& stor)

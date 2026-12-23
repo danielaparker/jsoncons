@@ -344,14 +344,14 @@ TEST_CASE("jsonpointer unflatten tests 3")
     }
     SECTION("array of empty objects")
     {
-        jsoncons::json original = jsoncons::json::parse(R"([{},{"foo":{} }])");;
+        jsoncons::json original = jsoncons::json::parse(R"([{},{"foo":{} }])");
         auto flattened = jsoncons::jsonpointer::flatten(original);
         auto unflattened = jsoncons::jsonpointer::unflatten(flattened);
         CHECK(original == unflattened);    
     }
     SECTION("object with empty objects")
     {
-        jsoncons::json original = jsoncons::json::parse(R"({"foo":{}, "bar" : {"foo":{}}})");;
+        jsoncons::json original = jsoncons::json::parse(R"({"foo":{}, "bar" : {"foo":{}}})");
         auto flattened = jsoncons::jsonpointer::flatten(original);
         auto unflattened = jsoncons::jsonpointer::unflatten(flattened);
         CHECK(original == unflattened);    

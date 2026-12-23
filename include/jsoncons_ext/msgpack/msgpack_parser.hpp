@@ -540,7 +540,7 @@ private:
                     bool is_timestamp = false; 
                     if (ext_type == -1)
                     {
-                        is_timestamp = true;;
+                        is_timestamp = true;
                     }
 
                     // payload

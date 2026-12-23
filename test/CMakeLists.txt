@@ -154,7 +154,7 @@ add_executable(unit_tests
               #corelib/src/try_to_json_tests.cpp
               #corelib/src/utility/bigdec_tests.cpp
               #corelib/src/utility/bigfloat_conv_tests.cpp
-              #corelib/src/utility/bigint_tests.cpp
+               corelib/src/utility/bigint_tests.cpp
               #corelib/src/utility/byte_string_tests.cpp
               #corelib/src/utility/conversion_tests.cpp
               #corelib/src/utility/heap_string_tests.cpp
@@ -187,7 +187,7 @@ add_executable(unit_tests
               #jsonpath/src/jsonpath_stateful_allocator_tests.cpp
               #jsonpath/src/jsonpath_test_suite.cpp
               #jsonpath/src/path_node_tests.cpp
-              #jsonpointer/src/jsonpointer_flatten_tests.cpp
+               jsonpointer/src/jsonpointer_flatten_tests.cpp
               #jsonpointer/src/jsonpointer_tests.cpp
               #jsonschema/src/abort_early_tests.cpp
               #jsonschema/src/custom_message_tests.cpp

@@ -1119,12 +1119,12 @@ namespace jsonschema {
 
         bool always_fails() const final
         {
-            return schema_val_ ? schema_val_->always_succeeds() : false;;
+            return schema_val_ ? schema_val_->always_succeeds() : false;
         }          
 
         bool always_succeeds() const final
         {
-            return schema_val_ ? schema_val_->always_fails() : false;;
+            return schema_val_ ? schema_val_->always_fails() : false;
         }
 
     private:

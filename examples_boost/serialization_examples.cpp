@@ -131,7 +131,7 @@ void serialization_example3()
         std::cout << pretty_print(val,options1) << std::endl;
 
         auto options = json_options{}
-            .object_object_line_splits(line_split_kind::new_line);;
+            .object_object_line_splits(line_split_kind::new_line);
         std::cout << pretty_print(val,options) << std::endl;
     }
 

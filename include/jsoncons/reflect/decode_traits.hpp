@@ -151,7 +151,7 @@ struct decode_traits<T,
         {
             return result_type(jsoncons::unexpect, ec, cursor.line(), cursor.column());
         }
-        buffer_type buf(aset.get_temp_allocator());;
+        buffer_type buf(aset.get_temp_allocator());
         unicode_traits::convert(val.data(), val.size(), buf);
         return result_type{in_place, buf.data(), buf.size()};
     }

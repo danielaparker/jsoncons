@@ -57,10 +57,10 @@ TEST_CASE("basic_bigint tests")
         {
             CHECK_FALSE(b.is_odd());
             CHECK(b.is_even());
-            ++b;;
+            ++b;
             CHECK(b.is_odd());
             CHECK_FALSE(b.is_even());
-            ++b;;
+            ++b;
         }
     }
 }
