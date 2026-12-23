@@ -159,7 +159,7 @@ namespace cbor_tag {
     JSONCONS_INLINE_CONSTEXPR uint64_t multi_array_row_major    = 40;
     JSONCONS_INLINE_CONSTEXPR uint64_t homogeneous_array        = 41;
     JSONCONS_INLINE_CONSTEXPR uint64_t multi_array_column_major = 1040;
-};
+} // namespace cbor_tag
 
 enum class array_layout
 {
