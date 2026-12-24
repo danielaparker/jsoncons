@@ -606,7 +606,6 @@ namespace ondemand_detail {
     {
         cbor::cbor_major_type major_type{};
         uint8_t additional_info{0};
-        cbor_type type{};
         uint64_t value{0};
 
         item_head() noexcept = default;
@@ -706,31 +705,7 @@ namespace ondemand_detail {
             }
         }
 
-        auto head_result = read_head(p, end);
-        if (!head_result)
-        {
-            return head_result;
-        }
-
-        item_head& head(*head_result);
-
-        // set cbor_type
-        if (head.major_type == cbor_major_type::simple)
-        {
-            head.type = simple_types[head.additional_info];
-        }
-        else
-        {
-            head.type = static_cast<cbor_type>(
-                static_cast<uint8_t>(head.major_type) << 5);
-
-            if (tag != cbor::no_tag)
-            {
-                head.type = classify_tag(tag, head.type);
-            }
-        }
-
-        return head_result;
+        return read_head(p, end);
     }
 
     template <typename Validation>
@@ -1289,7 +1264,7 @@ namespace ondemand_detail {
     struct item_access
     {
         static cbor_item make(const uint8_t* data, std::size_t size, 
-            cbor::cbor_major_type major_type, uint8_t additional_info, cbor_type, uint64_t value,
+            cbor::cbor_major_type major_type, uint8_t additional_info, uint64_t value,
             const uint8_t* content) noexcept
         {
             cbor_type type;
@@ -1379,7 +1354,7 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
         return cbor_sequence{
             ondemand_detail::item_access::make(
                 input.data(), static_cast<std::size_t>(p - input.data()), 
-                head.major_type, head.additional_info, head.type, head.value, content),
+                head.major_type, head.additional_info, head.value, content),
                 span<const uint8_t>(p, static_cast<std::size_t>(end - p))};
     }
     else
@@ -1451,7 +1426,7 @@ public:
         assert(pos_ != nullptr);
         return ondemand_detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+            head_.major_type, head_.additional_info, head_.value, content_);
     }
 
     child_iterator& operator++()
@@ -1591,7 +1566,7 @@ public:
         assert(pos_ != nullptr);
         return reference{key_, ondemand_detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_)};
+            head_.major_type, head_.additional_info, head_.value, content_)};
     }
 
     map_iterator& operator++()
@@ -1601,7 +1576,7 @@ public:
         {
             key_ = ondemand_detail::item_access::make(
                 pos_, static_cast<std::size_t>(next_ - pos_),
-                head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+                head_.major_type, head_.additional_info, head_.value, content_);
             advance();
         }
         return *this;
@@ -1615,7 +1590,7 @@ public:
         {
             key_ = ondemand_detail::item_access::make(
                 pos_, static_cast<std::size_t>(next_ - pos_),
-                head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+                head_.major_type, head_.additional_info, head_.value, content_);
             advance();
         }
         return temp;
@@ -1640,7 +1615,7 @@ private:
         advance();
         key_ = ondemand_detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+            head_.major_type, head_.additional_info, head_.value, content_);
         advance();
     }
 
