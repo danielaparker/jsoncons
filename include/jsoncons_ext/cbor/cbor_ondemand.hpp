@@ -80,9 +80,10 @@ struct no_utf8_validation
 };
 
 inline
-std::size_t head_size(uint8_t ai) noexcept
+std::size_t head_size(uint8_t additional_info) noexcept
 {
-    return ai < 24 ? 1 : 1 + (1u << (ai - 24));
+    return additional_info < 24 || (additional_info == cbor::detail::additional_info::indefinite_length)
+        ? 1 : 1 + (std::size_t(1) << (additional_info - 24));
 }
 
 inline
@@ -422,7 +423,7 @@ public:
     bool empty() const noexcept { return first_ == stop_; }
     uint64_t front() const noexcept {return empty() ? no_tag : *begin();}
 
-private:
+//private:
     friend class cbor_item;
     tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
@@ -501,11 +502,14 @@ public:
         return tmp;
     }
 
-    friend bool operator==(
-        const reverse_tag_iterator& a,
-        const reverse_tag_iterator& b) noexcept
+    friend bool operator==(const reverse_tag_iterator& a, const reverse_tag_iterator& b) noexcept
     {
         return a.current_ == b.current_;
+    }
+
+    friend bool operator!=(const reverse_tag_iterator& a, const reverse_tag_iterator& b) noexcept
+    {
+        return a.current_ != b.current_;
     }
 };
 
@@ -1285,7 +1289,7 @@ namespace ondemand_detail {
     struct item_access
     {
         static cbor_item make(const uint8_t* data, std::size_t size, 
-            cbor::cbor_major_type major_type, uint8_t additional_info, cbor_type type1, uint64_t value,
+            cbor::cbor_major_type major_type, uint8_t additional_info, cbor_type, uint64_t value,
             const uint8_t* content) noexcept
         {
             cbor_type type;
@@ -1298,16 +1302,16 @@ namespace ondemand_detail {
             {
                 type = static_cast<cbor_type>(static_cast<uint8_t>(major_type) << 5);
 
-                reverse_tag_view rtags(data, content-head_size(additional_info));
-                uint64_t tag = rtags.front();
+                uint64_t tag = cbor::no_tag;
+                tag_view tags(data, content-head_size(additional_info));
+                for (auto t : tags)
+                {
+                    tag = t;
+                }
                 if (tag != cbor::no_tag)
                 {
                     type = classify_tag(tag, type);
                 }
-            }
-            if (type != type1)
-            {
-                std::cout << std::hex << "type: " << (int)type << ", type1: " << (int)type1 << "\n";
             }
 
             return cbor_item(data, size, 
