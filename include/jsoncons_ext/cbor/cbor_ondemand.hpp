@@ -685,7 +685,7 @@ namespace ondemand_detail {
             return result_type(unexpect, cbor_errc::unexpected_eof);
         }
 
-        uint64_t tag{0};
+        uint64_t tag{cbor::no_tag};
         while (p < end && get_major_type(*p) == cbor_major_type::tag)
         {
             uint8_t info = get_additional_info(*p++);
@@ -714,7 +714,7 @@ namespace ondemand_detail {
             head.type = static_cast<cbor_type>(
                 static_cast<uint8_t>(head.major_type) << 5);
 
-            if (tag != 0)
+            if (tag != cbor::no_tag)
             {
                 head.type = classify_tag(tag, head.type);
             }
@@ -1565,10 +1565,13 @@ public:
     map_iterator& operator++()
     {
         advance();
-        key_ = ondemand_detail::item_access::make(
-            pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_);
-        advance();
+        if (pos_ != nullptr)
+        {
+            key_ = ondemand_detail::item_access::make(
+                pos_, static_cast<std::size_t>(next_ - pos_),
+                head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+            advance();
+        }
         return *this;
     }
 
@@ -1576,10 +1579,13 @@ public:
     {
         map_iterator temp = *this;
         advance();
-        key_ = ondemand_detail::item_access::make(
-            pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_);
-        advance();
+        if (pos_ != nullptr)
+        {
+            key_ = ondemand_detail::item_access::make(
+                pos_, static_cast<std::size_t>(next_ - pos_),
+                head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+            advance();
+        }
         return temp;
     }
 
