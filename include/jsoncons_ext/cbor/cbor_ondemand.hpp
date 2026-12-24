@@ -79,20 +79,6 @@ struct no_utf8_validation
     }
 };
 
-inline
-std::size_t head_size(uint8_t additional_info) noexcept
-{
-    return additional_info < 24 || (additional_info == cbor::detail::additional_info::indefinite_length)
-        ? 1 : 1 + (std::size_t(1) << (additional_info - 24));
-}
-
-inline
-std::size_t tag_size(uint8_t initial) noexcept
-{
-    unsigned ai = initial & 0x1F;
-    return ai < 24 ? 1 : 1 + (1u << (ai - 24));
-}
-
 enum class access_errc
 {
     success = 0,
@@ -395,13 +381,13 @@ private:
 
     void advance() noexcept
     {
-        if (pos_ == nullptr || pos_ >= stop_ || get_major_type(*pos_) != cbor_major_type::tag)
+        if (pos_ == nullptr || pos_ >= stop_ || decode_major_type(*pos_) != cbor_major_type::tag)
         {
             pos_ = nullptr;
             return;
         }
 
-        const uint8_t info = get_additional_info(*pos_++);
+        const uint8_t info = decode_additional_info(*pos_++);
         cbor_errc ec = read_unsigned_integer(info, pos_, stop_, value_);
         if (ec != cbor_errc{})
         {
@@ -438,10 +424,10 @@ class reverse_tag_iterator
     {
         const uint8_t* last = nullptr;
 
-        for (auto p = begin; p < end && get_major_type(*p) == cbor_major_type::tag; )
+        for (auto p = begin; p < end && decode_major_type(*p) == cbor_major_type::tag; )
         {
             last = p;
-            std::size_t size = tag_size(*p);
+            std::size_t size = head_size(decode_additional_info(*p));
             if ((std::size_t(end - p)) < size)
             {
                 break;
@@ -459,7 +445,7 @@ class reverse_tag_iterator
             return 0;
         }
 
-        uint8_t info = get_additional_info(*p);
+        uint8_t info = decode_additional_info(*p);
         ++p;
         uint64_t value{0};
         read_unsigned_integer(info, p, end, value);
@@ -695,9 +681,9 @@ namespace ondemand_detail {
         }
 
         uint64_t tag{cbor::no_tag};
-        while (p < end && get_major_type(*p) == cbor_major_type::tag)
+        while (p < end && decode_major_type(*p) == cbor_major_type::tag)
         {
-            uint8_t info = get_additional_info(*p++);
+            uint8_t info = decode_additional_info(*p++);
             cbor_errc ec = read_unsigned_integer(info, p, end, tag);
             if (ec != cbor_errc{})
             {

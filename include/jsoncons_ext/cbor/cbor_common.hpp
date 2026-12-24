@@ -179,20 +179,24 @@ enum class array_layout
     column_major
 };
 
-inline
-jsoncons::cbor::cbor_major_type get_major_type(uint8_t initial_byte)
+constexpr cbor_major_type decode_major_type(uint8_t initial_byte) noexcept
 {
-    static constexpr uint8_t major_type_shift = 0x05;
-    uint8_t value = initial_byte >> major_type_shift;
-    return static_cast<jsoncons::cbor::cbor_major_type>(value);
+    return static_cast<cbor_major_type>(initial_byte >> 5);
 }
 
-inline
-uint8_t get_additional_info(uint8_t initial_byte)
+constexpr uint8_t decode_additional_info(uint8_t initial_byte) noexcept
 {
-    static constexpr uint8_t additional_information_mask = (1U << 5) - 1;
-    uint8_t value = initial_byte & additional_information_mask;
-    return value;
+    return initial_byte & 0x1f;
+}
+
+constexpr std::size_t head_size(uint8_t additional_info) noexcept
+{
+    return additional_info <= 23 ? 1 :
+           additional_info == 24 ? 2 :
+           additional_info == 25 ? 3 :
+           additional_info == 26 ? 5 :
+           additional_info == 27 ? 9 :
+           additional_info == 31 ? 1 : 0;
 }
 
 namespace detail {
