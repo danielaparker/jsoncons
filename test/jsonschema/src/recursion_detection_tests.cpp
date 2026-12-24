@@ -18,6 +18,16 @@ using jsoncons::json;
 namespace jsonschema = jsoncons::jsonschema;
 namespace jsonpatch = jsoncons::jsonpatch;
 
+namespace {
+
+    jsonschema::walk_state walk_all(const std::string&, const json&, const jsoncons::uri&,
+        const json&, const jsoncons::jsonpointer::json_pointer&)
+    {
+        return jsonschema::walk_state::advance;
+    }
+
+} // namespace
+
 TEST_CASE("jsonschema recursion detection tests")
 {
     SECTION("test 1")
@@ -30,6 +40,27 @@ TEST_CASE("jsonschema recursion detection tests")
                 << m.eval_path().to_string() << "\"): " << m.message() << "\n";
             return jsonschema::walk_state::advance;
             }));
+    }
+
+    SECTION("$dynamicRef to itself")
+    {
+        auto schema = jsonschema::make_json_schema(json::parse(R"({"$dynamicAnchor": "node", "$dynamicRef": "#node"})"));
+
+        REQUIRE_THROWS_AS(schema.is_valid(json::parse(R"(1)")), jsonschema::schema_error);
+        REQUIRE_THROWS_AS(schema.walk(json::parse(R"(1)"), walk_all), jsonschema::schema_error);
+    }
+
+    SECTION("$recursiveRef to itself")
+    {
+        auto schema = jsonschema::make_json_schema(json::parse(R"(
+{
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$recursiveRef": "#"
+}
+        )"));
+
+        REQUIRE_THROWS_AS(schema.is_valid(json::parse(R"(1)")), jsonschema::schema_error);
+        REQUIRE_THROWS_AS(schema.walk(json::parse(R"(1)"), walk_all), jsonschema::schema_error);
     }
 }
 
