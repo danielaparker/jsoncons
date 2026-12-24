@@ -633,21 +633,6 @@ namespace ondemand_detail {
     static_assert(std::is_trivially_destructible<item_head>::value,
         "item_head must be trivially destructible");
 
-    inline cbor_major_type major_type(const item_head& head) noexcept
-    {
-        return head.major_type;
-    }
-
-    inline uint8_t additional_info(const item_head& head) noexcept
-    {
-        return head.additional_info;
-    }
-
-    inline cbor_type type(const item_head& head) noexcept
-    {
-        return head.type;
-    }
-
     inline
     expected<item_head,cbor_errc> read_head(const uint8_t*& p, const uint8_t* end)
     {
@@ -962,13 +947,6 @@ namespace ondemand_detail {
             assert(head_result);
             head = *head_result;
         }
-    }
-
-    // Size of an encoded head, from its additional information.
-    inline std::size_t head_size(const item_head& head) noexcept
-    {
-        return head.additional_info < 24 || head.indefinite()
-            ? 1 : 1 + (std::size_t(1) << (head.additional_info - 24));
     }
 
     struct item_access;
