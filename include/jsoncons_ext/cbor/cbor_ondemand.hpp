@@ -598,7 +598,6 @@ namespace ondemand_detail {
         uint8_t additional_info{0};
         cbor_type type{};
         uint64_t value{0};
-        const uint8_t* content{nullptr};
 
         item_head() noexcept = default;
 
@@ -2045,7 +2044,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 
     if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     if (reverse_tags().empty())
@@ -2074,7 +2073,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 
     if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     if (reverse_tags().empty())
@@ -2110,7 +2109,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 
     if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     if (reverse_tags().empty())
@@ -2140,7 +2139,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
 
     if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     if (reverse_tags().empty())
@@ -2249,7 +2248,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
     if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     dest.clear();
@@ -2276,7 +2275,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
     if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     for (auto child : children())
@@ -2304,7 +2303,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
     if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     for (auto child : children())
@@ -2331,7 +2330,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
     if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     for (auto child : children())
@@ -2344,7 +2343,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
         auto val = *result;
         if (val > static_cast<uint64_t>((std::numeric_limits<value_type>::max)()))
         {
-            return result_type{jsoncons::unexpect, access_errc::result_out_of_range, head_.content};
+            return result_type{jsoncons::unexpect, access_errc::result_out_of_range, content_};
         }
         dest.push_back(static_cast<value_type>(val));
     }
@@ -2363,7 +2362,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
     if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     for (auto child : children())
@@ -2377,7 +2376,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
         if (val < static_cast<int64_t>((std::numeric_limits<value_type>::min)()) ||
             val > static_cast<int64_t>((std::numeric_limits<value_type>::max)()))
         {
-            return result_type{jsoncons::unexpect, access_errc::result_out_of_range, head_.content};
+            return result_type{jsoncons::unexpect, access_errc::result_out_of_range, content_};
         }
         dest.push_back(static_cast<value_type>(val));
     }
@@ -2396,7 +2395,7 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
 
     if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, head_.content};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
     for (auto child : children())
