@@ -101,3 +101,68 @@ TEST_CASE("msgpack timestamp tests")
     }
 }
 
+TEST_CASE("msgpack timestamps in an array or map")
+{
+    SECTION("array")
+    {
+        std::vector<uint8_t> input = {
+            0x93, // array, length 3
+              0xd6,0xff,0x5a,0x4a,0xf6,0xa5, // timestamp 32
+              0xd7,0xff,0xa1,0xdc,0xd7,0xc8,0x5a,0x4a,0xf6,0xa5, // timestamp 64
+              0xc7,0x0c,0xff,0x3b,0x9a,0xc9,0xff,0x00,0x00,0x00,0x3a,0xff,0xf4,0x41,0x7f // timestamp 96
+        };
+        auto j = decode_msgpack<jsoncons::json>(input);
+
+        std::vector<uint8_t> output;
+        encode_msgpack(j, output);
+        CHECK(output == input);
+    }
+    SECTION("map")
+    {
+        std::vector<uint8_t> input = {
+            0x82, // map, length 2
+              0xa1,'a', // string, length 1
+              0xd7,0xff,0xa1,0xdc,0xd7,0xc8,0x5a,0x4a,0xf6,0xa5, // timestamp 64
+              0xa1,'b', // string, length 1
+              0xc7,0x0c,0xff,0x3b,0x9a,0xc9,0xff,0x00,0x00,0x00,0x3a,0xff,0xf4,0x41,0x7f // timestamp 96
+        };
+        auto j = decode_msgpack<jsoncons::json>(input);
+
+        std::vector<uint8_t> output;
+        encode_msgpack(j, output);
+        CHECK(output == input);
+    }
+    SECTION("strings tagged epoch_second, epoch_milli and epoch_nano")
+    {
+        std::vector<uint8_t> expected = {
+            0x95, // array, length 5
+              0xd6,0xff,0x00,0x00,0x00,0x01, // 1 second
+              0xd7,0xff,0x77,0x35,0x94,0x00,0x00,0x00,0x00,0x01, // 1 second, 500000000 nanoseconds
+              0xd7,0xff,0x00,0x00,0x00,0x04,0x00,0x00,0x00,0x01, // 1 second, 1 nanosecond
+              0xd6,0xff,0x00,0x00,0x00,0x00,
+              0xd6,0xff,0x00,0x00,0x00,0x00
+        };
+
+        std::vector<uint8_t> output;
+        msgpack_bytes_encoder encoder(output);
+        encoder.begin_array(5);
+        encoder.string_value("1", semantic_tag::epoch_second);
+        encoder.string_value("1500", semantic_tag::epoch_milli);
+        encoder.string_value("1000000001", semantic_tag::epoch_nano);
+        encoder.string_value("0", semantic_tag::epoch_milli);
+        encoder.string_value("0", semantic_tag::epoch_nano);
+        encoder.end_array();
+        encoder.flush();
+        CHECK(output == expected);
+    }
+    SECTION("more timestamps than the length of the array")
+    {
+        std::vector<uint8_t> output;
+        msgpack_bytes_encoder encoder(output);
+        encoder.begin_array(1);
+        encoder.string_value("1", semantic_tag::epoch_nano);
+        encoder.string_value("2", semantic_tag::epoch_nano);
+        REQUIRE_THROWS_WITH(encoder.end_array(), msgpack_error_category_impl().message((int)msgpack_errc::too_many_items).c_str());
+    }
+}
+
