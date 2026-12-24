@@ -79,13 +79,6 @@ struct no_utf8_validation
     }
 };
 
-inline
-std::size_t tag_size(uint8_t initial) noexcept
-{
-    unsigned ai = initial & 0x1F;
-    return ai < 24 ? 1 : 1 + (1u << (ai - 24));
-}
-
 enum class access_errc
 {
     success = 0,
@@ -388,13 +381,13 @@ private:
 
     void advance() noexcept
     {
-        if (pos_ == nullptr || pos_ >= stop_ || get_major_type(*pos_) != cbor_major_type::tag)
+        if (pos_ == nullptr || pos_ >= stop_ || decode_major_type(*pos_) != cbor_major_type::tag)
         {
             pos_ = nullptr;
             return;
         }
 
-        const uint8_t info = get_additional_info(*pos_++);
+        const uint8_t info = decode_additional_info(*pos_++);
         cbor_errc ec = read_unsigned_integer(info, pos_, stop_, value_);
         if (ec != cbor_errc{})
         {
@@ -416,7 +409,7 @@ public:
     bool empty() const noexcept { return first_ == stop_; }
     uint64_t front() const noexcept {return empty() ? no_tag : *begin();}
 
-private:
+//private:
     friend class cbor_item;
     tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
@@ -431,10 +424,10 @@ class reverse_tag_iterator
     {
         const uint8_t* last = nullptr;
 
-        for (auto p = begin; p < end && get_major_type(*p) == cbor_major_type::tag; )
+        for (auto p = begin; p < end && decode_major_type(*p) == cbor_major_type::tag; )
         {
             last = p;
-            std::size_t size = tag_size(*p);
+            std::size_t size = head_size(decode_additional_info(*p));
             if ((std::size_t(end - p)) < size)
             {
                 break;
@@ -452,7 +445,7 @@ class reverse_tag_iterator
             return 0;
         }
 
-        uint8_t info = get_additional_info(*p);
+        uint8_t info = decode_additional_info(*p);
         ++p;
         uint64_t value{0};
         read_unsigned_integer(info, p, end, value);
@@ -495,11 +488,14 @@ public:
         return tmp;
     }
 
-    friend bool operator==(
-        const reverse_tag_iterator& a,
-        const reverse_tag_iterator& b) noexcept
+    friend bool operator==(const reverse_tag_iterator& a, const reverse_tag_iterator& b) noexcept
     {
         return a.current_ == b.current_;
+    }
+
+    friend bool operator!=(const reverse_tag_iterator& a, const reverse_tag_iterator& b) noexcept
+    {
+        return a.current_ != b.current_;
     }
 };
 
@@ -516,7 +512,7 @@ public:
     bool empty() const noexcept { return first_ == stop_; }
     uint64_t front() const noexcept {return empty() ? no_tag : *begin();}
 
-private:
+//private:
     friend class cbor_item;
     reverse_tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
@@ -596,7 +592,6 @@ namespace ondemand_detail {
     {
         cbor::cbor_major_type major_type{};
         uint8_t additional_info{0};
-        cbor_type type{};
         uint64_t value{0};
 
         item_head() noexcept = default;
@@ -686,9 +681,9 @@ namespace ondemand_detail {
         }
 
         uint64_t tag{cbor::no_tag};
-        while (p < end && get_major_type(*p) == cbor_major_type::tag)
+        while (p < end && decode_major_type(*p) == cbor_major_type::tag)
         {
-            uint8_t info = get_additional_info(*p++);
+            uint8_t info = decode_additional_info(*p++);
             cbor_errc ec = read_unsigned_integer(info, p, end, tag);
             if (ec != cbor_errc{})
             {
@@ -696,31 +691,7 @@ namespace ondemand_detail {
             }
         }
 
-        auto head_result = read_head(p, end);
-        if (!head_result)
-        {
-            return head_result;
-        }
-
-        item_head& head(*head_result);
-
-        // set cbor_type
-        if (head.major_type == cbor_major_type::simple)
-        {
-            head.type = simple_types[head.additional_info];
-        }
-        else
-        {
-            head.type = static_cast<cbor_type>(
-                static_cast<uint8_t>(head.major_type) << 5);
-
-            if (tag != cbor::no_tag)
-            {
-                head.type = classify_tag(tag, head.type);
-            }
-        }
-
-        return head_result;
+        return read_head(p, end);
     }
 
     template <typename Validation>
@@ -1279,9 +1250,31 @@ namespace ondemand_detail {
     struct item_access
     {
         static cbor_item make(const uint8_t* data, std::size_t size, 
-            cbor::cbor_major_type major_type, uint8_t additional_info, cbor_type type, uint64_t value,
+            cbor::cbor_major_type major_type, uint8_t additional_info, uint64_t value,
             const uint8_t* content) noexcept
         {
+            cbor_type type;
+            // set cbor_type
+            if (major_type == cbor_major_type::simple)
+            {
+                type = simple_types[additional_info];
+            }
+            else
+            {
+                type = static_cast<cbor_type>(static_cast<uint8_t>(major_type) << 5);
+
+                uint64_t tag = cbor::no_tag;
+                tag_view tags(data, content-head_size(additional_info));
+                for (auto t : tags)
+                {
+                    tag = t;
+                }
+                if (tag != cbor::no_tag)
+                {
+                    type = classify_tag(tag, type);
+                }
+            }
+
             return cbor_item(data, size, 
                 major_type, additional_info, type, value, content);
         }
@@ -1347,7 +1340,7 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
         return cbor_sequence{
             ondemand_detail::item_access::make(
                 input.data(), static_cast<std::size_t>(p - input.data()), 
-                head.major_type, head.additional_info, head.type, head.value, content),
+                head.major_type, head.additional_info, head.value, content),
                 span<const uint8_t>(p, static_cast<std::size_t>(end - p))};
     }
     else
@@ -1419,7 +1412,7 @@ public:
         assert(pos_ != nullptr);
         return ondemand_detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+            head_.major_type, head_.additional_info, head_.value, content_);
     }
 
     child_iterator& operator++()
@@ -1559,7 +1552,7 @@ public:
         assert(pos_ != nullptr);
         return reference{key_, ondemand_detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_)};
+            head_.major_type, head_.additional_info, head_.value, content_)};
     }
 
     map_iterator& operator++()
@@ -1569,7 +1562,7 @@ public:
         {
             key_ = ondemand_detail::item_access::make(
                 pos_, static_cast<std::size_t>(next_ - pos_),
-                head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+                head_.major_type, head_.additional_info, head_.value, content_);
             advance();
         }
         return *this;
@@ -1583,7 +1576,7 @@ public:
         {
             key_ = ondemand_detail::item_access::make(
                 pos_, static_cast<std::size_t>(next_ - pos_),
-                head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+                head_.major_type, head_.additional_info, head_.value, content_);
             advance();
         }
         return temp;
@@ -1608,7 +1601,7 @@ private:
         advance();
         key_ = ondemand_detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+            head_.major_type, head_.additional_info, head_.value, content_);
         advance();
     }
 

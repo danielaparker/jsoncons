@@ -613,8 +613,8 @@ public:
             more_ = false;
             return;
         }
-        jsoncons::cbor::cbor_major_type major_type = get_major_type(c.value);
-        uint8_t info = get_additional_info(c.value);
+        jsoncons::cbor::cbor_major_type major_type = decode_major_type(c.value);
+        uint8_t info = decode_additional_info(c.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -1143,8 +1143,8 @@ private:
             more_ = false;
             return byte_string_view();
         }
-        jsoncons::cbor::cbor_major_type major_type = get_major_type(c.value);
-        uint8_t info = get_additional_info(c.value);
+        jsoncons::cbor::cbor_major_type major_type = decode_major_type(c.value);
+        uint8_t info = decode_additional_info(c.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -1213,8 +1213,8 @@ private:
             ec = cbor_errc::unexpected_eof;
             return;
         }
-        jsoncons::cbor::cbor_major_type major_type = get_major_type(c.value);
-        uint8_t info = get_additional_info(c.value);
+        jsoncons::cbor::cbor_major_type major_type = decode_major_type(c.value);
+        uint8_t info = decode_additional_info(c.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -1273,14 +1273,14 @@ private:
                 continue;
             }
 
-            jsoncons::cbor::cbor_major_type major_type = get_major_type(c.value);
+            jsoncons::cbor::cbor_major_type major_type = decode_major_type(c.value);
             if (major_type != jsoncons::cbor::cbor_major_type::text_string)
             {
                 ec = cbor_errc::illegal_chunked_string;
                 more_ = false;
                 return;
             }
-            uint8_t info = get_additional_info(c.value);
+            uint8_t info = decode_additional_info(c.value);
             if (info == jsoncons::cbor::detail::additional_info::indefinite_length)
             {
                 ec = cbor_errc::illegal_chunked_string;
@@ -1337,14 +1337,14 @@ private:
                 continue;
             }
 
-            jsoncons::cbor::cbor_major_type major_type = get_major_type(c.value);
+            jsoncons::cbor::cbor_major_type major_type = decode_major_type(c.value);
             if (major_type != jsoncons::cbor::cbor_major_type::byte_string)
             {
                 ec = cbor_errc::illegal_chunked_string;
                 more_ = false;
                 return;
             }
-            uint8_t info = get_additional_info(c.value);
+            uint8_t info = decode_additional_info(c.value);
             if (info == jsoncons::cbor::detail::additional_info::indefinite_length)
             {
                 ec = cbor_errc::illegal_chunked_string;
@@ -1381,8 +1381,8 @@ private:
             return val;
         }
 
-        jsoncons::cbor::cbor_major_type major_type = get_major_type(ch.value);
-        uint8_t info = get_additional_info(ch.value);
+        jsoncons::cbor::cbor_major_type major_type = decode_major_type(ch.value);
+        uint8_t info = decode_additional_info(ch.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -1723,8 +1723,8 @@ private:
             return;
         }
         int64_t exponent = 0;
-        auto major_type = get_major_type(c.value);
-        auto info = get_additional_info(c.value);
+        auto major_type = decode_major_type(c.value);
+        auto info = decode_additional_info(c.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -1776,8 +1776,8 @@ private:
             return;
         }
 
-        major_type = get_major_type(c.value);
-        info = get_additional_info(c.value);
+        major_type = decode_major_type(c.value);
+        info = decode_additional_info(c.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -1807,8 +1807,8 @@ private:
                 more_ = false;
                 return;
             }
-            major_type = get_major_type(c.value);
-            info = get_additional_info(c.value);
+            major_type = decode_major_type(c.value);
+            info = decode_additional_info(c.value);
             if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
             {
                 ec = cbor_errc::reserved_additional_info;
@@ -1908,8 +1908,8 @@ private:
             more_ = false;
             return;
         }
-        jsoncons::cbor::cbor_major_type major_type = get_major_type(c.value);
-        uint8_t info = get_additional_info(c.value);
+        jsoncons::cbor::cbor_major_type major_type = decode_major_type(c.value);
+        uint8_t info = decode_additional_info(c.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -1971,8 +1971,8 @@ private:
             more_ = false;
             return;
         }
-        major_type = get_major_type(c.value);
-        info = get_additional_info(c.value);
+        major_type = decode_major_type(c.value);
+        info = decode_additional_info(c.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -2002,8 +2002,8 @@ private:
                 more_ = false;
                 return;
             }
-            major_type = get_major_type(c.value);
-            info = get_additional_info(c.value);
+            major_type = decode_major_type(c.value);
+            info = decode_additional_info(c.value);
             if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
             {
                 ec = cbor_errc::reserved_additional_info;
@@ -2103,11 +2103,11 @@ private:
             more_ = false;
             return;
         }
-        jsoncons::cbor::cbor_major_type major_type = get_major_type(c.value);
+        jsoncons::cbor::cbor_major_type major_type = decode_major_type(c.value);
 
         while (major_type == jsoncons::cbor::cbor_major_type::tag)
         {
-            uint8_t info = get_additional_info(c.value);
+            uint8_t info = decode_additional_info(c.value);
             if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
             {
                 ec = cbor_errc::reserved_additional_info;
@@ -2140,7 +2140,7 @@ private:
                 more_ = false;
                 return;
             }
-            major_type = get_major_type(c.value);
+            major_type = decode_major_type(c.value);
         }
     }
 
@@ -2797,9 +2797,9 @@ private:
             return;
         }
 
-        jsoncons::cbor::cbor_major_type major_type = get_major_type(initial_byte);
+        jsoncons::cbor::cbor_major_type major_type = decode_major_type(initial_byte);
         JSONCONS_ASSERT(major_type == jsoncons::cbor::cbor_major_type::array);
-        uint8_t info = get_additional_info(initial_byte);
+        uint8_t info = decode_additional_info(initial_byte);
         if (info != jsoncons::cbor::detail::additional_info::indefinite_length && info != 2)
         {
             ec = cbor_errc::invalid_mdarray_header;
@@ -2832,8 +2832,8 @@ private:
             more_ = false;
             return;
         }
-        major_type = get_major_type(c.value);
-        info = get_additional_info(c.value);
+        major_type = decode_major_type(c.value);
+        info = decode_additional_info(c.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -2908,13 +2908,13 @@ private:
             more_ = false;
             return;
         }
-        if (get_major_type(b.value) != jsoncons::cbor::cbor_major_type::array)
+        if (decode_major_type(b.value) != jsoncons::cbor::cbor_major_type::array)
         {
             ec = cbor_errc::bad_extents;
             more_ = false;
             return;
         }
-        uint8_t info = get_additional_info(b.value);
+        uint8_t info = decode_additional_info(b.value);
         if (JSONCONS_UNLIKELY(info >= 0x1C && info <= 0x1E))
         {
             ec = cbor_errc::reserved_additional_info;
@@ -2942,14 +2942,14 @@ private:
                 }
                 else
                 {
-                    if (JSONCONS_UNLIKELY(get_major_type(initial_byte.value) != jsoncons::cbor::cbor_major_type::unsigned_integer))
+                    if (JSONCONS_UNLIKELY(decode_major_type(initial_byte.value) != jsoncons::cbor::cbor_major_type::unsigned_integer))
                     {
                         ec = cbor_errc::expected_unsigned_integer;
                         more_ = false;
                         return;
                     }
                     source_.ignore(1);
-                    std::size_t extent = read_size(get_additional_info(initial_byte.value), ec);
+                    std::size_t extent = read_size(decode_additional_info(initial_byte.value), ec);
                     if (JSONCONS_UNLIKELY(ec))
                     {
                         more_ = false;
@@ -2977,13 +2977,13 @@ private:
                     more_ = false;
                     return;
                 }
-                if (JSONCONS_UNLIKELY(get_major_type(initial_byte) != jsoncons::cbor::cbor_major_type::unsigned_integer))
+                if (JSONCONS_UNLIKELY(decode_major_type(initial_byte) != jsoncons::cbor::cbor_major_type::unsigned_integer))
                 {
                     ec = cbor_errc::expected_unsigned_integer;
                     more_ = false;
                     return;
                 }
-                uint8_t item_info = get_additional_info(initial_byte);
+                uint8_t item_info = decode_additional_info(initial_byte);
                 if (JSONCONS_UNLIKELY(item_info >= 0x1C && item_info <= 0x1E))
                 {
                     ec = cbor_errc::reserved_additional_info;
