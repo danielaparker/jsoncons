@@ -980,7 +980,8 @@ namespace ondemand_detail {
 // or children(). Borrows the scanned bytes and must not outlive them.
 class cbor_item
 {
-    span<const uint8_t> bytes_;
+    const uint8_t* data_;
+    std::size_t size_;
     ondemand_detail::item_head head_;
     const uint8_t* content_{nullptr};   // first byte after the untagged head
 public:
@@ -997,7 +998,7 @@ public:
     // The item's complete encoding, including leading tags.
     span<const uint8_t> encoded_bytes() const noexcept
     {
-        return bytes_;
+        return span<const uint8_t>(data_, size_);
     }
 
     cbor_major_type major_type() const noexcept
@@ -1116,7 +1117,7 @@ public:
 #if defined(JSONCONS_HAS_CHAR8)
     access_result<jsoncons::u8string_view> get_u8string() const noexcept
     {
-        auto str = ondemand_detail::get_string(head_, content_);
+        auto str = get_string();
         if (!str)
         {
             return access_result<jsoncons::u8string_view>(jsoncons::unexpect, str.error());
@@ -1213,8 +1214,8 @@ private:
 
     cbor_item() noexcept = default;
 
-    cbor_item(span<const uint8_t> bytes, const ondemand_detail::item_head& head, const uint8_t* content) noexcept
-        : bytes_(bytes), head_(head), content_(content)
+    cbor_item(const std::uint8_t* bytes, std::size_t size, const ondemand_detail::item_head& head, const uint8_t* content) noexcept
+        : data_(bytes), size_(size), head_(head), content_(content)
     {
     }
 
@@ -1282,9 +1283,9 @@ namespace ondemand_detail {
 
     struct item_access
     {
-        static cbor_item make(span<const uint8_t> bytes, const item_head& head, const uint8_t* content) noexcept
+        static cbor_item make(const uint8_t* data, std::size_t size, const item_head& head, const uint8_t* content) noexcept
         {
-            return cbor_item(bytes, head, content);
+            return cbor_item(data, size, head, content);
         }
     };
 
@@ -1293,13 +1294,13 @@ namespace ondemand_detail {
 inline tag_view cbor_item::tags() const noexcept
 {
     // Leading tags occupy [start of encoding, start of untagged head).
-    return tag_view(bytes_.data(), content_ - ondemand_detail::head_size(head_));
+    return tag_view(data_, content_ - ondemand_detail::head_size(head_));
 }
 
 inline reverse_tag_view cbor_item::reverse_tags() const noexcept
 {
     // Leading tags occupy [start of encoding, start of untagged head).
-    return reverse_tag_view(bytes_.data(), content_ - ondemand_detail::head_size(head_));
+    return reverse_tag_view(data_, content_ - ondemand_detail::head_size(head_));
 }
 
 // Iterates an item's children, measuring each once. The last child of a
@@ -1327,7 +1328,7 @@ public:
     {
         assert(pos_ != nullptr);
         return ondemand_detail::item_access::make(
-            span<const uint8_t>(pos_, static_cast<std::size_t>(next_ - pos_)),
+            pos_, static_cast<std::size_t>(next_ - pos_),
             head_, content_);
     }
 
@@ -1467,7 +1468,7 @@ public:
     {
         assert(pos_ != nullptr);
         return reference{key_, ondemand_detail::item_access::make(
-            span<const uint8_t>(pos_, static_cast<std::size_t>(next_ - pos_)),
+            pos_, static_cast<std::size_t>(next_ - pos_),
             head_, content_)};
     }
 
@@ -1475,7 +1476,7 @@ public:
     {
         advance();
         key_ = ondemand_detail::item_access::make(
-            span<const uint8_t>(pos_, static_cast<std::size_t>(next_ - pos_)),
+            pos_, static_cast<std::size_t>(next_ - pos_),
             head_, content_);
         advance();
         return *this;
@@ -1486,7 +1487,7 @@ public:
         map_iterator temp = *this;
         advance();
         key_ = ondemand_detail::item_access::make(
-            span<const uint8_t>(pos_, static_cast<std::size_t>(next_ - pos_)),
+            pos_, static_cast<std::size_t>(next_ - pos_),
             head_, content_);
         advance();
         return temp;
@@ -1510,7 +1511,7 @@ private:
     {
         advance();
         key_ = ondemand_detail::item_access::make(
-            span<const uint8_t>(pos_, static_cast<std::size_t>(next_ - pos_)),
+            pos_, static_cast<std::size_t>(next_ - pos_),
             head_, content_);
         advance();
     }
@@ -1622,7 +1623,7 @@ private:
 
 inline cbor_item::child_view cbor_item::children() const noexcept
 {
-    const uint8_t* const end = bytes_.data() + bytes_.size();
+    const uint8_t* const end = data_ + size_;
     if (cbor::is_container(head_.major_type))
     {
         if (head_.indefinite())
@@ -1644,7 +1645,7 @@ inline cbor_item::child_view cbor_item::children() const noexcept
 
 inline cbor_item::map_view cbor_item::as_map() const noexcept
 {
-    const uint8_t* const end = bytes_.data() + bytes_.size();
+    const uint8_t* const end = data_ + size_;
     if (head_.major_type == cbor::cbor_major_type::map)
     {
         if (head_.indefinite())
@@ -1745,7 +1746,7 @@ inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> inp
         }
         return cbor_sequence{
             ondemand_detail::item_access::make(
-                span<const uint8_t>(input.data(), static_cast<std::size_t>(p - input.data())), head, content),
+                input.data(), static_cast<std::size_t>(p - input.data()), head, content),
                 span<const uint8_t>(p, static_cast<std::size_t>(end - p))};
     }
     else
