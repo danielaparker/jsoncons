@@ -649,149 +649,6 @@ namespace ondemand_detail {
         return head.type;
     }
 
-    inline 
-    access_result<uint64_t> get_uint64(const item_head& head) noexcept
-    {
-        using result_type = access_result<uint64_t>;
-        if (head.major_type != cbor::cbor_major_type::unsigned_integer)
-        {
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-        }
-        return result_type{head.value};
-    }
-
-    inline 
-    access_result<int64_t> get_int64(const item_head& head) noexcept
-    {
-        using result_type = access_result<int64_t>;
-        const uint64_t int64_max = static_cast<uint64_t>((std::numeric_limits<int64_t>::max)());
-        if (head.major_type == cbor::cbor_major_type::unsigned_integer)
-        {
-            if (head.value <= int64_max)
-            {
-                return result_type{static_cast<int64_t>(head.value)};
-            }
-            else
-            {
-                return result_type(jsoncons::unexpect, access_errc::result_out_of_range, head.content);
-            }
-        }
-        if (head.major_type == cbor::cbor_major_type::negative_integer)
-        {
-            if (head.value <= int64_max)
-            {
-                return result_type{-1 - static_cast<int64_t>(head.value)};
-            }
-            else
-            {
-                return result_type(jsoncons::unexpect, access_errc::result_out_of_range, head.content);
-            }
-        }
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-    }
-
-    inline 
-    access_result<bool> get_bool(const item_head& head) noexcept
-    {
-        using result_type = access_result<bool>;
-
-        if (type(head) != cbor_type::boolean)
-        {
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-        }        
-        return head.additional_info == 21;
-    }
-
-    inline 
-    access_result<double> get_double(const item_head& head) noexcept
-    {
-        using result_type = access_result<double>;
-
-        if (head.major_type != cbor::cbor_major_type::simple)
-        {
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-        }
-        switch (head.additional_info)
-        {
-            case 25:
-                return binary::decode_half(static_cast<uint16_t>(head.value));
-            case 26:
-            {
-                const uint32_t bits = static_cast<uint32_t>(head.value);
-                float single;
-                std::memcpy(&single, &bits, sizeof single);
-                return result_type{single};
-            }
-            case 27:
-            {
-                const uint64_t bits = head.value;
-                double value;
-                std::memcpy(&value, &bits, sizeof value);
-                return result_type{value};
-            }
-            default:
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-        }
-    }
-
-    inline 
-    access_result<float> get_float(const item_head& head) noexcept
-    {
-        using result_type = access_result<float>;
-
-        if (head.major_type != cbor::cbor_major_type::simple)
-        {
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-        }
-        switch (head.additional_info)
-        {
-            case 25:
-                return result_type{static_cast<float>(binary::decode_half(static_cast<uint16_t>(head.value)))};
-            case 26:
-            {
-                const uint32_t bits = static_cast<uint32_t>(head.value);
-                float single;
-                std::memcpy(&single, &bits, sizeof single);
-                return result_type{single};
-            }
-            default:
-                return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-        }
-    }
-
-    inline 
-    access_result<jsoncons::string_view> get_string(const item_head& head, const uint8_t* content) noexcept
-    {
-        using result_type = access_result<jsoncons::string_view>;
-        if (head.major_type != cbor::cbor_major_type::text_string)
-        {
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-        }
-        if (head.indefinite())
-        {
-            return result_type(jsoncons::unexpect, access_errc::non_contiguous, head.content);
-        }
-        const char* s = reinterpret_cast<const char*>(content);
-        std::size_t length = static_cast<std::size_t>(head.value);
-
-        return result_type{jsoncons::in_place, s, length};
-    }
-
-    inline 
-    access_result<jsoncons::span<const uint8_t>> get_byte_string(const item_head& head, const uint8_t* content) noexcept
-    {
-        using result_type = access_result<span<const uint8_t>>;
-        if (head.major_type != cbor::cbor_major_type::byte_string)
-        {
-            return result_type(jsoncons::unexpect, access_errc::type_mismatch, head.content);
-        }
-        if (head.indefinite())
-        {
-            return result_type(jsoncons::unexpect, access_errc::non_contiguous, head.content);
-        }
-        return result_type{jsoncons::in_place, content, static_cast<std::size_t>(head.value)};
-    }
-
     inline
     expected<item_head,cbor_errc> read_head(const uint8_t*& p, const uint8_t* end)
     {
@@ -1241,39 +1098,21 @@ public:
 
     // The typed accessors return false, leaving `value` unchanged, if the
     // item is not of that kind or range.
-    access_result<uint64_t> get_uint64() const noexcept
-    {
-        return ondemand_detail::get_uint64(head_);
-    }
+    access_result<uint64_t> get_uint64() const noexcept;
 
-    access_result<int64_t> get_int64() const noexcept
-    {
-        return ondemand_detail::get_int64(head_);
-    }
+    access_result<int64_t> get_int64() const noexcept;
 
     access_result<cbor_item::full_integer> get_full_integer() const noexcept;
 
-    access_result<bool> get_bool() const noexcept
-    {
-        return ondemand_detail::get_bool(head_);
-    }
+    access_result<bool> get_bool() const noexcept;
 
-    access_result<float> get_float() const noexcept
-    {
-        return ondemand_detail::get_float(head_);
-    }
+    access_result<float> get_float() const noexcept;
 
-    access_result<double> get_double() const noexcept
-    {
-        return ondemand_detail::get_double(head_);
-    }
+    access_result<double> get_double() const noexcept;
 
     // Zero-copy string content. False for indefinite-length strings,
     // whose chunks are their children.
-    access_result<jsoncons::string_view> get_string() const noexcept
-    {
-        return ondemand_detail::get_string(head_, content_);
-    }
+    access_result<jsoncons::string_view> get_string() const noexcept;
 
 #if defined(JSONCONS_HAS_CHAR8)
     access_result<jsoncons::u8string_view> get_u8string() const noexcept
@@ -1287,10 +1126,7 @@ public:
     }
 #endif
 
-    access_result<span<const uint8_t>> get_byte_string() const noexcept
-    {
-        return ondemand_detail::get_byte_string(head_, content_);
-    }
+    access_result<span<const uint8_t>> get_byte_string() const noexcept;
 
     // Copies string content, assembling chunked strings. `value` is replaced
     // on success, unchanged on failure, and may alias the item's bytes.
@@ -1943,6 +1779,146 @@ template <typename Container>
 expected<cbor_sequence, read_error> read_sequence(const Container&&, read_options = read_options{}) = delete;
 template <typename Container>
 expected<cbor_item, read_error> read_item(const Container&&, read_options = read_options{}) = delete;
+
+// Access functions
+
+access_result<uint64_t> cbor_item::get_uint64() const noexcept
+{
+    using result_type = access_result<uint64_t>;
+    if (head_.major_type != cbor::cbor_major_type::unsigned_integer)
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+    }
+    return result_type{head_.value};
+}
+
+access_result<int64_t> cbor_item::get_int64() const noexcept
+{
+    using result_type = access_result<int64_t>;
+    const uint64_t int64_max = static_cast<uint64_t>((std::numeric_limits<int64_t>::max)());
+    if (head_.major_type == cbor::cbor_major_type::unsigned_integer)
+    {
+        if (head_.value <= int64_max)
+        {
+            return result_type{static_cast<int64_t>(head_.value)};
+        }
+        else
+        {
+            return result_type(jsoncons::unexpect, access_errc::result_out_of_range, content_);
+        }
+    }
+    if (head_.major_type == cbor::cbor_major_type::negative_integer)
+    {
+        if (head_.value <= int64_max)
+        {
+            return result_type{-1 - static_cast<int64_t>(head_.value)};
+        }
+        else
+        {
+            return result_type(jsoncons::unexpect, access_errc::result_out_of_range, content_);
+        }
+    }
+    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+}
+
+access_result<bool> cbor_item::get_bool() const noexcept
+{
+    using result_type = access_result<bool>;
+
+    if (type() != cbor_type::boolean)
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+    }        
+    return head_.additional_info == 21;
+}
+ 
+access_result<double> cbor_item::get_double() const noexcept
+{
+    using result_type = access_result<double>;
+
+    if (head_.major_type != cbor::cbor_major_type::simple)
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+    }
+    switch (head_.additional_info)
+    {
+        case 25:
+            return binary::decode_half(static_cast<uint16_t>(head_.value));
+        case 26:
+        {
+            const uint32_t bits = static_cast<uint32_t>(head_.value);
+            float single;
+            std::memcpy(&single, &bits, sizeof single);
+            return result_type{single};
+        }
+        case 27:
+        {
+            const uint64_t bits = head_.value;
+            double value;
+            std::memcpy(&value, &bits, sizeof value);
+            return result_type{value};
+        }
+        default:
+            return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+    }
+}
+ 
+access_result<float> cbor_item::get_float() const noexcept
+{
+    using result_type = access_result<float>;
+
+    if (head_.major_type != cbor::cbor_major_type::simple)
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+    }
+    switch (head_.additional_info)
+    {
+        case 25:
+            return result_type{static_cast<float>(binary::decode_half(static_cast<uint16_t>(head_.value)))};
+        case 26:
+        {
+            const uint32_t bits = static_cast<uint32_t>(head_.value);
+            float single;
+            std::memcpy(&single, &bits, sizeof single);
+            return result_type{single};
+        }
+        default:
+            return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+    }
+}
+ 
+access_result<jsoncons::string_view> cbor_item::get_string() const noexcept
+{
+    using result_type = access_result<jsoncons::string_view>;
+    if (head_.major_type != cbor::cbor_major_type::text_string)
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+    }
+    if (head_.indefinite())
+    {
+        return result_type(jsoncons::unexpect, access_errc::non_contiguous, content_);
+    }
+    const char* s = reinterpret_cast<const char*>(content_);
+    std::size_t length = static_cast<std::size_t>(head_.value);
+
+    return result_type{jsoncons::in_place, s, length};
+}
+ 
+access_result<jsoncons::span<const uint8_t>> cbor_item::get_byte_string() const noexcept
+{
+    using result_type = access_result<span<const uint8_t>>;
+    if (head_.major_type != cbor::cbor_major_type::byte_string)
+    {
+        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+    }
+    if (head_.indefinite())
+    {
+        return result_type(jsoncons::unexpect, access_errc::non_contiguous, content_);
+    }
+    return result_type{jsoncons::in_place, content_, static_cast<std::size_t>(head_.value)};
+}
+
+// End here
 
 template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_string(StringLike& dest) const
@@ -2825,7 +2801,6 @@ access_result<cbor_item::bigfloat_full_exp> cbor_item::get_bigfloat_full_exp() c
     return result_type{value_type{exponent, mantissa}};
 }
 
-inline
 access_result<cbor_item::full_integer> cbor_item::get_full_integer() const noexcept
 {
     using value_type = cbor_item::full_integer;
