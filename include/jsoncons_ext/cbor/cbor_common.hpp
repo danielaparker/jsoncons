@@ -37,6 +37,18 @@ enum class cbor_major_type : uint8_t
     simple = 0x7
 };
 
+constexpr bool allows_indefinite_length(cbor_major_type type) noexcept
+{
+    return type >= cbor_major_type::byte_string &&
+           type <= cbor_major_type::map;
+}
+
+constexpr bool is_string(cbor_major_type type) noexcept
+{
+    return type == cbor_major_type::byte_string ||
+           type == cbor_major_type::text_string;
+}
+
 constexpr bool is_container(cbor_major_type type) noexcept
 {
     return (static_cast<uint8_t>(type) & 0xfe) ==
