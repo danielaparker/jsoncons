@@ -809,15 +809,9 @@ namespace ondemand_detail {
 
         if (additional_info == cbor::detail::additional_info::indefinite_length)
         {
-            switch (major_type)
+            if (!allows_indefinite_length(major_type))
             {
-                case cbor::cbor_major_type::byte_string:
-                case cbor::cbor_major_type::text_string:
-                case cbor::cbor_major_type::array:
-                case cbor::cbor_major_type::map:
-                    break;
-                default:
-                    return result_type(unexpect, cbor_errc::unknown_type);
+                return result_type(unexpect, cbor_errc::unknown_type);
             }
         }
         else 
@@ -930,43 +924,41 @@ namespace ondemand_detail {
     template <typename Validation>
     cbor_errc skip_scalar_or_string(const item_head& head, const uint8_t*& p, const uint8_t* end, Validation validation)
     {
-        switch (head.major_type)
+        if (head.major_type == cbor::cbor_major_type::byte_string)
         {
-            case cbor::cbor_major_type::unsigned_integer:
-            case cbor::cbor_major_type::negative_integer:
-            case cbor::cbor_major_type::simple:
-                return cbor_errc{};
-
-            case cbor::cbor_major_type::byte_string:
-                if (head.indefinite())
-                {
-                    return skip_string_chunks(p, end, head.major_type, no_utf8_validation{});
-                }
-                if (static_cast<uint64_t>(end - p) < head.value)
-                {
-                    return cbor_errc::length_too_large;
-                }
-                p += static_cast<std::size_t>(head.value);
-                return cbor_errc{};
-            case cbor::cbor_major_type::text_string:
-                if (head.indefinite())
-                {
-                    return skip_string_chunks(p, end, head.major_type, validation);
-                }
-                if (static_cast<uint64_t>(end - p) < head.value)
-                {
-                    return cbor_errc::length_too_large;
-                }
-                if (!validation(p, head.value))
-                {
-                    return cbor_errc::invalid_utf8;
-                }
-                p += static_cast<std::size_t>(head.value);
-                return cbor_errc{};
-
-            default:
-                return cbor_errc::unknown_type;
+            if (head.indefinite())
+            {
+                return skip_string_chunks(p, end, head.major_type, no_utf8_validation{});
+            }
+            if (static_cast<uint64_t>(end - p) < head.value)
+            {
+                return cbor_errc::length_too_large;
+            }
+            p += static_cast<std::size_t>(head.value);
+            return cbor_errc{};
         }
+        if (head.major_type == cbor::cbor_major_type::text_string)
+        {
+            if (head.indefinite())
+            {
+                return skip_string_chunks(p, end, head.major_type, validation);
+            }
+            if (static_cast<uint64_t>(end - p) < head.value)
+            {
+                return cbor_errc::length_too_large;
+            }
+            if (!validation(p, head.value))
+            {
+                return cbor_errc::invalid_utf8;
+            }
+            p += static_cast<std::size_t>(head.value);
+            return cbor_errc{};
+        }
+        if (cbor::is_integer(head.major_type) || head.major_type == cbor::cbor_major_type::simple)
+        {
+            return cbor_errc{};
+        }
+        return cbor_errc::unknown_type;
     }
 
     // Items left in an open container, or a marker for an indefinite-length
@@ -1796,25 +1788,21 @@ private:
 inline cbor_item::child_view cbor_item::children() const noexcept
 {
     const uint8_t* const end = bytes_.data() + bytes_.size();
-    switch (head_.major_type)
+    if (cbor::is_container(head_.major_type))
     {
-        case cbor::cbor_major_type::array:
-        case cbor::cbor_major_type::map:
-            if (!head_.indefinite())
-            {
-                const bool is_map = head_.major_type == cbor::cbor_major_type::map;
-                return child_view(content_, end, is_map ? 2 * head_.value : head_.value);
-            }
+        if (head_.indefinite())
+        {
             return child_view(content_, end, ondemand_detail::indefinite_array_marker);
-        case cbor::cbor_major_type::byte_string:
-        case cbor::cbor_major_type::text_string:
-            if (head_.indefinite())
-            {
-                return child_view(content_, end, ondemand_detail::indefinite_array_marker);
-            }
-            break;
-        default:
-            break;
+        }
+        const bool is_map = head_.major_type == cbor::cbor_major_type::map;
+        return child_view(content_, end, is_map ? 2 * head_.value : head_.value);
+    }
+    if (cbor::is_string(head_.major_type))
+    {
+        if (head_.indefinite())
+        {
+            return child_view(content_, end, ondemand_detail::indefinite_array_marker);
+        }
     }
     return child_view(nullptr, nullptr, 0);
 }
@@ -1824,12 +1812,12 @@ inline cbor_item::map_view cbor_item::as_map() const noexcept
     const uint8_t* const end = bytes_.data() + bytes_.size();
     if (head_.major_type == cbor::cbor_major_type::map)
     {
-        if (!head_.indefinite())
+        if (head_.indefinite())
         {
-            const bool is_map = head_.major_type == cbor::cbor_major_type::map;
-            return map_view(content_, end, is_map ? 2 * head_.value : head_.value);
+            return map_view(content_, end, ondemand_detail::indefinite_array_marker);
         }
-        return map_view(content_, end, ondemand_detail::indefinite_array_marker);
+        const bool is_map = head_.major_type == cbor::cbor_major_type::map;
+        return map_view(content_, end, is_map ? 2 * head_.value : head_.value);
     }
     return map_view(nullptr, nullptr, 0);
 }
