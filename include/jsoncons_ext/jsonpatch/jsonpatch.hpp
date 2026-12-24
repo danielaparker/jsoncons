@@ -322,8 +322,14 @@ void apply_patch(Json& target, const Json& patch, std::error_code& ec)
     {
         unwinder.state =jsoncons::jsonpatch::detail::state_type::begin;
 
+        if (!operation.is_object())
+        {
+            ec = jsonpatch_errc::invalid_patch;
+            unwinder.state =jsoncons::jsonpatch::detail::state_type::abort;
+            return;
+        }
         auto it_op = operation.find(detail::jsonpatch_names<char_type>::op_name());
-        if (it_op == operation.object_range().end())
+        if (it_op == operation.object_range().end() || !it_op->value().is_string())
         {
             ec = jsonpatch_errc::invalid_patch;
             unwinder.state =jsoncons::jsonpatch::detail::state_type::abort;
@@ -332,7 +338,7 @@ void apply_patch(Json& target, const Json& patch, std::error_code& ec)
         string_type op = it_op->value().template as<string_type>();
 
         auto it_path = operation.find(detail::jsonpatch_names<char_type>::path_name());
-        if (it_path == operation.object_range().end())
+        if (it_path == operation.object_range().end() || !it_path->value().is_string())
         {
             ec = jsonpatch_errc::invalid_patch;
             unwinder.state =jsoncons::jsonpatch::detail::state_type::abort;
@@ -458,7 +464,7 @@ void apply_patch(Json& target, const Json& patch, std::error_code& ec)
         else if (op ==jsoncons::jsonpatch::detail::jsonpatch_names<char_type>::move_name())
         {
             auto it_from = operation.find(detail::jsonpatch_names<char_type>::from_name());
-            if (it_from == operation.object_range().end())
+            if (it_from == operation.object_range().end() || !it_from->value().is_string())
             {
                 ec = jsonpatch_errc::invalid_patch;
                 unwinder.state =jsoncons::jsonpatch::detail::state_type::abort;
@@ -538,7 +544,7 @@ void apply_patch(Json& target, const Json& patch, std::error_code& ec)
         else if (op ==jsoncons::jsonpatch::detail::jsonpatch_names<char_type>::copy_name())
         {
             auto it_from = operation.find(detail::jsonpatch_names<char_type>::from_name());
-            if (it_from == operation.object_range().end())
+            if (it_from == operation.object_range().end() || !it_from->value().is_string())
             {
                 ec = jsonpatch_errc::invalid_patch;
                 unwinder.state =jsoncons::jsonpatch::detail::state_type::abort;
@@ -583,6 +589,12 @@ void apply_patch(Json& target, const Json& patch, std::error_code& ec)
             {
                 unwinder.stack.emplace_back(detail::op_type::remove,npath,Json::null());
             }
+        }
+        else
+        {
+            ec = jsonpatch_errc::invalid_patch;
+            unwinder.state =jsoncons::jsonpatch::detail::state_type::abort;
+            return;
         }
     }
     if (unwinder.state ==jsoncons::jsonpatch::detail::state_type::begin)
