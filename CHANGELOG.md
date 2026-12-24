@@ -133,6 +133,8 @@ master (1.11.0 preview)
 
   - Git PR #858: cbor: read mantissa tags before switching on major type
 
+  - Git PR #859: jsonschema: detect infinite recursion through $dynamicRef and $recursiveRef
+
 - Changes:
 
   - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has

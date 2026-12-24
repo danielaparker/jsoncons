@@ -1556,6 +1556,74 @@ int heterogeneous_array_example()
     return 0;
 }
 
+int tags_example()
+{
+    const std::vector<uint8_t> data = {
+        0xD9, 0xD9, 0xF7,                   // Tag 55799: Self-described CBOR
+        0xD6,                               // Tag 22: Expected base64 conversion
+        0xD8, 0x18,                         // Tag 24: Encoded CBOR data item
+        0x46,                               // Byte string, 6 bytes
+        0x65,                               // Embedded text string, 5 bytes
+        0x48, 0x65, 0x6C, 0x6C, 0x6F        // "Hello"
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
+    std::cout << "(1) ";
+    std::size_t i = 0;
+    for (auto tag : item.tags())
+    {
+        if (i++)
+        {
+            std::cout << ", ";
+        }
+        std::cout << tag;
+    }
+
+    std::cout << "\n\n(2) " << item.tags().front() << "\n";
+    return 0;
+}
+
+int reverse_tags_example()
+{
+    const std::vector<uint8_t> data = {
+        0xD9, 0xD9, 0xF7,                   // Tag 55799: Self-described CBOR
+        0xD6,                               // Tag 22: Expected base64 conversion
+        0xD8, 0x18,                         // Tag 24: Encoded CBOR data item
+        0x46,                               // Byte string, 6 bytes
+        0x65,                               // Embedded text string, 5 bytes
+        0x48, 0x65, 0x6C, 0x6C, 0x6F        // "Hello"
+    };
+
+    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+
+    std::cout << "(1) ";
+    std::size_t i = 0;
+    for (auto tag : item.reverse_tags())
+    {
+        if (i++)
+        {
+            std::cout << ", ";
+        }
+        std::cout << tag;
+    }
+
+    std::cout << "\n\n(2) " << item.reverse_tags().front() << "\n";
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
@@ -1649,5 +1717,9 @@ int main()
     retrieve_entry_by_unsigned_integer_key();
     std::cout << "\n";
     first_example();
+    std::cout << "\n";
+    tags_example();
+    std::cout << "\n";
+    reverse_tags_example();
 }
 
