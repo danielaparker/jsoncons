@@ -80,6 +80,12 @@ struct no_utf8_validation
 };
 
 inline
+std::size_t head_size(uint8_t ai) noexcept
+{
+    return ai < 24 ? 1 : 1 + (1u << (ai - 24));
+}
+
+inline
 std::size_t tag_size(uint8_t initial) noexcept
 {
     unsigned ai = initial & 0x1F;
@@ -516,7 +522,7 @@ public:
     bool empty() const noexcept { return first_ == stop_; }
     uint64_t front() const noexcept {return empty() ? no_tag : *begin();}
 
-private:
+//private:
     friend class cbor_item;
     reverse_tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
@@ -1279,9 +1285,31 @@ namespace ondemand_detail {
     struct item_access
     {
         static cbor_item make(const uint8_t* data, std::size_t size, 
-            cbor::cbor_major_type major_type, uint8_t additional_info, cbor_type type, uint64_t value,
+            cbor::cbor_major_type major_type, uint8_t additional_info, cbor_type type1, uint64_t value,
             const uint8_t* content) noexcept
         {
+            cbor_type type;
+            // set cbor_type
+            if (major_type == cbor_major_type::simple)
+            {
+                type = simple_types[additional_info];
+            }
+            else
+            {
+                type = static_cast<cbor_type>(static_cast<uint8_t>(major_type) << 5);
+
+                reverse_tag_view rtags(data, content-head_size(additional_info));
+                uint64_t tag = rtags.front();
+                if (tag != cbor::no_tag)
+                {
+                    type = classify_tag(tag, type);
+                }
+            }
+            if (type != type1)
+            {
+                std::cout << std::hex << "type: " << (int)type << ", type1: " << (int)type1 << "\n";
+            }
+
             return cbor_item(data, size, 
                 major_type, additional_info, type, value, content);
         }
