@@ -2968,27 +2968,21 @@ expected<void, validation_error> validate_utf8(const cbor_item& item) noexcept
     {
         for (const cbor_item chunk : item.children())
         {
-            auto r = chunk.get_string();
-            if (r)
+            const char* s = reinterpret_cast<const char*>(chunk.content_);
+            std::size_t length = static_cast<std::size_t>(chunk.value_);
+            if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc{})
             {
-                auto sv = *r;
-                if (unicode_traits::validate(sv.data(), sv.size()).ec != unicode_traits::unicode_errc{})
-                {
-                    return result_type{unexpect, validation_errc::invalid_utf8, item.content_};
-                }
+                return result_type{unexpect, validation_errc::invalid_utf8, item.content_};
             }
         }
     }
     else
     {
-        auto str_result = item.get_string();
-        if (str_result)
+        const char* s = reinterpret_cast<const char*>(item.content_);
+        std::size_t length = static_cast<std::size_t>(item.value_);
+        if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc{})
         {
-            auto sv = *str_result;
-            if (unicode_traits::validate(sv.data(), sv.size()).ec != unicode_traits::unicode_errc{})
-            {
-                return result_type{unexpect, validation_errc::invalid_utf8, nullptr};
-            }
+            return result_type{unexpect, validation_errc::invalid_utf8, nullptr};
         }
     }
 

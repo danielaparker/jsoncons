@@ -577,7 +577,7 @@ int definite_length_map_children()
 0x03, 0x04  // Key: 3, Value: 4
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -605,7 +605,7 @@ int indefinite_length_map_children()
 0xff        // Break: end indefinite-length map
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1008,7 +1008,7 @@ int copy_typed_array_of_double_big_endian()
         0xFF                    // Break
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1049,7 +1049,7 @@ int copy_typed_array_of_double_little_endian()
         0xFF                    // Break
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1090,7 +1090,7 @@ int copy_typed_array_of_double_type_mismatch()
         0xFF                    // Break
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1131,7 +1131,7 @@ int tag_40_row_major_storage()
 0x40, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // 6.0
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1189,7 +1189,7 @@ int tag_1040_column_major_storage()
 0x40, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // 6.0
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1243,7 +1243,7 @@ int copy_array_of_mixed_floating_point()
         0xfb, 0x40, 0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // float64(6.25)
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1293,7 +1293,7 @@ int copy_array_of_mixed_integers()
               0x65, 0xA0, 0xBC, 0x00
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1344,7 +1344,7 @@ int copy_into_container_of_int128()
               0xFF, 0xFF, 0xFF, 0xFF
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1387,7 +1387,7 @@ int copy_into_container_of_float128()
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1540,7 +1540,7 @@ int heterogeneous_array_example()
         0xF5
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1601,7 +1601,7 @@ int reverse_tags_example()
         0x48, 0x65, 0x6C, 0x6C, 0x6F        // "Hello"
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -1621,6 +1621,50 @@ int reverse_tags_example()
     }
 
     std::cout << "\n\n(2) " << item.reverse_tags().front() << "\n";
+    return 0;
+}
+
+int validate_utf8_example()
+{
+    const std::vector<uint8_t> data = {
+        0x83,                               // Array, 3 elements
+
+        0x65,                               // Text string, 5 bytes
+        0x48, 0x65, 0x6C, 0x6C, 0x6F,       // "Hello"
+
+        0x63,                               // Text string, 3 bytes
+        0x61, 0xFF, 0x62,                   // Invalid UTF-8
+
+        0x7F,                               // Indefinite-length text string
+            0x65,                           // Text string, 5 bytes
+            0x48, 0x65, 0x6C, 0x6C, 0x6F,   // "Hello"
+            0x63,                           // Text string, 3 bytes
+            0x61, 0xFF, 0x62,               // Invalid UTF-8
+        0xFF                                // Break
+    };
+
+    auto result = cbor::ondemand::read_item(data,
+        cbor::ondemand::read_options{}.validate_utf8(false));
+
+    if (!result)
+    {
+        std::cerr << result.error().message() << "\n";
+        return 1;
+    }
+
+    for (auto child : (*result).children())
+    {
+        auto validation_result = cbor::ondemand::validate_utf8(child);
+
+        if (validation_result)
+        {
+            std::cout << "Valid UTF-8\n";
+        }
+        else
+        {
+            std::cout << validation_result.error().message() << "\n";
+        }
+    }
     return 0;
 }
 
@@ -1721,5 +1765,8 @@ int main()
     tags_example();
     std::cout << "\n";
     reverse_tags_example();
+
+    std::cout << "\n";
+    validate_utf8_example();
 }
 

@@ -218,6 +218,15 @@ Type               |Definition
   </tr>
 </table>
 
+#### Non-member functions
+
+<table border="0">
+  <tr>
+    <td><a href="validate_utf8.md">validate_utf8</a></td>
+    <td>Validates the UTF-8 encoding of a CBOR text string.</td> 
+  </tr>
+</table>
+
 ### Examples
 
 #### Iterate over an array of integers
