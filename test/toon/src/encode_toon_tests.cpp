@@ -2,6 +2,7 @@
 // Distributed under Boost license
 
 #include <jsoncons/json.hpp>
+#include <jsoncons_ext/toon/decode_toon.hpp>
 #include <jsoncons_ext/toon/encode_toon.hpp>
 #include <catch/catch.hpp>
 #include <sstream>
@@ -182,7 +183,7 @@ TEST_CASE("toon array")
         toon::encode_toon(j, buffer);
         CHECK(expected == buffer);
     }
-    /*SECTION("nested arrays")
+    SECTION("nested arrays")
     {
         std::string expected = R"([2]:
   - id: 1
@@ -192,9 +193,58 @@ TEST_CASE("toon array")
         std::string buffer;
         auto j = jsoncons::ojson::parse(R"([{"id": 1},[{"id": {}}]])");
         toon::encode_toon(j, buffer);
-        std::cout << j << "\n\n";
         CHECK(expected == buffer);
-    }*/
+    }
+    SECTION("arrays of arrays of objects")
+    {
+        std::string expected = R"(polygons[2]:
+  - [2]:
+    - x: 1
+      y: 2
+    - x: 3
+      y: 4
+  - [1]:
+    - x: 5
+      y: 6)";
+
+        std::string buffer;
+        auto j = jsoncons::ojson::parse(R"({"polygons":[[{"x":1,"y":2},{"x":3,"y":4}],[{"x":5,"y":6}]]})");
+        toon::encode_toon(j, buffer);
+        CHECK(expected == buffer);
+        CHECK(j == toon::decode_toon<ojson>(buffer));
+    }
+    SECTION("arrays of arrays of arrays")
+    {
+        std::string expected = R"([3]:
+  - [2]:
+    - [2]: 1,2
+    - [0]:
+  - a
+  - [2]:
+    - b
+    - [1]: 3)";
+
+        std::string buffer;
+        auto j = jsoncons::ojson::parse(R"([[[1,2],[]],"a",["b",[3]]])");
+        toon::encode_toon(j, buffer);
+        CHECK(expected == buffer);
+        CHECK(j == toon::decode_toon<ojson>(buffer));
+    }
+    SECTION("list items with an object as the first member")
+    {
+        std::string expected = R"([2]:
+  - user:
+      name: Ann
+    id: 1
+  - user:
+    id: 2)";
+
+        std::string buffer;
+        auto j = jsoncons::ojson::parse(R"([{"user":{"name":"Ann"},"id":1},{"user":{},"id":2}])");
+        toon::encode_toon(j, buffer);
+        CHECK(expected == buffer);
+        CHECK(j == toon::decode_toon<ojson>(buffer));
+    }
 }
 
 TEST_CASE("toon object")
