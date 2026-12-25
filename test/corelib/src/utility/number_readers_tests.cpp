@@ -234,7 +234,7 @@ TEST_CASE("jsoncons::hexstr_to_double tests")
         double val{0};
         auto result = jsoncons::hexstr_to_double(s.data(), 7, val);
         REQUIRE(result);
-        CHECK(0x1.8p1 == val);
+        CHECK(3.0 == val); // 0x1.8p1
         CHECK(s.data()+7 == result.ptr);
     }
     SECTION("empty")
