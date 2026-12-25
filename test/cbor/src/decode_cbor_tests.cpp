@@ -892,3 +892,62 @@ TEST_CASE("decode_cbor empty strings")
         CHECK(j.as<std::string>().empty());
     }
 }
+
+TEST_CASE("cbor half precision values as integers")
+{
+    // [1.0, 5.5, -2.0]
+    std::vector<uint8_t> input = {0x83,0xf9,0x3c,0x00,0xf9,0x45,0x80,0xf9,0xc0,0x00};
+    std::vector<int> expected = {1,5,-2};
+
+    SECTION("json as")
+    {
+        auto j = cbor::decode_cbor<jsoncons::json>(input);
+
+        CHECK(j[0].as<int>() == 1);
+        CHECK(j[0].as<uint64_t>() == 1);
+        CHECK(j[1].as<int>() == 5);
+        CHECK(j[2].as<int>() == -2);
+        CHECK(j[0].as<uint16_t>() == 0x3c00); // the encoded value
+        CHECK(j.as<std::vector<int>>() == expected);
+    }
+    SECTION("decode_cbor")
+    {
+        CHECK(cbor::decode_cbor<std::vector<int>>(input) == expected);
+    }
+    SECTION("cursor")
+    {
+        cbor::cbor_bytes_cursor cursor(input);
+        cursor.next();
+        CHECK(cursor.current().event_type() == jsoncons::staj_events::half_value);
+        CHECK(cursor.current().get<int>() == 1);
+        CHECK(cursor.current().get<uint16_t>() == 0x3c00); // the encoded value
+    }
+    SECTION("json values in a container")
+    {
+        auto v = cbor::decode_cbor<std::vector<jsoncons::json>>(input);
+        REQUIRE(v.size() == 3);
+        CHECK(v[0].as<double>() == 1.0);
+        CHECK(v[1].as<double>() == 5.5);
+        CHECK(v[2].as<double>() == -2.0);
+
+        // {"x": 1.5}
+        auto m = cbor::decode_cbor<std::map<std::string,jsoncons::json>>(std::vector<uint8_t>{0xa1,0x61,'x',0xf9,0x3e,0x00});
+        CHECK(m["x"].as<double>() == 1.5);
+    }
+    SECTION("not representable")
+    {
+        // [Infinity, NaN, -2.0]
+        std::vector<uint8_t> input2 = {0x83,0xf9,0x7c,0x00,0xf9,0x7e,0x00,0xf9,0xc0,0x00};
+        auto j = cbor::decode_cbor<jsoncons::json>(input2);
+
+        CHECK_THROWS(j[0].as<int>());
+        CHECK_THROWS(j[1].as<int>());
+        CHECK_THROWS(j[2].as<unsigned>());
+
+        cbor::cbor_bytes_cursor cursor(input2);
+        cursor.next();
+        std::error_code ec;
+        cursor.current().get<int>(ec);
+        CHECK(ec == jsoncons::conv_errc::not_integer);
+    }
+}
