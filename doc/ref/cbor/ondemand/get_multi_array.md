@@ -43,7 +43,7 @@ int main()
 0x40, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // 6.0
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     assert(item_result);
     auto item = *item_result;
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
@@ -107,7 +107,7 @@ int main()
 0x40, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // 6.0
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     assert(item_result);
     auto item = *item_result;
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);

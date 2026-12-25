@@ -409,7 +409,7 @@ int main()
         0xF5
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";

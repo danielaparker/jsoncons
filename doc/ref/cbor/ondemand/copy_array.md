@@ -79,7 +79,7 @@ int main()
         0xfb, 0x40, 0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00  // float64(6.25)
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     assert(item_result);
     auto item = *item_result;
     assert(item.type() == cbor::ondemand::cbor_type::array);
@@ -141,7 +141,7 @@ int main()
               0x65, 0xA0, 0xBC, 0x00
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     assert(item_result);
     auto item = *item_result;
     assert(item.type() == cbor::ondemand::cbor_type::array);
@@ -205,7 +205,7 @@ int main()
               0xFF, 0xFF, 0xFF, 0xFF
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
