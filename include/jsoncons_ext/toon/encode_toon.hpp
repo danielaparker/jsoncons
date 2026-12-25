@@ -751,7 +751,7 @@ write_result encode_array_of_arrays(const Json& val, const toon_encode_options& 
         }
         else
         {
-            result = encode_array(item, options, sink, depth+1, line, jsoncons::optional<jsoncons::string_view>{});
+            result = encode_array_as_list_item(item, options, sink, depth+1, line);
             if (JSONCONS_UNLIKELY(!result))
             {
                 return result;
@@ -837,7 +837,7 @@ write_result encode_array_content(const Json& val, const toon_encode_options& op
             }
             else
             {
-                result = encode_array(item, options, sink, depth+1, line, jsoncons::optional<jsoncons::string_view>{});
+                result = encode_array_as_list_item(item, options, sink, depth+1, line);
                 if (JSONCONS_UNLIKELY(!result))
                 {
                     return result;
@@ -902,7 +902,7 @@ write_result encode_array_content(const Json& val, const toon_encode_options& op
             }
             else if (is_json_array(item))
             {
-                result = encode_array(item, options, sink, depth + 1, line, jsoncons::optional<jsoncons::string_view>{});
+                result = encode_array_as_list_item(item, options, sink, depth+1, line);
                 if (JSONCONS_UNLIKELY(!result))
                 {
                     return result;
@@ -1053,7 +1053,7 @@ write_result encode_object_as_list_item(const Json& val, const toon_encode_optio
         }
         ++line;
     }
-    else // object, this is where problem is
+    else // object, its key goes on the hyphen line and its members two levels below the hyphen
     {
         if (line != 0)
         {
@@ -1061,12 +1061,15 @@ write_result encode_object_as_list_item(const Json& val, const toon_encode_optio
         }
         sink.append(depth*options.indent(), ' ');
         sink.push_back('-');
-        result = encode_key_value_pair(first->key(), first->value(), options, sink, depth + 1, line);
+        sink.push_back(' ');
+        detail::encode_key(first->key(), sink);
+        sink.push_back(':');
+        ++line;
+        result = encode_object(first->value(), options, sink, depth + 2, line, jsoncons::optional<jsoncons::string_view>{});
         if (JSONCONS_UNLIKELY(!result))
         {
             return result;
         }
-        ++line;
     }
     ++line;
     for (auto it = first+1; it != last; ++it)
@@ -1079,6 +1082,58 @@ write_result encode_object_as_list_item(const Json& val, const toon_encode_optio
         ++line;
     }
     return write_result{};
+}
+
+// An array inside an array: "- [N]: " with the values inline if they are all primitive, 
+// otherwise "- [N]:" with the values as list items one level below the hyphen.
+// The tabular form is only allowed for a root array or after a key.
+template <typename Json, typename Sink>
+write_result encode_array_as_list_item(const Json& val, const toon_encode_options& options, 
+    Sink& sink, int depth, int& line )
+{
+    write_result result{};
+    char delimiter = static_cast<char>(options.delimiter());
+
+    if (line != 0)
+    {
+        sink.push_back('\n');
+    }
+    sink.append(depth*options.indent(), ' ');
+    sink.push_back('-');
+    sink.push_back(' ');
+    write_header(jsoncons::optional<jsoncons::string_view>{}, val.size(), 
+        jsoncons::span<const jsoncons::string_view>{}, options, sink);
+    ++line;
+
+    if (is_array_of_primitives(val))
+    {
+        return encode_array_content(val, options, sink, depth, line);
+    }
+    for (const auto& item : val.array_range())
+    {
+        if (is_json_object(item))
+        {
+            result = encode_object_as_list_item(item, options, sink, depth+1, line);
+        }
+        else if (is_json_array(item))
+        {
+            result = encode_array_as_list_item(item, options, sink, depth+1, line);
+        }
+        else
+        {
+            sink.push_back('\n');
+            sink.append((depth+1)*options.indent(), ' ');
+            sink.push_back('-');
+            sink.push_back(' ');
+            result = encode_primitive(item, delimiter, sink);
+        }
+        if (JSONCONS_UNLIKELY(!result))
+        {
+            return result;
+        }
+        ++line;
+    }
+    return result;
 }
 
 template <typename Json, typename Sink>
@@ -1121,47 +1176,10 @@ write_result encode_mixed_array_as_list_items(const Json& val, const toon_encode
         }
         else if (is_json_array(item))
         {
-            if (is_array_of_primitives(item))
+            result = encode_array_as_list_item(item, options, sink, depth+1, line);
+            if (JSONCONS_UNLIKELY(!result))
             {
-                if (line != 0)
-                {
-                    sink.push_back('\n');
-                }
-                sink.append((depth+1)*options.indent(), ' ');
-                sink.push_back('-');
-                sink.push_back(' ');
-                write_header(jsoncons::optional<jsoncons::string_view>{}, item.size(), 
-                    jsoncons::span<const jsoncons::string_view>{},
-                    options, sink);
-                result = encode_array_content(item, options, sink, depth, line); // +2 in toon-pthon
-                if (JSONCONS_UNLIKELY(!result))
-                {
-                    return result;
-                }
-            }
-            else
-            {
-                if (line > 0)
-                {
-                    sink.push_back('\n');
-                }
-                sink.append((depth+1)*options.indent(), ' ');
-                sink.push_back('-');
-                sink.push_back(' ');
-
-                std::vector<jsoncons::string_view> fields;
-                if (is_array_of_objects(item))
-                {
-                    fields = try_get_tabular_header(item);
-                }
-                write_header(jsoncons::optional<jsoncons::string_view>{}, item.size(),
-                    fields,
-                    options, sink);
-                result = encode_array_content(item, options, sink, depth+1, line); // +2 in toon-pthon
-                if (JSONCONS_UNLIKELY(!result))
-                {
-                    return result;
-                }
+                return result;
             }
         }
         ++line;

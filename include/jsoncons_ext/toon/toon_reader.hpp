@@ -1406,7 +1406,7 @@ line_result decode_list_array(const std::vector<parsed_line>& lines,
                     else 
                     {
                         auto next_i_result = decode_list_array(
-                            lines, i + 1, base_depth, length, options, visitor, nesting_depth+1);
+                            lines, i + 1, line.depth, length, options, visitor, nesting_depth+1);
                         if (!next_i_result)
                         {
                             return next_i_result;
