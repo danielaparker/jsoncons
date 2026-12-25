@@ -605,6 +605,70 @@ TEST_CASE("cbor ondemand string chunks")
     }
 }
 
+TEST_CASE("cbor::ondemand validate_utf8")
+{
+    SECTION("well-formed UTF-8 passes")
+    {
+        std::vector<uint8_t> data1 = {0x63, 'a', 'b', 'c'};
+        auto item_result1 = cbor::ondemand::read_item(data1,
+            cbor::ondemand::read_options().validate_utf8(false));
+        REQUIRE(item_result1);
+        CHECK(cbor::ondemand::validate_utf8(*item_result1));
+
+        std::vector<uint8_t> data2 = {0x62, 0xc3, 0xa9};
+        auto item_result2 = cbor::ondemand::read_item(data2,
+            cbor::ondemand::read_options().validate_utf8(false));
+        REQUIRE(item_result2);
+        CHECK(cbor::ondemand::validate_utf8(*item_result2));
+
+        std::vector<uint8_t> data3 = {0x7f, 0x62, 0xc3, 0xa9, 0x61, 'a', 0xff};
+        auto item_result3 = cbor::ondemand::read_item(data3,
+            cbor::ondemand::read_options().validate_utf8(false));
+        REQUIRE(item_result3);
+        CHECK(cbor::ondemand::validate_utf8(*item_result3));
+    }
+
+    SECTION("ill-formed UTF-8 is rejected")
+    {
+        std::vector<uint8_t> data1 = {0x62,0xc3,0x28};
+        auto item_result1 = cbor::ondemand::read_item(data1,
+            cbor::ondemand::read_options().validate_utf8(false));
+        REQUIRE(item_result1);
+        CHECK_FALSE(cbor::ondemand::validate_utf8(*item_result1));
+
+        std::vector<uint8_t> data2 = {0x61,0x80};
+        auto item_result2 = cbor::ondemand::read_item(data2,
+            cbor::ondemand::read_options().validate_utf8(false));
+        REQUIRE(item_result2);
+        CHECK_FALSE(cbor::ondemand::validate_utf8(*item_result2));
+    }
+
+    SECTION("a multibyte sequence may not straddle chunks")
+    {
+        // RFC 8949 3.2.3
+        std::vector<uint8_t> data1 = {0x7f, 0x61, 0xc3, 0x61, 0xa9, 0xff};
+        auto item_result1 = cbor::ondemand::read_item(data1,
+            cbor::ondemand::read_options().validate_utf8(false));
+        REQUIRE(item_result1);
+        CHECK_FALSE(cbor::ondemand::validate_utf8(*item_result1));
+    }
+
+    SECTION("non-text items are not valid text")
+    {
+        std::vector<uint8_t> data1 = {0x01};
+        auto item_result1 = cbor::ondemand::read_item(data1,
+            cbor::ondemand::read_options().validate_utf8(false));
+        REQUIRE(item_result1);
+        CHECK_FALSE(cbor::ondemand::validate_utf8(*item_result1));
+
+        std::vector<uint8_t> data2 = {0x41,0x61};
+        auto item_result2 = cbor::ondemand::read_item(data2,
+            cbor::ondemand::read_options().validate_utf8(false));
+        REQUIRE(item_result2);
+        CHECK_FALSE(cbor::ondemand::validate_utf8(*item_result2));
+    }
+}
+
 TEST_CASE("cbor ondemand validate_text")
 {
     SECTION("well-formed UTF-8 passes")

@@ -213,8 +213,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size)
     const std::size_t p0 = size == 0 ? 0 : base[0] % (size + 1);
     const std::size_t mid = size / 2;
 
-    const int fuzz_depth = size <= 2 ? default_max_nesting_depth : static_cast<int>(base[2] & 0x0f);
-    const int depths[] = {0, 1, fuzz_depth, default_max_nesting_depth};
+    const int fuzz_depth = size <= 2 ? read_options::default_max_nesting_depth : static_cast<int>(base[2] & 0x0f);
+    const int depths[] = {0, 1, fuzz_depth, read_options::default_max_nesting_depth};
 
     for (int depth : depths)
     {
