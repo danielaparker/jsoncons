@@ -62,9 +62,9 @@ namespace cbor_tag {
     constexpr uint64_t ta_float128_le           = 87;
 
     // Additional array tags
-    constexpr uint64_t multi_array_row_major    = 40;
+    constexpr uint64_t multi_dim_array_row_major    = 40;
     constexpr uint64_t homogeneous_array        = 41;
-    constexpr uint64_t multi_array_column_major = 1040;
+    constexpr uint64_t multi_dim_array_column_major = 1040;
 }
 ```
 

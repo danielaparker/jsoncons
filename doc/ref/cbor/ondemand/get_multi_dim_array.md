@@ -1,9 +1,9 @@
-### jsoncons::cbor::ondemand::cbor_item::get_multi_array
+### jsoncons::cbor::ondemand::cbor_item::get_multi_dim_array
 
 ```cpp
-access_result<multi_array> get_multi_array() const noexcept;
+access_result<multi_dim_array> get_multi_dim_array() const noexcept;
 
-struct multi_array
+struct multi_dim_array
 {
     array_layout layout;
     cbor_item shape;
@@ -13,7 +13,7 @@ struct multi_array
 
 #### Return value
 
-On success, the return value holds a value of type `cbor_item::multi_array`. 
+On success, the return value holds a value of type `cbor_item::multi_dim_array`. 
 
 On failure, the return value holds an unexpected value of type [access_error](access_error.md). 
 
@@ -48,7 +48,7 @@ int main()
     auto item = *item_result;
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
-    auto value_result = item.get_multi_array();
+    auto value_result = item.get_multi_dim_array();
     assert(value_result);
 
     auto value = *value_result;
@@ -112,7 +112,7 @@ int main()
     auto item = *item_result;
     assert(item.type() == cbor::ondemand::cbor_type::multi_dim_array);
 
-    auto value_result = item.get_multi_array();
+    auto value_result = item.get_multi_dim_array();
     assert(value_result);
 
     auto value = *value_result;
