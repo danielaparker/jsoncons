@@ -3706,7 +3706,18 @@ namespace jsoncons {
                     return val;
                 }
                 case json_storage_kind::half_float:
-                    return result_type(static_cast<T>(cast<half_storage>().value()));
+                {
+                    if (std::is_same<T,uint16_t>::value) // the encoded half precision value
+                    {
+                        return result_type(static_cast<T>(cast<half_storage>().value()));
+                    }
+                    T val{0};
+                    if (!jsoncons::double_to_integer(binary::decode_half(cast<half_storage>().value()), val))
+                    {
+                        return result_type(jsoncons::unexpect, conv_errc::not_integer);
+                    }
+                    return val;
+                }
                 case json_storage_kind::float64:
                 {
                     T val{0};
