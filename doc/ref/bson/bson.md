@@ -33,8 +33,8 @@ BSON data item                   | jsoncons data item |jsoncons semantic_tag
  ObjectId (since 0.165.0)        | string        | id              
  regex (since 0.165.0)           | string        | regex              
  JavaScript code (since 0.165.0) | string        | code
- min_key (since 0.165.0)         | string        |               
- max_key (since 0.165.0)         | string        |               
+ min_key (since 0.165.0)         | "MinKey"      |               
+ max_key (since 0.165.0)         | "MaxKey"      |               
  undefined (since 0.165.0)       | null          | undefined                
  symbol (since 0.165.0)          | string        |               
 
