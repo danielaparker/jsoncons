@@ -723,8 +723,8 @@ namespace detail {
         }
 
         const uint8_t initial = *p++;
-        cbor::cbor_major_type major_type = static_cast<cbor::cbor_major_type>(initial >> 5);
-        uint8_t additional_info = initial & 0x1f;
+        cbor::cbor_major_type major_type = cbor::decode_major_type(initial);
+        uint8_t additional_info = cbor::decode_additional_info(initial);
         uint64_t value = 0;
 
         if (additional_info == cbor::detail::additional_info::indefinite_length)
@@ -1160,13 +1160,6 @@ public:
         return additional_info_ == cbor::detail::additional_info::indefinite_length;
     }
 
-    // Size of an encoded head, from its additional information.
-    inline std::size_t head_size() const noexcept
-    {
-        return additional_info_ < 24 || indefinite()
-            ? 1 : 1 + (std::size_t(1) << (additional_info_ - 24));
-    }
-
     class child_iterator;
     class child_view;
     class typed_array_view;
@@ -1515,13 +1508,13 @@ expected<cbor_item, read_error> read_item(const Container&&, read_options = read
 inline tag_view cbor_item::tags() const noexcept
 {
     // Leading tags occupy [start of encoding, start of untagged head).
-    return tag_view(data_, content_ - head_size());
+    return tag_view(data_, content_ - cbor::head_size(additional_info_));
 }
 
 inline reverse_tag_view cbor_item::reverse_tags() const noexcept
 {
     // Leading tags occupy [start of encoding, start of untagged head).
-    return reverse_tag_view(data_, content_ - head_size());
+    return reverse_tag_view(data_, content_ - cbor::head_size(additional_info_));
 }
 
 // Iterates an item's children, measuring each once. The last child of a
