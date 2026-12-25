@@ -19,7 +19,12 @@ namespace cbor = jsoncons::cbor;
 
 namespace {
 
-    cbor::ondemand::cbor_item parse(const std::vector<uint8_t>& data)
+    jsoncons::expected<cbor::ondemand::cbor_item,cbor::ondemand::read_error> parse(const std::vector<uint8_t>& data)
+    {
+        return cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data.data(), data.size()));
+    }
+
+    cbor::ondemand::cbor_item parse_item(const std::vector<uint8_t>& data)
     {
         auto result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data.data(), data.size()));
         REQUIRE(result.has_value());
@@ -267,40 +272,40 @@ TEST_CASE("cbor ondemand item exposes wire structure")
 {
     SECTION("kinds follow the untagged major type")
     {
-        CHECK(parse({0x00}).major_type() == cbor::cbor_major_type::unsigned_integer);
-        CHECK(parse({0x20}).major_type() == cbor::cbor_major_type::negative_integer);
-        CHECK(parse({0x00}).type() == cbor::ondemand::cbor_type::unsigned_integer);
-        CHECK(parse({0x20}).type() == cbor::ondemand::cbor_type::negative_integer);
-        CHECK(parse({0x41,0x01}).type() == cbor::ondemand::cbor_type::byte_string);
-        CHECK(parse({0x61,'a'}).type() == cbor::ondemand::cbor_type::text_string);
-        CHECK(parse({0x80}).type() == cbor::ondemand::cbor_type::array);
-        CHECK(parse({0xa0}).type() == cbor::ondemand::cbor_type::map);
-        CHECK(parse({0xf4}).type() == cbor::ondemand::cbor_type::boolean);
+        CHECK(parse_item({0x00}).major_type() == cbor::cbor_major_type::unsigned_integer);
+        CHECK(parse_item({0x20}).major_type() == cbor::cbor_major_type::negative_integer);
+        CHECK(parse_item({0x00}).type() == cbor::ondemand::cbor_type::unsigned_integer);
+        CHECK(parse_item({0x20}).type() == cbor::ondemand::cbor_type::negative_integer);
+        CHECK(parse_item({0x41,0x01}).type() == cbor::ondemand::cbor_type::byte_string);
+        CHECK(parse_item({0x61,'a'}).type() == cbor::ondemand::cbor_type::text_string);
+        CHECK(parse_item({0x80}).type() == cbor::ondemand::cbor_type::array);
+        CHECK(parse_item({0xa0}).type() == cbor::ondemand::cbor_type::map);
+        CHECK(parse_item({0xf4}).type() == cbor::ondemand::cbor_type::boolean);
     }
 
     SECTION("argument exposes the head argument")
     {
-        CHECK(parse({0x0a}).argument() == 10);
-        CHECK(parse({0x18,0x64}).argument() == 100);
-        CHECK(parse({0x63,'a','b','c'}).argument() == 3);
-        CHECK(parse({0x82,0x01,0x02}).argument() == 2);
-        CHECK(parse({0xf6}).argument() == 22);   // null
-        CHECK(parse({0xf7}).argument() == 23);   // undefined
+        CHECK(parse_item({0x0a}).argument() == 10);
+        CHECK(parse_item({0x18,0x64}).argument() == 100);
+        CHECK(parse_item({0x63,'a','b','c'}).argument() == 3);
+        CHECK(parse_item({0x82,0x01,0x02}).argument() == 2);
+        CHECK(parse_item({0xf6}).argument() == 22);   // null
+        CHECK(parse_item({0xf7}).argument() == 23);   // undefined
     }
 
     SECTION("indefinite length is visible")
     {
         std::vector<uint8_t> data = {0x9f,0x01,0xff};
-        cbor::ondemand::cbor_item scanned = parse(data);
+        cbor::ondemand::cbor_item scanned = parse_item(data);
         CHECK(scanned.indefinite());
         CHECK(scanned.argument() == 0);
-        CHECK_FALSE(parse({0x81,0x01}).indefinite());
+        CHECK_FALSE(parse_item({0x81,0x01}).indefinite());
     }
 
     SECTION("tags are exposed, not interpreted")
     {
         std::vector<uint8_t> data = {0xd8,0x40,0xc2,0x42,0x01,0x02};   // tag 64, tag 2, bytes
-        cbor::ondemand::cbor_item tagged = parse(data);
+        cbor::ondemand::cbor_item tagged = parse_item(data);
         CHECK(tagged.major_type() == cbor::cbor_major_type::byte_string);
         CHECK(tagged.type() == cbor::ondemand::cbor_type::bignum);
 
@@ -312,13 +317,13 @@ TEST_CASE("cbor ondemand item exposes wire structure")
         CHECK((tags == std::vector<uint64_t>{64,2}));
 
         std::vector<uint8_t> untagged = {0x01};
-        CHECK(parse(untagged).tags().empty());
+        CHECK(parse_item(untagged).tags().empty());
     }
 
     SECTION("encoded_bytes covers the whole item, tags included")
     {
         std::vector<uint8_t> data = {0xc1,0x0a};
-        cbor::ondemand::cbor_item tagged = parse(data);
+        cbor::ondemand::cbor_item tagged = parse_item(data);
         CHECK(tagged.encoded_bytes().data() == data.data());
         CHECK(tagged.encoded_bytes().size() == data.size());
     }
@@ -329,60 +334,60 @@ TEST_CASE("cbor ondemand typed accessors")
     SECTION("uint64_value")
     {
         cbor::ondemand::access_result<uint64_t> r;
-        CHECK((r = parse({0x00}).get_uint64()));
+        CHECK((r = parse_item({0x00}).get_uint64()));
         CHECK(*r == 0);
-        CHECK((r = parse({0x1b,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff}).get_uint64()));
+        CHECK((r = parse_item({0x1b,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff}).get_uint64()));
         CHECK(*r == (std::numeric_limits<uint64_t>::max)());
 
-        CHECK_FALSE(parse({0x20}).get_uint64());
-        CHECK_FALSE(parse({0x61,'a'}).get_uint64());
+        CHECK_FALSE(parse_item({0x20}).get_uint64());
+        CHECK_FALSE(parse_item({0x61,'a'}).get_uint64());
     }
 
     SECTION("int64_value")
     {
         cbor::ondemand::access_result<int64_t> r;
-        CHECK((r = parse({0x0a}).get_int64()));
+        CHECK((r = parse_item({0x0a}).get_int64()));
         CHECK(*r == 10);
-        CHECK((r = parse({0x20}).get_int64()));
+        CHECK((r = parse_item({0x20}).get_int64()));
         CHECK(*r == -1);
-        CHECK((r = parse({0x1b,0x7f,0xff,0xff,0xff,0xff,0xff,0xff,0xff}).get_int64()));
+        CHECK((r = parse_item({0x1b,0x7f,0xff,0xff,0xff,0xff,0xff,0xff,0xff}).get_int64()));
         CHECK(*r == (std::numeric_limits<int64_t>::max)());
-        CHECK((r = parse({0x3b,0x7f,0xff,0xff,0xff,0xff,0xff,0xff,0xff}).get_int64()));
+        CHECK((r = parse_item({0x3b,0x7f,0xff,0xff,0xff,0xff,0xff,0xff,0xff}).get_int64()));
         CHECK(*r == (std::numeric_limits<int64_t>::min)());
 
-        CHECK_FALSE(parse({0x1b,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00}).get_int64());
-        CHECK_FALSE(parse({0x3b,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00}).get_int64());
+        CHECK_FALSE(parse_item({0x1b,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00}).get_int64());
+        CHECK_FALSE(parse_item({0x3b,0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00}).get_int64());
     }
 
     SECTION("bool_value")
     {
         cbor::ondemand::access_result<bool> r;
-        CHECK((r = parse({0xf5}).get_bool()));
+        CHECK((r = parse_item({0xf5}).get_bool()));
         CHECK(*r);
-        CHECK((r = parse({0xf4}).get_bool()));
+        CHECK((r = parse_item({0xf4}).get_bool()));
         CHECK_FALSE(*r);
-        CHECK_FALSE(parse({0xf6}).get_bool());
+        CHECK_FALSE(parse_item({0xf6}).get_bool());
     }
 
     SECTION("double_value")
     {
         cbor::ondemand::access_result<double> r;
-        CHECK((r = parse({0xf9,0x3c,0x00}).get_double()));
+        CHECK((r = parse_item({0xf9,0x3c,0x00}).get_double()));
         CHECK(*r == 1.0);
-        CHECK((r = parse({0xf9,0x7c,0x00}).get_double()));
+        CHECK((r = parse_item({0xf9,0x7c,0x00}).get_double()));
         CHECK(*r == std::numeric_limits<double>::infinity());
-        CHECK((r = parse({0xfa,0x3f,0xc0,0x00,0x00}).get_double()));
+        CHECK((r = parse_item({0xfa,0x3f,0xc0,0x00,0x00}).get_double()));
         CHECK(*r == 1.5);
-        CHECK((r = parse({0xfb,0x3f,0xf1,0x99,0x99,0x99,0x99,0x99,0x9a}).get_double()));
+        CHECK((r = parse_item({0xfb,0x3f,0xf1,0x99,0x99,0x99,0x99,0x99,0x9a}).get_double()));
         CHECK(*r == 1.1);
 
-        CHECK_FALSE(parse({0x01}).get_double());
+        CHECK_FALSE(parse_item({0x01}).get_double());
     }
 
     SECTION("a tagged scalar still reads, with its tag visible")
     {
         std::vector<uint8_t> data = {0xc1,0x0a};   // tag 1 (epoch time) 10
-        cbor::ondemand::cbor_item tagged = parse(data);
+        cbor::ondemand::cbor_item tagged = parse_item(data);
         CHECK_FALSE(tagged.tags().empty());
         cbor::ondemand::access_result<uint64_t> r;
         CHECK((r = tagged.get_uint64()));
@@ -392,20 +397,20 @@ TEST_CASE("cbor ondemand typed accessors")
     SECTION("text views definite jsoncons::string_view in place")
     {
         std::vector<uint8_t> data = {0x63,'a','b','c'};
-        cbor::ondemand::cbor_item text_item = parse(data);
+        cbor::ondemand::cbor_item text_item = parse_item(data);
         cbor::ondemand::access_result<jsoncons::string_view> r;
         REQUIRE((r = text_item.get_string()));
         CHECK(std::string((*r).data(), (*r).size()) == "abc");
         CHECK(reinterpret_cast<const uint8_t*>((*r).data()) == data.data() + 1);
 
         std::vector<uint8_t> empty = {0x60};
-        REQUIRE((r = parse(empty).get_string()));
+        REQUIRE((r = parse_item(empty).get_string()));
         CHECK((*r).empty());
 
         std::vector<uint8_t> chunked = {0x7f,0x61,'a',0xff};
-        CHECK_FALSE(parse(chunked).get_string());
+        CHECK_FALSE(parse_item(chunked).get_string());
         std::vector<uint8_t> bytes = {0x41,0x01};
-        CHECK_FALSE(parse(bytes).get_string());
+        CHECK_FALSE(parse_item(bytes).get_string());
 
     }
 
@@ -418,7 +423,7 @@ TEST_CASE("cbor ondemand typed accessors")
 
         CHECK(parse_errc(data) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
 
-        /*cbor::ondemand::cbor_item text_item = parse(data);
+        /*cbor::ondemand::cbor_item text_item = parse_item(data);
         cbor::ondemand::access_result<jsoncons::string_view> r;
         REQUIRE_FALSE((r = text_item.get_string()));
         CHECK((r.error().code() == cbor::ondemand::access_errc::invalid_utf8));
@@ -437,7 +442,7 @@ TEST_CASE("cbor ondemand typed accessors")
         };
 
         CHECK(parse_errc(data) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
-        /*cbor::ondemand::cbor_item text_item = parse(data);
+        /*cbor::ondemand::cbor_item text_item = parse_item(data);
         cbor::ondemand::access_result<jsoncons::string_view> r;
         REQUIRE_FALSE((r = text_item.get_string()));
         CHECK((r.error().code() == cbor::ondemand::access_errc::non_contiguous));
@@ -454,38 +459,38 @@ TEST_CASE("cbor ondemand typed accessors")
     SECTION("text views definite jsoncons::u8string_view in place")
     {
         std::vector<uint8_t> data = {0x63,'a','b','c'};
-        cbor::ondemand::cbor_item text_item = parse(data);
+        cbor::ondemand::cbor_item text_item = parse_item(data);
         cbor::ondemand::access_result<jsoncons::u8string_view> r;
         REQUIRE((r = text_item.get_u8string()));
         CHECK(std::u8string((*r).data(), (*r).size()) == u8"abc");
         CHECK(reinterpret_cast<const uint8_t*>((*r).data()) == data.data() + 1);
 
         std::vector<uint8_t> empty = {0x60};
-        REQUIRE((r = parse(empty).get_u8string()));
+        REQUIRE((r = parse_item(empty).get_u8string()));
         CHECK((*r).empty());
 
         std::vector<uint8_t> chunked = {0x7f,0x61,'a',0xff};
-        CHECK_FALSE(parse(chunked).get_u8string());
+        CHECK_FALSE(parse_item(chunked).get_u8string());
         std::vector<uint8_t> bytes = {0x41,0x01};
-        CHECK_FALSE(parse(bytes).get_u8string());
+        CHECK_FALSE(parse_item(bytes).get_u8string());
     }
     SECTION("text views definite std::u8string_view in place")
     {
         std::vector<uint8_t> data = {0x63, 'a', 'b', 'c'};
-        cbor::ondemand::cbor_item text_item = parse(data);
+        cbor::ondemand::cbor_item text_item = parse_item(data);
         cbor::ondemand::access_result<std::u8string_view> r;
         REQUIRE((r = text_item.get_u8string()));
         CHECK(std::u8string((*r).data(), (*r).size()) == u8"abc");
         CHECK(reinterpret_cast<const uint8_t*>((*r).data()) == data.data() + 1);
 
         std::vector<uint8_t> empty = {0x60};
-        REQUIRE((r = parse(empty).get_u8string()));
+        REQUIRE((r = parse_item(empty).get_u8string()));
         CHECK((*r).empty());
 
         std::vector<uint8_t> chunked = {0x7f, 0x61, 'a', 0xff};
-        CHECK_FALSE(parse(chunked).get_u8string());
+        CHECK_FALSE(parse_item(chunked).get_u8string());
         std::vector<uint8_t> bytes = {0x41, 0x01};
-        CHECK_FALSE(parse(bytes).get_u8string());
+        CHECK_FALSE(parse_item(bytes).get_u8string());
     }
 #endif
 
@@ -493,7 +498,7 @@ TEST_CASE("cbor ondemand typed accessors")
     {
         std::vector<uint8_t> data = {0x43,0x01,0x02,0x03};
         cbor::ondemand::access_result<jsoncons::span<const uint8_t>> r;
-        REQUIRE((r = parse(data).get_byte_string()));
+        REQUIRE((r = parse_item(data).get_byte_string()));
         CHECK((*r).data() == data.data() + 1);
         CHECK((*r).size() == 3);
     }
@@ -504,11 +509,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
     SECTION("text assembles chunked strings")
     {
         std::string s;
-        REQUIRE(parse({0x63,'a','b','c'}).copy_string(s));
+        REQUIRE(parse_item({0x63,'a','b','c'}).copy_string(s));
         CHECK(s == "abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
+        REQUIRE(parse_item({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
         CHECK(s == "hello");
-        REQUIRE(parse({0x7f,0xff}).copy_string(s));
+        REQUIRE(parse_item({0x7f,0xff}).copy_string(s));
         CHECK(s.empty());
     }
     SECTION("text assembles chunked strings into custom string of char")
@@ -517,11 +522,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
         using custom_string = std::basic_string<char, std::char_traits<char>, char_allocator_type>;
         char_allocator_type alloc(1);
         custom_string s(alloc);
-        REQUIRE(parse({0x63,'a','b','c'}).copy_string(s));
+        REQUIRE(parse_item({0x63,'a','b','c'}).copy_string(s));
         CHECK(s == "abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
+        REQUIRE(parse_item({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
         CHECK(s == "hello");
-        REQUIRE(parse({0x7f,0xff}).copy_string(s));
+        REQUIRE(parse_item({0x7f,0xff}).copy_string(s));
         CHECK(s.empty());
     }
 #if JSONCONS_HAS_CHAR8
@@ -531,11 +536,11 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
         using custom_string = std::basic_string<char8_t, std::char_traits<char8_t>, char_allocator_type>;
         char_allocator_type alloc(1);
         custom_string s(alloc);
-        REQUIRE(parse({0x63,'a','b','c'}).copy_string(s));
+        REQUIRE(parse_item({0x63,'a','b','c'}).copy_string(s));
         CHECK(s == u8"abc");
-        REQUIRE(parse({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
+        REQUIRE(parse_item({0x7f,0x62,'h','e',0x63,'l','l','o',0xff}).copy_string(s));
         CHECK(s == u8"hello");
-        REQUIRE(parse({0x7f,0xff}).copy_string(s));
+        REQUIRE(parse_item({0x7f,0xff}).copy_string(s));
         CHECK(s.empty());
     }
 #endif
@@ -543,25 +548,25 @@ TEST_CASE("cbor ondemand copying accessors are transactional")
     SECTION("bytes assembles chunked strings")
     {
         std::vector<uint8_t> buffer;
-        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).copy_byte_string(buffer));
+        REQUIRE(parse_item({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).copy_byte_string(buffer));
         CHECK((buffer == std::vector<uint8_t>{0x01,0x02,0x03}));
     }
 #if defined (JSONCONS_HAS_STD_BYTE)
     SECTION("bytes assembles chunked strings into std::vector<std::byte>")
     {
         std::vector<std::byte> buffer;
-        REQUIRE(parse({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).copy_byte_string(buffer));
+        REQUIRE(parse_item({0x5f,0x41,0x01,0x42,0x02,0x03,0xff}).copy_byte_string(buffer));
         CHECK((buffer == std::vector<std::byte>{std::byte(0x01),std::byte(0x02),std::byte(0x03)}));
     }
 #endif
     SECTION("the destination is untouched on kind mismatch")
     {
         std::string s = "sentinel";
-        CHECK_FALSE(parse({0x41,0x01}).copy_string(s));
+        CHECK_FALSE(parse_item({0x41,0x01}).copy_string(s));
         CHECK(s == "sentinel");
 
         std::vector<uint8_t> buffer = {0xaa};
-        CHECK_FALSE(parse({0x61,'a'}).copy_byte_string(buffer));
+        CHECK_FALSE(parse_item({0x61,'a'}).copy_byte_string(buffer));
         CHECK((buffer == std::vector<uint8_t>{0xaa}));
     }
 }
@@ -571,11 +576,11 @@ TEST_CASE("cbor ondemand string chunks")
     SECTION("a definite string has no children; its content is in place")
     {
         std::vector<uint8_t> data = {0x63,'a','b','c'};
-        CHECK(parse(data).children().empty());
+        CHECK(parse_item(data).children().empty());
         cbor::ondemand::access_result<jsoncons::span<const uint8_t>> r;
-        CHECK_FALSE((r = parse(data).get_byte_string()));
+        CHECK_FALSE((r = parse_item(data).get_byte_string()));
         cbor::ondemand::access_result<jsoncons::string_view> r2;
-        REQUIRE((r2 = parse(data).get_string()));
+        REQUIRE((r2 = parse_item(data).get_string()));
         CHECK(reinterpret_cast<const uint8_t*>((*r2).data()) == data.data() + 1);
         CHECK((*r2).size() == 3);
     }
@@ -584,7 +589,7 @@ TEST_CASE("cbor ondemand string chunks")
     {
         std::vector<uint8_t> data = {0x7f,0x62,'h','e',0x63,'l','l','o',0xff};
         std::vector<std::size_t> sizes;
-        for (cbor::ondemand::cbor_item chunk : parse(data).children())
+        for (cbor::ondemand::cbor_item chunk : parse_item(data).children())
         {
             CHECK(chunk.type() == cbor::ondemand::cbor_type::text_string);
             CHECK_FALSE(chunk.indefinite());
@@ -594,14 +599,14 @@ TEST_CASE("cbor ondemand string chunks")
         }
         CHECK((sizes == std::vector<std::size_t>{2,3}));
 
-        CHECK(parse({0x5f,0xff}).children().empty());
-        CHECK_FALSE(parse({0x5f,0x41,0x01,0xff}).children().empty());
+        CHECK(parse_item({0x5f,0xff}).children().empty());
+        CHECK_FALSE(parse_item({0x5f,0x41,0x01,0xff}).children().empty());
     }
 
     SECTION("scalars have no children")
     {
-        CHECK(parse({0x01}).children().empty());
-        CHECK(parse({0xf5}).children().empty());
+        CHECK(parse_item({0x01}).children().empty());
+        CHECK(parse_item({0xf5}).children().empty());
     }
 }
 
@@ -674,12 +679,12 @@ TEST_CASE("cbor ondemand validate_text")
     SECTION("well-formed UTF-8 passes")
     {
         std::vector<uint8_t> data1 = {0x63,'a','b','c'};
-        CHECK(parse(data1).get_string());
+        CHECK(parse_item(data1).get_string());
         std::vector<uint8_t> data2 = {0x62,0xc3,0xa9};
-        CHECK(parse(data2).get_string());
+        CHECK(parse_item(data2).get_string());
         std::vector<uint8_t> data3 = {0x7f,0x62,0xc3,0xa9,0x61,'a',0xff};
         std::string buf;
-        CHECK(parse(data3).copy_string(buf));
+        CHECK(parse_item(data3).copy_string(buf));
     }
 
     SECTION("ill-formed UTF-8 is rejected")
@@ -688,9 +693,9 @@ TEST_CASE("cbor ondemand validate_text")
 
         CHECK(parse_errc(data1) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
 
-        //CHECK(parse(data1).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
+        //CHECK(parse_item(data1).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
         //std::vector<uint8_t> data2 = {0x61, 0x80};
-        //CHECK(parse(data2).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
+        //CHECK(parse_item(data2).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
     }
 
     SECTION("a multibyte sequence may not straddle chunks")
@@ -701,15 +706,15 @@ TEST_CASE("cbor ondemand validate_text")
         CHECK(parse_errc(data1) == cbor::cbor_errc::invalid_utf8);   // invalid utf8
 
         //std::string buf;
-        //CHECK(parse(data1).copy_string(buf).error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
+        //CHECK(parse_item(data1).copy_string(buf).error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::invalid_utf8);
     }
 
     SECTION("non-text items are not valid text")
     {
         std::vector<uint8_t> data1 = {0x01};
-        CHECK(parse(data1).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::type_mismatch);
+        CHECK(parse_item(data1).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::type_mismatch);
         std::vector<uint8_t> data2 = {0x41,0x61};
-        CHECK(parse(data2).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::type_mismatch);
+        CHECK(parse_item(data2).get_string().error_or(cbor::ondemand::access_error{}).code() == cbor::ondemand::access_errc::type_mismatch);
     }
 }
 
@@ -1922,3 +1927,30 @@ TEST_CASE("cbor::ondemand is_xxx(cbor_type) tests")
     }
 }
 
+TEST_CASE("cbor::ondemand refactoring tests")
+{
+    SECTION("test1")
+    {
+        CHECK(parse({0x80}));
+        CHECK(parse({0xa0}));
+        CHECK(parse({0x81, 0x81, 0x80}));
+        CHECK(parse({0x9f, 0xff}));
+        CHECK(parse({0x82, 0x9f, 0x01, 0xff, 0x02}));
+        CHECK(parse({0x9f, 0x81, 0x01, 0xff}));
+        CHECK(parse({0xbf, 0x01, 0x80, 0xff}));
+        CHECK_FALSE(parse({0xbf, 0x01, 0xff}));
+        CHECK_FALSE(parse({0x81, 0xff}));
+        CHECK_FALSE(parse({0x9f, 0xc0, 0xff}));
+        CHECK(parse_errc({0x9f, 0x01}) == cbor::cbor_errc::unexpected_eof);
+        CHECK(parse_errc({0x82, 0x01}) == cbor::cbor_errc::unexpected_eof);
+        CHECK(parse({0x5f, 0x41, 0x01, 0xff}));
+        CHECK_FALSE(parse({0x5f, 0x61, 0x61, 0xff}));
+        CHECK(parse({0x18, 0x17}));
+        CHECK_FALSE(parse({0xf8, 0x18}));
+        CHECK(parse({0xc0, 0xc1, 0x01}));
+        CHECK_FALSE(parse({0xff})); // standalone break
+        CHECK_FALSE(parse({0xa1, 0x01, 0xff})); // Break in definite-length map
+        CHECK_FALSE(parse({0xc0, 0xff})); // Break following a standalone tag
+        CHECK_FALSE(parse({0xbf, 0xc0, 0xff})); // Break following a tag in map key position
+    }
+}

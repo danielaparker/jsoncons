@@ -341,68 +341,70 @@ public:
     }
 };
 
+// read functions
+
 inline
 cbor_errc read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t* end, uint64_t& value)
 {
-        if (info < 24)
+    if (info < 24)
+    {
+        value = info;
+        return cbor_errc{};
+    }
+
+    const uint8_t* p = pos;
+    switch (info)
+    {
+        case 0x18: // Unsigned integer (one-byte uint8_t follows)
         {
-            value = info;
+            if (static_cast<std::size_t>(end - p) < 1)
+            {
+                return  cbor_errc::length_too_large;
+            }
+            value = *p;
+            pos = ++p;
             return cbor_errc{};
         }
-
-        const uint8_t* p = pos;
-        switch (info)
+        case 0x19: // Unsigned integer (two-byte uint16_t follows)
         {
-            case 0x18: // Unsigned integer (one-byte uint8_t follows)
+            const std::size_t length = 2;
+            if (static_cast<std::size_t>(end - p) < length)
             {
-                if (static_cast<std::size_t>(end - p) < 1)
-                {
-                    return  cbor_errc::length_too_large;
-                }
-                value = *p;
-                pos = ++p;
-                return cbor_errc{};
+                return  cbor_errc::length_too_large;
             }
-            case 0x19: // Unsigned integer (two-byte uint16_t follows)
-            {
-                const std::size_t length = 2;
-                if (static_cast<std::size_t>(end - p) < length)
-                {
-                    return  cbor_errc::length_too_large;
-                }
-                value = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
-                p += length;
-                pos = p;
-                return cbor_errc{};
-            }
-            case 0x1a: // Unsigned integer (four-byte uint32_t follows)
-            {
-                const std::size_t length = 4;
-                if (static_cast<std::size_t>(end - p) < length)
-                {
-                    return  cbor_errc::length_too_large;
-                }
-                value = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
-                p += length;
-                pos = p;
-                return cbor_errc{};
-            }
-            case 0x1b: // Unsigned integer (eight-byte uint64_t follows)
-            {
-                const std::size_t length = 8;
-                if (static_cast<std::size_t>(end - p) < length)
-                {
-                    return  cbor_errc::length_too_large;
-                }
-                value = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
-                p += length;
-                pos = p;
-                return cbor_errc{};
-            }
-            default:
-                return info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
+            value = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
+            p += length;
+            pos = p;
+            return cbor_errc{};
         }
+        case 0x1a: // Unsigned integer (four-byte uint32_t follows)
+        {
+            const std::size_t length = 4;
+            if (static_cast<std::size_t>(end - p) < length)
+            {
+                return  cbor_errc::length_too_large;
+            }
+            value = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
+            p += length;
+            pos = p;
+            return cbor_errc{};
+        }
+        case 0x1b: // Unsigned integer (eight-byte uint64_t follows)
+        {
+            const std::size_t length = 8;
+            if (static_cast<std::size_t>(end - p) < length)
+            {
+                return  cbor_errc::length_too_large;
+            }
+            value = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
+            p += length;
+            pos = p;
+            return cbor_errc{};
+        }
+        default:
+            return info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
     }
+}
 
 // Iterates an item's leading tag numbers.
 class tag_iterator
@@ -595,7 +597,7 @@ public:
     reverse_tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
 
-namespace ondemand_detail {
+namespace detail {
 
     JSONCONS_INLINE_CONSTEXPR cbor_type simple_types[32] =
     {
@@ -668,9 +670,9 @@ namespace ondemand_detail {
 
     struct item_head
     {
-        cbor::cbor_major_type major_type{};
-        uint8_t additional_info{0};
-        uint64_t value{0};
+        cbor::cbor_major_type major_type;
+        uint8_t additional_info;
+        uint64_t value;
 
         item_head() noexcept = default;
 
@@ -697,6 +699,8 @@ namespace ondemand_detail {
         }
     };
 
+    static_assert(std::is_trivial<item_head>::value,
+        "item_head must be trivial");
     static_assert(std::is_trivially_copyable<item_head>::value,
         "item_head must be trivially copyable");
     static_assert(std::is_trivially_copy_constructible<item_head>::value,
@@ -705,6 +709,8 @@ namespace ondemand_detail {
         "item_head must be trivially copy assignable");
     static_assert(std::is_trivially_destructible<item_head>::value,
         "item_head must be trivially destructible");
+
+// Read functions
 
     inline
     expected<item_head,cbor_errc> read_head(const uint8_t*& p, const uint8_t* end)
@@ -858,149 +864,198 @@ namespace ondemand_detail {
     constexpr uint64_t indefinite_map_key_marker = UINT64_MAX - 1;
     constexpr uint64_t indefinite_map_value_marker = UINT64_MAX - 2;
 
-    // Definite counts are capped just past what the remaining input could
-    // hold, as every item takes at least one byte. A capped container still
-    // fails at its first malformed item, or with EOF if there is none, and
-    // no count collides with a marker.
-    inline uint64_t remaining_items(const item_head& head, std::size_t available) noexcept
+    // Cap definite-length counts just beyond what the remaining input can
+    // accommodate, since each item requires at least one byte and each map
+    // entry requires at least two. This prevents count overflow and collisions
+    // with indefinite-length markers while preserving error reporting at the
+    // first malformed item or unexpected EOF.
+    inline uint64_t remaining_items(
+        const item_head& head,
+        std::size_t available) noexcept
     {
-        const bool is_map = head.major_type == cbor::cbor_major_type::map;
+        const bool is_map =
+            head.major_type == cbor::cbor_major_type::map;
+
         if (head.indefinite())
         {
-            return is_map ? indefinite_map_key_marker : indefinite_array_marker;
+            return is_map
+                ? indefinite_map_key_marker
+                : indefinite_array_marker;
         }
+
         const uint64_t limit = static_cast<uint64_t>(available);
-        return is_map ? 2 * (std::min)(head.value, limit / 2 + 1)
-                      : (std::min)(head.value, limit + 1);
+
+        if (is_map)
+        {
+            return 2 * (std::min)(head.value, limit / 2 + 1);
+        }
+
+        return (std::min)(head.value, limit + 1);
     }
 
-    // Skips the array or map whose head has just been read. Iterative, so
-    // depth is bounded by max_nesting_depth rather than the call stack. The
-    // innermost level's count is `current`; enclosing levels are pushed on
-    // `open`, above a root level of zero.
-    template <typename Validation>
-    cbor_errc skip_container(const uint8_t*& p, const uint8_t* end, item_head head,
-        std::size_t max_nesting_depth, Validation validation)
-    {
-        const std::size_t depth_limit = max_nesting_depth > 0 ? static_cast<std::size_t>(max_nesting_depth) : 0;
+    // Skips the remainder of an item whose head has just been read.
+    // Traverses containers iteratively, with nesting bounded by
+    // max_nesting_depth rather than the call stack. The innermost
+    // container's state is held in `current`; enclosing states are
+    // saved on `open`, above a root state of zero.
 
+    template <typename Validation>
+    cbor_errc skip_value(const uint8_t*& p,
+                             const uint8_t* end,
+                             item_head head,
+                             std::size_t max_nesting_depth,
+                             Validation validation)
+    {
         small_stack<uint64_t, 32> open;
         uint64_t current = 0;
 
         for (;;)
         {
-            // Open the container in `head`.
-            if (JSONCONS_UNLIKELY(open.size() >= depth_limit))
+            if (head.is_container())
             {
-                return cbor_errc::max_nesting_depth_exceeded;
-            }
-            const uint64_t remaining = remaining_items(head, static_cast<std::size_t>(end - p));
-            if (remaining != 0)
-            {
-                open.push(current);
-                current = remaining;
-            }
-
-            // Walk items in place until the next container head.
-            for (;;)
-            {
-                // Close finished levels, then count off the next item.
-                if (current != 0 && current < indefinite_map_value_marker)
+                if (JSONCONS_UNLIKELY(
+                        open.size() >= max_nesting_depth))
                 {
-                    --current;
-                }
-                else if (current == 0)
-                {
-                    if (open.empty())
-                    {
-                        return cbor_errc{};
-                    }
-                    current = open.pop();
-                    continue;
-                }
-                else if (current == indefinite_map_value_marker)
-                {
-                    current = indefinite_map_key_marker;
-                }
-                else // at an element or entry boundary, where a break may close the level
-                {
-                    if (p >= end)
-                    {
-                        return cbor_errc::unexpected_eof;
-                    }
-                    if (*p == 0xff)
-                    {
-                        ++p;
-                        current = open.pop();
-                        continue;
-                    }
-                    if (current == indefinite_map_key_marker)
-                    {
-                        current = indefinite_map_value_marker;
-                    }
+                    return cbor_errc::max_nesting_depth_exceeded;
                 }
 
-                auto head_result = read_value_head(p, end);
-                if (!head_result)
+                const uint64_t remaining =
+                    remaining_items(
+                        head, static_cast<std::size_t>(end - p));
+
+                if (remaining != 0)
                 {
-                    return head_result.error();
+                    open.push(current);
+                    current = remaining;
                 }
-                head = *head_result;
-                if (head.is_container())
-                {
-                    break;
-                }
-                auto ec = skip_scalar_or_string(head, p, end, validation);
+            }
+            else
+            {
+                auto ec = skip_scalar_or_string(
+                    head, p, end, validation);
+
                 if (ec != cbor_errc{})
                 {
                     return ec;
                 }
             }
-        }
-    }
 
-    // Returns the end of a checked item whose head has just been read.
-    // Definite-length containers need no stack: their counts add up to one
-    // count of items left. Indefinite-length containers use skip_container.
-    inline const uint8_t* skip_checked(const uint8_t* p, const uint8_t* end, item_head head)
-    {
-        const uint8_t* const content = p;
-        const item_head first = head;
-        cbor_errc ec{};
-        uint64_t left = 0;
-        for (;;)
-        {
-            if (head.is_container())
+            // Find the next item, unwinding completed containers.
+            for (;;)
             {
-                if (head.indefinite())
+                if (current == 0)
                 {
-                    p = content;
-                    ec = skip_container(p, end, first, (std::numeric_limits<int>::max)(), no_utf8_validation{});
-                    assert(ec == cbor_errc{});
-                    (void)ec;
-                    return p;
+                    if (open.empty())
+                    {
+                        return cbor_errc{};
+                    }
+
+                    current = open.pop();
+                    continue;
                 }
-                left += head.major_type == cbor::cbor_major_type::map ? 2 * head.value : head.value;
+
+                if (current < indefinite_map_value_marker)
+                {
+                    --current;
+                    break;
+                }
+
+                if (current == indefinite_map_value_marker)
+                {
+                    current = indefinite_map_key_marker;
+                    break;
+                }
+
+                // Indefinite array element or map key.
+                if (p == end)
+                {
+                    return cbor_errc::unexpected_eof;
+                }
+
+                if (*p == 0xff)
+                {
+                    ++p;
+                    current = open.pop();
+                    continue;
+                }
+
+                if (current == indefinite_map_key_marker)
+                {
+                    current = indefinite_map_value_marker;
+                }
+
+                break;
             }
-            else
-            {
-                ec = skip_scalar_or_string(head, p, end, no_utf8_validation{});
-                assert(ec == cbor_errc{});
-            }
-            if (left == 0)
-            {
-                return p;
-            }
-            --left;
+
             auto head_result = read_value_head(p, end);
-            assert(head_result);
+            if (!head_result)
+            {
+                return head_result.error();
+            }
+
             head = *head_result;
         }
     }
 
+// Returns the end of a previously validated item whose head has just
+// been read. Definite-length containers are traversed without a stack
+// by accumulating their item counts. Indefinite-length containers are
+// skipped in place using skip_value, without restarting the traversal.
+
+inline const uint8_t* skip_checked(
+    const uint8_t* p,
+    const uint8_t* end,
+    item_head head)
+{
+    uint64_t left = 0;
+
+    for (;;)
+    {
+        if (head.is_container())
+        {
+            if (head.indefinite())
+            {
+                auto ec = skip_value(
+                    p, end, head,
+                    (std::numeric_limits<std::size_t>::max)(),
+                    no_utf8_validation{});
+
+                assert(ec == cbor_errc{});
+                (void)ec;
+            }
+            else
+            {
+                left +=
+                    head.major_type == cbor::cbor_major_type::map
+                    ? 2 * head.value
+                    : head.value;
+            }
+        }
+        else
+        {
+            auto ec = skip_scalar_or_string(
+                head, p, end, no_utf8_validation{});
+
+            assert(ec == cbor_errc{});
+            (void)ec;
+        }
+
+        if (left == 0)
+        {
+            return p;
+        }
+
+        --left;
+
+        auto head_result = read_value_head(p, end);
+        assert(head_result);
+        head = *head_result;
+    }
+}
+
     struct item_access;
 
-} // namespace ondemand_detail
+} // namespace detail
 
 // A zero-copy view of one complete, structurally well-formed CBOR item:
 // its leading tags, head and content. Obtained only from read_sequence, read_item
@@ -1248,7 +1303,7 @@ public:
     access_result<multi_array> get_multi_array() const noexcept;
 
 private:
-    friend struct ondemand_detail::item_access;
+    friend struct detail::item_access;
 
     cbor_item() noexcept = default;
 
@@ -1324,7 +1379,7 @@ struct cbor_item::multi_array
     cbor_item elements;
 };
 
-namespace ondemand_detail {
+namespace detail {
 
     struct item_access
     {
@@ -1359,7 +1414,9 @@ namespace ondemand_detail {
         }
     };
 
-} // namespace ondemand_detail
+} // namespace detail
+
+// read functions
 
 struct cbor_sequence
 {
@@ -1370,64 +1427,66 @@ struct cbor_sequence
 // Scans the first item in `input`, checking its structure, and returns it
 // with the bytes that follow. Errors report where reading stopped.
 // Allocates only when nesting exceeds 32 open containers.
-inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> input,
-    read_options options = read_options{})
+
+inline expected<cbor_sequence, read_error>
+read_sequence(span<const uint8_t> input,
+              read_options options = read_options{})
 {
+    using result_type =
+        expected<cbor_sequence, read_error>;
+
     if (input.empty())
     {
-        return expected<cbor_sequence, read_error>(unexpect, cbor_errc::unexpected_eof, 0);
+        return result_type(
+            unexpect, cbor_errc::unexpected_eof, 0);
     }
+
     const uint8_t* p = input.data();
     const uint8_t* end = p + input.size();
-    cbor_errc ec{};
 
-    auto head_result = ondemand_detail::read_value_head(p, end);
-    const uint8_t* content = p;
+    auto head_result = detail::read_value_head(p, end);
 
-    if (head_result)
+    if (!head_result)
     {
-        ondemand_detail::item_head& head(*head_result);
-        if (head.is_container())
-        {
-            if (options.validate_utf8())
-            {
-                ec = ondemand_detail::skip_container(p, end, head, options.max_nesting_depth(), 
-                    utf8_validation{});
-            }
-            else
-            {
-                ec = ondemand_detail::skip_container(p, end, head, options.max_nesting_depth(), 
-                    no_utf8_validation{});
-            }
-        }
-        else
-        {
-            if (options.validate_utf8())
-            {
-                ec = ondemand_detail::skip_scalar_or_string(head, p, end, utf8_validation{});
-            }
-            else
-            {
-                ec = ondemand_detail::skip_scalar_or_string(head, p, end, no_utf8_validation{});
-            }
-        }
-        if (ec != cbor_errc{})
-        {
-            return expected<cbor_sequence, read_error>(unexpect,
-                ec, static_cast<std::size_t>(p - input.data()));
-        }
-        return cbor_sequence{
-            ondemand_detail::item_access::make(
-                input.data(), static_cast<std::size_t>(p - input.data()), 
-                head.major_type, head.additional_info, head.value, content),
-                span<const uint8_t>(p, static_cast<std::size_t>(end - p))};
+        return result_type(
+            unexpect,
+            head_result.error(),
+            static_cast<std::size_t>(p - input.data()));
     }
-    else
+
+    const detail::item_head& head = *head_result;
+    const uint8_t* const content = p;
+
+    const cbor_errc ec = options.validate_utf8()
+        ? detail::skip_value(
+            p, end, head,
+            options.max_nesting_depth(),
+            utf8_validation{})
+        : detail::skip_value(
+            p, end, head,
+            options.max_nesting_depth(),
+            no_utf8_validation{});
+
+    if (ec != cbor_errc{})
     {
-        return expected<cbor_sequence, read_error>(unexpect,
-            head_result.error(), static_cast<std::size_t>(p - input.data()));
+        return result_type(
+            unexpect,
+            ec,
+            static_cast<std::size_t>(p - input.data()));
     }
+
+    return cbor_sequence{
+        detail::item_access::make(
+            input.data(),
+            static_cast<std::size_t>(p - input.data()),
+            head.major_type,
+            head.additional_info,
+            head.value,
+            content),
+        span<const uint8_t>(p, static_cast<std::size_t>(end - p))
+    };
 }
+
 
 // Like read_sequence, but `input` must hold exactly one item: trailing bytes are
 // cbor_errc::trailing_data.
@@ -1473,7 +1532,7 @@ class cbor_item::child_iterator
     const uint8_t* next_{nullptr};   // current child's end, the next child's begin
     const uint8_t* end_{nullptr};    // the parent's end
     uint64_t remaining_{0};    // raw children left; indefinite ends at a break
-    ondemand_detail::item_head head_;
+    detail::item_head head_;
     const uint8_t* content_{nullptr};
 public:
     using value_type = cbor_item;
@@ -1489,7 +1548,7 @@ public:
     cbor_item operator*() const noexcept
     {
         assert(pos_ != nullptr);
-        return ondemand_detail::item_access::make(
+        return detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
             head_.major_type, head_.additional_info, head_.value, content_);
     }
@@ -1529,7 +1588,7 @@ private:
     void advance()
     {
         pos_ = next_;
-        if (remaining_ == ondemand_detail::indefinite_array_marker)
+        if (remaining_ == detail::indefinite_array_marker)
         {
             if (*pos_ == 0xff)
             {
@@ -1548,11 +1607,11 @@ private:
         }
 
         const uint8_t* p = pos_;
-        auto head_result = ondemand_detail::read_value_head(p, end_);
+        auto head_result = detail::read_value_head(p, end_);
         assert(head_result);
         head_ = *head_result;
         content_ = p;
-        next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
+        next_ = remaining_ == 0 ? end_ : detail::skip_checked(p, end_, head_);
     }
 };
 
@@ -1589,7 +1648,7 @@ public:
     bool empty() const noexcept
     {
         return first_ == nullptr ||
-            (remaining_ == ondemand_detail::indefinite_array_marker
+            (remaining_ == detail::indefinite_array_marker
                 ? *first_ == 0xff : remaining_ == 0);
     }
 
@@ -1610,7 +1669,7 @@ public:
     const uint8_t* next_{nullptr};   // current child's end, the next child's begin
     const uint8_t* end_{nullptr};    // the parent's end
     uint64_t remaining_{0};    // raw children left; indefinite ends at a break
-    ondemand_detail::item_head head_;
+    detail::item_head head_;
     const uint8_t* content_{nullptr};
     cbor_item key_;
 
@@ -1629,7 +1688,7 @@ public:
     reference operator*() const noexcept
     {
         assert(pos_ != nullptr);
-        return reference{key_, ondemand_detail::item_access::make(
+        return reference{key_, detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
             head_.major_type, head_.additional_info, head_.value, content_)};
     }
@@ -1639,7 +1698,7 @@ public:
         advance();
         if (pos_ != nullptr)
         {
-            key_ = ondemand_detail::item_access::make(
+            key_ = detail::item_access::make(
                 pos_, static_cast<std::size_t>(next_ - pos_),
                 head_.major_type, head_.additional_info, head_.value, content_);
             advance();
@@ -1653,7 +1712,7 @@ public:
         advance();
         if (pos_ != nullptr)
         {
-            key_ = ondemand_detail::item_access::make(
+            key_ = detail::item_access::make(
                 pos_, static_cast<std::size_t>(next_ - pos_),
                 head_.major_type, head_.additional_info, head_.value, content_);
             advance();
@@ -1678,7 +1737,7 @@ private:
         : pos_(nullptr), next_(first), end_(end), remaining_(remaining), content_(nullptr)
     {
         advance();
-        key_ = ondemand_detail::item_access::make(
+        key_ = detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
             head_.major_type, head_.additional_info, head_.value, content_);
         advance();
@@ -1687,7 +1746,7 @@ private:
     void advance()
     {
         pos_ = next_;
-        if (remaining_ == ondemand_detail::indefinite_array_marker)
+        if (remaining_ == detail::indefinite_array_marker)
         {
             if (*pos_ == 0xff)
             {
@@ -1706,11 +1765,11 @@ private:
         }
 
         const uint8_t* p = pos_;
-        auto head_result = ondemand_detail::read_value_head(p, end_);
+        auto head_result = detail::read_value_head(p, end_);
         assert(head_result);
         head_ = *head_result;
         content_ = p;
-        next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
+        next_ = remaining_ == 0 ? end_ : detail::skip_checked(p, end_, head_);
     }
 };
 
@@ -1738,7 +1797,7 @@ public:
     bool empty() const noexcept
     {
         return first_ == nullptr ||
-            (remaining_ == ondemand_detail::indefinite_array_marker
+            (remaining_ == detail::indefinite_array_marker
                 ? *first_ == 0xff : remaining_ == 0);
     }
 
@@ -1796,7 +1855,7 @@ inline cbor_item::child_view cbor_item::children() const noexcept
     {
         if (indefinite())
         {
-            return child_view(content_, end, ondemand_detail::indefinite_array_marker);
+            return child_view(content_, end, detail::indefinite_array_marker);
         }
         const bool is_map = major_type_ == cbor::cbor_major_type::map;
         return child_view(content_, end, is_map ? 2 * value_ : value_);
@@ -1805,7 +1864,7 @@ inline cbor_item::child_view cbor_item::children() const noexcept
     {
         if (indefinite())
         {
-            return child_view(content_, end, ondemand_detail::indefinite_array_marker);
+            return child_view(content_, end, detail::indefinite_array_marker);
         }
     }
     return child_view(nullptr, nullptr, 0);
@@ -1818,7 +1877,7 @@ inline cbor_item::map_view cbor_item::as_map() const noexcept
     {
         if (indefinite())
         {
-            return map_view(content_, end, ondemand_detail::indefinite_array_marker);
+            return map_view(content_, end, detail::indefinite_array_marker);
         }
         const bool is_map = major_type_ == cbor::cbor_major_type::map;
         return map_view(content_, end, is_map ? 2 * value_ : value_);
