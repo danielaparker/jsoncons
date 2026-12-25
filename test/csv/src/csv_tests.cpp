@@ -993,6 +993,111 @@ TEST_CASE("test_tab_delimited_file")
     CHECK(std::string("00000004") ==employees[3]["employee-no"].as<std::string>());
 }
 
+TEST_CASE("csv record that starts with a whitespace delimiter")
+{
+    auto options = csv::csv_options{}
+        .assume_header(true)
+        .field_delimiter('\t');
+
+    SECTION("empty first field")
+    {
+        const std::string s = "a\tb\tc\n1\t2\t3\n\t5\t6\n\t\t9\n";
+        auto expected = jsoncons::ojson::parse(R"([
+            {"a":1,"b":2,"c":3},
+            {"a":"","b":5,"c":6},
+            {"a":"","b":"","c":9}
+        ])");
+
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+
+        options.trim(true);
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+    }
+    SECTION("empty first column name")
+    {
+        const std::string s = "\tb\tc\n1\t2\t3\n";
+        auto expected = jsoncons::ojson::parse(R"([{"":1,"b":2,"c":3}])");
+
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+    }
+    SECTION("m_columns")
+    {
+        const std::string s = "a\tb\tc\n1\t2\t3\n\t5\t6\n";
+        auto expected = jsoncons::ojson::parse(R"({"a":[1,""],"b":[2,5],"c":[3,6]})");
+
+        options.mapping_kind(csv::csv_mapping_kind::m_columns);
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+    }
+    SECTION("space delimiter")
+    {
+        const std::string s = "a b c\n1 2 3\n 5 6\n";
+        auto expected = jsoncons::ojson::parse(R"([{"a":1,"b":2,"c":3},{"a":"","b":5,"c":6}])");
+
+        options.field_delimiter(' ');
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+    }
+    SECTION("trim_leading skips leading spaces when the delimiter is a space")
+    {
+        const std::string s = "a b c\n  1 2 3\n";
+        auto expected = jsoncons::ojson::parse(R"([{"a":1,"b":2,"c":3}])");
+
+        options.field_delimiter(' ')
+            .trim_leading(true);
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+    }
+    SECTION("line with only tab delimiters")
+    {
+        const std::string s = "a\tb\n\t\n  \n1\t2\n";
+        auto expected = jsoncons::ojson::parse(R"([{"a":"","b":""},{"a":1,"b":2}])");
+
+        options.trim(true);
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+    }
+    SECTION("delimiter at a chunk boundary")
+    {
+        const std::string s = "a\tb\tc\r\n\t5\t6\r\n\t\t9\r\n";
+        auto expected = jsoncons::ojson::parse(R"([{"a":"","b":5,"c":6},{"a":"","b":"","c":9}])");
+
+        for (std::size_t chunk_size = 1; chunk_size <= s.size(); ++chunk_size)
+        {
+            std::istringstream is(s);
+            jsoncons::json_decoder<jsoncons::ojson> decoder;
+            csv::csv_stream_reader reader(jsoncons::stream_source<char>(is, chunk_size), decoder, options);
+            reader.read();
+            CHECK(decoder.get_result() == expected);
+        }
+    }
+    SECTION("subfield delimiter")
+    {
+        const std::string s = "a,b\n 1 2,3\n";
+        auto expected = jsoncons::ojson::parse(R"([{"a":["",1,2],"b":3}])");
+
+        options.field_delimiter(',')
+            .subfield_delimiter(' ');
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+    }
+    SECTION("round trip")
+    {
+        auto expected = jsoncons::ojson::parse(R"([{"a":"","b":"x","c":"y"},{"a":"z","b":"","c":""}])");
+
+        std::string s;
+        csv::encode_csv(expected, s, options);
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options) == expected);
+    }
+    SECTION("whitespace that is not a delimiter")
+    {
+        const std::string s = "a,b\n\t 1,2\n";
+
+        options.field_delimiter(',');
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options)
+            == jsoncons::ojson::parse(R"([{"a":"\t 1","b":2}])"));
+
+        options.trim_leading(true);
+        CHECK(csv::decode_csv<jsoncons::ojson>(s, options)
+            == jsoncons::ojson::parse(R"([{"a":1,"b":2}])"));
+    }
+}
+
 TEST_CASE("serialize_tab_delimited_file")
 {
     std::string in_file = "./csv/input/employees.json";

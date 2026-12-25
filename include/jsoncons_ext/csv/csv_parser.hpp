@@ -1395,6 +1395,15 @@ public:
                             break;
                         case ' ':
                         case '\t':
+                            // A delimiter here ends an empty first field, except that
+                            // trim_leading skips leading spaces even if they are delimiters
+                            if ((curr_char == field_delimiter_ || curr_char == subfield_delimiter_)
+                                && !(trim_leading_ && curr_char == ' '))
+                            {
+                                begin_record(local_visitor, ec);
+                                state_ = csv_parse_state::unquoted_string;
+                                break;
+                            }
                             if (!trim_leading_)
                             {
                                 buffer_.push_back(static_cast<CharT>(curr_char));

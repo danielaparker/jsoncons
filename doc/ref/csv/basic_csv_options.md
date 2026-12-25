@@ -36,7 +36,7 @@ header_lines|Number of header lines in the CSV text.|**1** if assume_header is t
 assume_header|Assume first row in file is header, use field names to construct objects.|&nbsp;|**false**
 skip_header|Skip the first (header) line of input.|&nbsp;|**false**
 ignore_empty_values|Do not read CSV fields that have empty values.|&nbsp;|**false**
-ignore_empty_lines|If set to true, all lines in the file that are empty (apart from record delimiter characters) are ignored. To ignore lines with only spaces or tabs, set trim to true.|&nbsp;|**true**
+ignore_empty_lines|If set to true, all lines in the file that are empty (apart from record delimiter characters) are ignored. To ignore lines with only spaces or tabs, set trim to true (a line that contains a tab `field_delimiter` is a record of empty fields, and is not ignored).|&nbsp;|**true**
 trim_leading|Trim leading whitespace.|&nbsp;|**false**
 trim_trailing|Trim trailing whitespace.|&nbsp;|**false**
 trim|Trim both leading and trailing whitespace.|&nbsp;|**false**
