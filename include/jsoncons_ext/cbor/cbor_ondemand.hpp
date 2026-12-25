@@ -63,6 +63,8 @@ public:
     }
 };
 
+constexpr std::size_t read_options::default_max_nesting_depth;
+
 struct utf8_validation
 {
     bool operator()(const uint8_t* p, uint64_t length) const noexcept
