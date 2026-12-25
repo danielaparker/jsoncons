@@ -19,6 +19,7 @@ Name                    | Definition
 `type_mismatch`         | The CBOR value's type is incompatible with the requested type.
 `non_contiguous`        | A zero-copy view cannot be returned
 `key_not_found`         | Key not found
+`invalid_utf8`          | The text string contains invalid UTF-8
 
 ### class access_error
 

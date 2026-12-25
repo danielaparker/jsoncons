@@ -88,7 +88,8 @@ enum class access_errc
     result_out_of_range,
     type_mismatch,
     non_contiguous,
-    key_not_found, 
+    key_not_found,
+    invalid_utf8, 
 };
 
 class access_error_category_impl
@@ -115,6 +116,8 @@ public:
                 return "The CBOR value's type is incompatible with the requested type";
             case access_errc::non_contiguous:
                 return "A zero-copy view cannot be returned";
+            case access_errc::invalid_utf8:
+                return "The text string contains invalid UTF-8";
             default:
                 return "Unknown access error";
         }
@@ -148,82 +151,6 @@ public:
     }
     
     access_errc code() const noexcept
-    {
-        return code_;
-    }
-
-    const uint8_t* ptr() const noexcept
-    {
-        return ptr_;
-    }
-
-    std::string message() const
-    {
-        return make_error_code(code_).message();
-    }
-};
-
-// validation_error
-
-
-enum class validation_errc
-{
-    success = 0,
-    type_mismatch,
-    invalid_utf8,
-};
-
-class validation_error_category_impl
-    : public std::error_category
-{
-public:
-    const char* name() const noexcept override
-    {
-        return "jsoncons::cbor::ondemand::validation";
-    }
-    std::string message(int ec) const override
-    {
-        switch (static_cast<validation_errc>(ec))
-        {
-            case validation_errc::success:
-                return "Success";
-            case validation_errc::type_mismatch:
-                return "The item is not a CBOR text string";
-            case validation_errc::invalid_utf8:
-                return "The text string contains invalid UTF-8";
-            default:
-                return "Unknown validation error";
-        }
-    }
-};
-
-inline 
-const std::error_category& validation_error_category() noexcept
-{
-  static const validation_error_category_impl instance;
-  return instance;
-}
-
-inline 
-std::error_code make_error_code(validation_errc e) noexcept
-{
-    return std::error_code(static_cast<int>(e), validation_error_category());
-}
-
-class validation_error
-{
-    validation_errc code_{};
-    const uint8_t* ptr_{};
-    
-public:
-    validation_error() = default;
-
-    validation_error(validation_errc ec, const uint8_t* ptr) noexcept
-        : code_{ec}, ptr_{ptr}
-    {
-    }
-    
-    validation_errc code() const noexcept
     {
         return code_;
     }
@@ -1070,7 +997,7 @@ class cbor_item
     uint64_t value_;
     const uint8_t* content_{nullptr};   // first byte after the untagged head
 public:
-    friend expected<void, validation_error> validate_utf8(const cbor_item& item) noexcept;
+    friend expected<void, access_error > validate_utf8(const cbor_item& item) noexcept;
 
     // Helper types
     struct full_integer;
@@ -3010,12 +2937,12 @@ access_result<cbor_item::multi_array> cbor_item::get_multi_array() const noexcep
 }
 
 inline
-expected<void, validation_error> validate_utf8(const cbor_item& item) noexcept
+expected<void, access_error > validate_utf8(const cbor_item& item) noexcept
 {
-    using result_type = expected<void, validation_error>;
+    using result_type = expected<void, access_error >;
     if (item.major_type() != cbor_major_type::text_string)
     {
-        return result_type{jsoncons::unexpect, validation_errc::type_mismatch, item.content_};
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, item.content_};
     }
 
     if (item.indefinite())
@@ -3026,7 +2953,7 @@ expected<void, validation_error> validate_utf8(const cbor_item& item) noexcept
             std::size_t length = static_cast<std::size_t>(chunk.value_);
             if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc{})
             {
-                return result_type{unexpect, validation_errc::invalid_utf8, item.content_};
+                return result_type{unexpect, access_errc::invalid_utf8, item.content_};
             }
         }
     }
@@ -3036,7 +2963,7 @@ expected<void, validation_error> validate_utf8(const cbor_item& item) noexcept
         std::size_t length = static_cast<std::size_t>(item.value_);
         if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc{})
         {
-            return result_type{unexpect, validation_errc::invalid_utf8, nullptr};
+            return result_type{unexpect, access_errc::invalid_utf8, nullptr};
         }
     }
 

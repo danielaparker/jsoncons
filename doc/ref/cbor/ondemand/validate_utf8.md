@@ -3,7 +3,7 @@
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 
-expected<void, validation_error> validate_utf8(const cbor_item& item) noexcept;
+expected<void, access_error> validate_utf8(const cbor_item& item) noexcept;
 ```
 
 Validates the UTF-8 encoding of a definite-length or indefinite-length 
@@ -13,7 +13,7 @@ validated independently.
 #### Return value
 
 A successful result if the text string contains valid UTF-8, or an unexpected 
-[validation_error](validation_error.md) otherwise.
+[access_error](access_error.md) otherwise.
 
 ### Examples
 
