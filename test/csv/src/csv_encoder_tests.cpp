@@ -890,3 +890,62 @@ Chicago Sun-Times,1.27
     }    
 }
 
+
+TEST_CASE("csv encoder keeps empty strings")
+{
+    SECTION("rows with a single empty string")
+    {
+        auto j = jsoncons::ojson::parse(R"([["a"],[""],["b"]])");
+        std::string buf;
+        csv::encode_csv(j, buf);
+        CHECK(buf == "a\n\"\"\nb\n");
+        CHECK(csv::decode_csv<jsoncons::ojson>(buf) == j);
+    }
+
+    SECTION("objects with a single empty string")
+    {
+        auto j = jsoncons::ojson::parse(R"([{"k":"a"},{"k":""},{"k":"b"}])");
+        std::string buf;
+        csv::encode_csv(j, buf);
+        CHECK(buf == "k\na\n\"\"\nb\n");
+        CHECK(csv::decode_csv<jsoncons::ojson>(buf, csv::csv_options{}.assume_header(true)) == j);
+    }
+
+    SECTION("a single column with an empty string")
+    {
+        auto j = jsoncons::ojson::parse(R"({"k":["a","","b"]})");
+        std::string buf;
+        csv::encode_csv(j, buf);
+        CHECK(buf == "k\na\n\"\"\nb\n");
+        auto options = csv::csv_options{}
+            .assume_header(true)
+            .mapping_kind(csv::csv_mapping_kind::m_columns);
+        CHECK(csv::decode_csv<jsoncons::ojson>(buf, options) == j);
+    }
+
+    SECTION("two empty strings need no quotes")
+    {
+        auto j = jsoncons::ojson::parse(R"([["a","b"],["",""]])");
+        std::string buf;
+        csv::encode_csv(j, buf);
+        CHECK(buf == "a,b\n,\n");
+        CHECK(csv::decode_csv<jsoncons::ojson>(buf) == j);
+    }
+
+    SECTION("quote_style none")
+    {
+        auto j = jsoncons::ojson::parse(R"([["a"],[""]])");
+        std::string buf;
+        csv::encode_csv(j, buf, csv::csv_options{}.quote_style(csv::quote_style_kind::none));
+        CHECK(buf == "a\n\n");
+    }
+
+    SECTION("empty strings at the start of a multi-valued field")
+    {
+        auto j = jsoncons::ojson::parse(R"([{"k":["","b"]},{"k":["","",1]},{"k":["a",""]}])");
+        std::string buf;
+        csv::encode_csv(j, buf, csv::csv_options{}.subfield_delimiter(';'));
+        CHECK(buf == "k\n;b\n;;1\na;\n");
+        CHECK(csv::decode_csv<jsoncons::ojson>(buf, csv::csv_options{}.assume_header(true).subfield_delimiter(';')) == j);
+    }
+}
