@@ -3,6 +3,7 @@
 
 #include <jsoncons/json.hpp>
 #include <jsoncons_ext/toon/decode_toon.hpp>
+#include <jsoncons_ext/toon/encode_toon.hpp>
 #include <catch/catch.hpp>
 #include <sstream>
 #include <vector>
@@ -137,5 +138,40 @@ hikes[3]{id,name,distanceKm,elevationGain,companion,wasSunny}:
         auto result = toon::try_decode_toon<jsoncons::ojson>(is);
         REQUIRE(result);
         CHECK(expected == *result);
+    }
+}
+
+TEST_CASE("decode_toon number with a zero integer part")
+{
+    auto decode = [](const std::string& s) { return toon::decode_toon<jsoncons::ojson>(s); };
+
+    SECTION("fraction")
+    {
+        CHECK(decode("0.5").as<double>() == 0.5);
+        CHECK(decode("-0.5").as<double>() == -0.5);
+        CHECK(decode("0.25").as<double>() == 0.25);
+        CHECK(decode("0.08").as<double>() == 0.08);
+        CHECK(decode("0.0").as<double>() == 0.0);
+        CHECK(decode("[3]: 0.25,-0.001,1.5") == jsoncons::ojson::parse("[0.25,-0.001,1.5]"));
+        CHECK(decode("a: 0.05") == jsoncons::ojson::parse(R"({"a":0.05})"));
+    }
+    SECTION("fraction and exponent")
+    {
+        CHECK(decode("0.5e3").as<double>() == 500);
+        CHECK(decode("-0.12e2").as<double>() == -12);
+        CHECK(decode("0.55e1").as<double>() == 5.5);
+        CHECK(decode("0.5e-3").as<double>() == 0.0005);
+    }
+    SECTION("not a number")
+    {
+        CHECK(decode("0.5.3") == jsoncons::ojson("0.5.3"));
+        CHECK(decode("0.5-3") == jsoncons::ojson("0.5-3"));
+    }
+    SECTION("round trip")
+    {
+        auto expected = jsoncons::ojson::parse(R"([0.5,-0.25,0.1,1e-05,{"a":0.05}])");
+        std::string s;
+        toon::encode_toon(expected, s);
+        CHECK(decode(s) == expected);
     }
 }

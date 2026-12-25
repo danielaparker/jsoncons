@@ -285,7 +285,7 @@ jsoncons::expected<void,std::error_code> parse_primitive(jsoncons::span<char> to
             case parse_number_state::zero:
                 if (c == '.')
                 {
-                    state = parse_number_state::digits;
+                    state = parse_number_state::fraction;
                     ++i;
                 }
                 else
@@ -441,6 +441,15 @@ jsoncons::expected<void,std::error_code> parse_primitive(jsoncons::span<char> to
         }
 
     }
+
+    // to_integer reads a number with a leading zero as octal
+    std::size_t leading_zeros = 0;
+    while (leading_zeros + 1 < num_str.size() && num_str[leading_zeros] == '0' && num_str[leading_zeros + 1] != '.')
+    {
+        ++leading_zeros;
+    }
+    num_str.erase(0, leading_zeros);
+
     if (neg_value)
     {
         num_str.insert(num_str.begin(), '-');
