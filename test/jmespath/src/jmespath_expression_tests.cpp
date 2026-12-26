@@ -339,3 +339,24 @@ TEST_CASE("jmespath integer boundary overflow")
         CHECK(json::null() == jmespath::search(doc, "[9223372036854775807]"));
     }
 }
+
+TEST_CASE("jmespath filter expression on a value that is not an array")
+{
+    json doc = json::parse(R"({"name": "x", "object": {"name": "x"}, "number": 5, "null": null})");
+
+    std::vector<std::string> exprs = {
+        "missing[?contains(name, 'x')]",
+        "missing[?name == 'x']",
+        "object[?name == 'x']",
+        "object[?name == 'x'].name",
+        "number[?abs(@) == `5`]",
+        "\"null\"[?!name]",
+        "[?name == 'x']"
+    };
+
+    for (const auto& expr : exprs)
+    {
+        CAPTURE(expr);
+        CHECK(json::null() == jmespath::search(doc, expr));
+    }
+}
