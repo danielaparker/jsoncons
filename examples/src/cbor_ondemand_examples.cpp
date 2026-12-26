@@ -1258,7 +1258,7 @@ int copy_array_of_mixed_floating_point()
 
     for (auto element : vec)
     {
-        std::cout << element << "\n";
+        std::cout << std::setprecision(8) << element << "\n";
     }
     return 0;
 }
@@ -1668,6 +1668,73 @@ int validate_utf8_example()
     return 0;
 }
 
+int copy_typed_array_float16_example()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x50, // Tag 80: float16 big-endian
+        0x5F,       // Indefinite-length byte string
+
+        0x43,       // Chunk 1: 3 bytes
+        0x3E, 0x00, // First value: 1.5
+        0xC0,       // Second value (first byte)
+
+        0x41,       // Chunk 2: 1 byte
+        0x80,       // Second value (second byte)
+
+        0x42,       // Chunk 3: 2 bytes
+        0x42, 0x48, // Third value: pi (rounded)
+
+        0xFF        // Break
+    };
+
+
+    auto item_result = cbor::ondemand::read_item(data);
+    assert(item_result);
+    auto item = *item_result;
+    assert(item.is_typed_array());
+    assert(item.element_type() == cbor::typed_array_type::float16);
+    std::vector<float> vec;
+    auto r = item.copy_typed_array(vec);
+    assert(r);
+    for (auto val : vec)
+    {
+        std::cout << val << "\n";
+    }
+    return 0;
+}
+
+int copy_typed_array_float32_into_vector_double()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x51,             // Tag 81: float32 big-endian
+        0x58, 0x24,             // Byte string, 36 bytes (9 elements)
+
+        0xFF, 0x7F, 0xFF, 0xFF, // Lowest finite value
+        0xC0, 0x10, 0x00, 0x00, // -2.25
+        0x80, 0x00, 0x00, 0x00, // -0.0
+        0x00, 0x00, 0x00, 0x00, //  0.0
+        0x00, 0x00, 0x00, 0x01, // Smallest positive subnormal
+        0x00, 0x80, 0x00, 0x00, // Smallest positive normal
+        0x3F, 0xC0, 0x00, 0x00, //  1.5
+        0x40, 0x49, 0x0F, 0xDB, //  pi (rounded)
+        0x7F, 0x7F, 0xFF, 0xFF  // Largest finite value
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    assert(item_result);
+    auto item = *item_result;
+    assert(item.is_typed_array());
+    assert(item.element_type() == cbor::typed_array_type::float32);
+    std::vector<double> vec;
+    auto r = item.copy_typed_array(vec);
+    assert(r);
+    for (auto val : vec)
+    {
+        std::cout << val << "\n";
+    }
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
@@ -1768,5 +1835,10 @@ int main()
 
     std::cout << "\n";
     validate_utf8_example();
+
+    std::cout << "\n";
+    copy_typed_array_float16_example();
+    std::cout << "\n";
+    copy_typed_array_float32_into_vector_double();
 }
 

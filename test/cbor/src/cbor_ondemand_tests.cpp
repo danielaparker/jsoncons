@@ -14,6 +14,11 @@
 #include <utility>
 #include <vector>
 #include <catch/catch.hpp>
+#if defined(__has_include)
+#  if __has_include(<stdfloat>)
+#    include <stdfloat>
+#  endif
+#endif
 
 namespace cbor = jsoncons::cbor;
 
@@ -1534,7 +1539,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
 
         CHECK(expected == vec);
     }
-    SECTION("tag 0x50 (big-endian IEEE 754 16-bit floating-point (binary16)), encoded as an indefinite-length byte string with three chunks.")
+    SECTION("tag 0x50 (big-endian IEEE 754 16-bit floating-point (binary16)), encoded as an indefinite-length byte string with three chunks (1).")
     {
         const std::vector<uint8_t> data = {
     0xD8, 0x50, // Tag 80: float16 big-endian
@@ -1558,7 +1563,7 @@ TEST_CASE("cbor::ondemand typed_array tests")
         auto item = *item_result;
         REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
         REQUIRE(cbor::typed_array_type::float16 == item.element_type());
-        std::vector<uint16_t> vec;
+        std::vector<float> vec;
         auto r = item.copy_typed_array(vec);
         if (!r)
         {
@@ -1566,13 +1571,202 @@ TEST_CASE("cbor::ondemand typed_array tests")
         }
         REQUIRE(r);
         REQUIRE(3 == vec.size());
-        std::vector<uint16_t> expected = {
-            0x3E00,
-            0xC080,
-            0x4248
+        const std::vector<float> expected = {
+            1.5f,
+            -2.25f,
+            3.140625f
         };
-
         CHECK(expected == vec);
+    }
+    SECTION("A big-endian CBOR typed array of IEEE 754 binary16 (half-precision) floating-point values uses tag 80, into vector<double>")
+    {
+        const std::vector<uint8_t> data = {
+            0xD8, 0x50,       // Tag 80 (float16, big-endian)
+            0x52,             // Byte string, 18 bytes (9 elements)
+
+            0xFB, 0xFF,       // -65504 (lowest finite value)
+            0xC0, 0x80,       // -2.25
+            0x80, 0x00,       // -0.0
+            0x00, 0x00,       //  0.0
+            0x00, 0x01,       //  2^-24 (smallest positive subnormal) 5.9604644775390625e-8
+            0x04, 0x00,       //  2^-14 (smallest positive normal) 6.103515625e-5
+            0x3E, 0x00,       //  1.5
+            0x42, 0x40,       //  3.125
+            0x7B, 0xFF        //  65504 (largest finite value)
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::float16 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        std::vector<double> expected = {
+            -65504.0,
+            -2.25,
+            -0.0,
+            0.0,
+            5.96046e-08,
+            6.10352e-05,
+            1.5,
+            3.125,
+            65504.0
+        };
+        REQUIRE(expected.size() == vec.size());
+        for (std::size_t i = 0; i < vec.size(); ++i)
+        {
+            CHECK(expected[i] == Approx(vec[i]).epsilon(0.00001));
+        }
+    }
+#if defined(__STDCPP_FLOAT16_T__) && (__STDCPP_FLOAT16_T__ == 1)
+    SECTION("A big-endian CBOR typed array of IEEE 754 binary16 (half-precision) floating-point values uses tag 80, into vector<std::float16_t>")
+    {
+        std::cout << "float16_t\n";
+        const std::vector<uint8_t> data = {
+            0xD8, 0x50,       // Tag 80 (float16, big-endian)
+            0x52,             // Byte string, 18 bytes (9 elements)
+
+            0xFB, 0xFF,       // -65504 (lowest finite value)
+            0xC0, 0x80,       // -2.25
+            0x80, 0x00,       // -0.0
+            0x00, 0x00,       //  0.0
+            0x00, 0x01,       //  2^-24 (smallest positive subnormal) 5.9604644775390625e-8
+            0x04, 0x00,       //  2^-14 (smallest positive normal) 6.103515625e-5
+            0x3E, 0x00,       //  1.5
+            0x42, 0x40,       //  3.125
+            0x7B, 0xFF        //  65504 (largest finite value)
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::float16 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        std::vector<double> expected = {
+            -65504.0,
+            -2.25,
+            -0.0,
+            0.0,
+            5.96046e-08,
+            6.10352e-05,
+            1.5,
+            3.125,
+            65504.0
+        };
+        REQUIRE(expected.size() == vec.size());
+        for (std::size_t i = 0; i < vec.size(); ++i)
+        {
+            CHECK(expected[i] == Approx(vec[i]).epsilon(0.00001));
+        }
+    }
+#endif
+    SECTION("little-endian CBOR float16 typed array uses tag 84 (0x54), into vector<double>")
+    {
+            const std::vector<uint8_t> data = {
+                0xD8, 0x54,       // Tag 84 (float16, little-endian)
+                0x52,             // Byte string, 18 bytes (9 elements)
+
+                0xFF, 0xFB,       // -65504 (lowest finite value)
+                0x80, 0xC0,       // -2.25
+                0x00, 0x80,       // -0.0
+                0x00, 0x00,       //  0.0
+                0x01, 0x00,       //  0.000000059604644775390625
+                0x00, 0x04,       //  0.00006103515625
+                0x00, 0x3E,       //  1.5
+                0x40, 0x42,       //  3.125
+                0xFF, 0x7B        //  65504 (largest finite value)
+            };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::float16 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        std::vector<double> expected = {
+            -65504.0,
+            -2.25,
+            -0.0,
+            0.0,
+            5.96046e-08,
+            6.10352e-05,
+            1.5,
+            3.125,
+            65504.0
+        };
+        REQUIRE(expected.size() == vec.size());
+        for (std::size_t i = 0; i < vec.size(); ++i)
+        {
+            CHECK(expected[i] == Approx(vec[i]).epsilon(0.00001));
+        }
+    }
+    SECTION("little-endian CBOR float16 typed array uses tag 84 (0x54), indefinite, into vector<double>")
+    {
+        const std::vector<uint8_t> data = {
+            0xD8, 0x54,       // Tag 84 (float16, little-endian)
+            0x5F,             // Indefinite-length byte string
+
+                0x46,         // Chunk, 6 bytes
+                0xFF, 0xFB,   // -65504 (lowest finite value)
+                0x80, 0xC0,   // -2.25
+                0x00, 0x80,   // -0.0
+
+                0x46,         // Chunk, 6 bytes
+                0x00, 0x00,   //  0.0
+                0x01, 0x00,   //  0.000000059604644775390625
+                0x00, 0x04,   //  0.00006103515625
+
+                0x46,         // Chunk, 6 bytes
+                0x00, 0x3E,   //  1.5
+                0x40, 0x42,   //  3.125
+                0xFF, 0x7B,   //  65504 (largest finite value)
+
+            0xFF              // Break
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::float16 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        if (!r)
+        {
+            std::cout << r.error().message() << "";
+        }
+        REQUIRE(r);
+        std::vector<double> expected = {
+            -65504.0,
+            -2.25,
+            -0.0,
+            0.0,
+            5.96046e-08,
+            6.10352e-05,
+            1.5,
+            3.125,
+            65504.0
+        };
+        REQUIRE(expected.size() == vec.size());
+        for (std::size_t i = 0; i < vec.size(); ++i)
+        {
+            CHECK(expected[i] == Approx(vec[i]).epsilon(0.00001));
+        }
     }
 }
 
