@@ -274,6 +274,12 @@ namespace msgpack {
 
         void write_timestamp(int64_t seconds, int64_t nanoseconds)
         {
+            if (nanoseconds < 0)
+            {
+                // The format adds unsigned nanoseconds to the seconds, so round the seconds down
+                --seconds;
+                nanoseconds += nanos_in_second;
+            }
             if ((seconds >> 34) == 0) 
             {
                 uint64_t data64 = (nanoseconds << 34) | seconds;
@@ -335,10 +341,6 @@ namespace msgpack {
                         n.divide(millis_in_second, q, rem, true);
                         auto seconds = static_cast<int64_t>(q);
                         auto nanoseconds = static_cast<int64_t>(rem) * nanos_in_milli;
-                        if (nanoseconds < 0)
-                        {
-                            nanoseconds = -nanoseconds; 
-                        }
                         write_timestamp(seconds, nanoseconds);
                     }
                     else
@@ -363,10 +365,6 @@ namespace msgpack {
                         n.divide(nanos_in_second, q, rem, true);
                         auto seconds = static_cast<int64_t>(q);
                         auto nanoseconds = static_cast<int64_t>(rem);
-                        if (nanoseconds < 0)
-                        {
-                            nanoseconds = -nanoseconds; 
-                        }
                         write_timestamp(seconds, nanoseconds);
                     }
                     else
@@ -378,10 +376,10 @@ namespace msgpack {
                 default:
                 {
                     write_string_value(sv);
-                    end_value();
                     break;
                 }
             }
+            end_value();
             JSONCONS_VISITOR_RETURN;
         }
 
@@ -560,10 +558,6 @@ namespace msgpack {
                         auto dv = std::div(val,millis_in_second);
                         int64_t seconds = dv.quot;
                         int64_t nanoseconds = dv.rem*nanos_in_milli;
-                        if (nanoseconds < 0)
-                        {
-                            nanoseconds = -nanoseconds; 
-                        }
                         write_timestamp(seconds, nanoseconds);
                     }
                     else
@@ -579,10 +573,6 @@ namespace msgpack {
                         auto dv = std::div(val,static_cast<int64_t>(nanos_in_second));
                         int64_t seconds = dv.quot;
                         int64_t nanoseconds = dv.rem;
-                        if (nanoseconds < 0)
-                        {
-                            nanoseconds = -nanoseconds; 
-                        }
                         write_timestamp(seconds, nanoseconds);
                     }
                     else
@@ -681,10 +671,6 @@ namespace msgpack {
                         auto dv = std::div(static_cast<int64_t>(val), static_cast<int64_t>(millis_in_second));
                         int64_t seconds = dv.quot;
                         int64_t nanoseconds = dv.rem*nanos_in_milli;
-                        if (nanoseconds < 0)
-                        {
-                            nanoseconds = -nanoseconds; 
-                        }
                         write_timestamp(seconds, nanoseconds);
                     }
                     else
@@ -700,10 +686,6 @@ namespace msgpack {
                         auto dv = std::div(static_cast<int64_t>(val), static_cast<int64_t>(nanos_in_second));
                         int64_t seconds = dv.quot;
                         int64_t nanoseconds = dv.rem;
-                        if (nanoseconds < 0)
-                        {
-                            nanoseconds = -nanoseconds; 
-                        }
                         write_timestamp(seconds, nanoseconds);
                     }
                     else
