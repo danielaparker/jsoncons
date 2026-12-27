@@ -6,8 +6,8 @@ access_result<void> copy_typed_array(ResizableArray& dest) const;
 ```
 Copies the elements of a CBOR typed array into the destination container, 
 resizing it as necessary.  The byte order of the encoded elements is 
-adjusted as necessary, and half-precision floating-point values are 
-converted to the destination element type.  
+adjusted as necessary, and widening conversions are performed where 
+applicable.  
 
 Both definite-length and indefinite-length byte strings are supported.  
 For an indefinite-length byte string, individual elements may span chunk 
@@ -55,33 +55,30 @@ The member type ResizableArray::value_type must be one of the following:
 - `int8_t`, `int16_t`, `int32_t`, or `int64_t`.
 - A 4-byte `float` with an IEEE 754 binary32 representation.
 - An 8-byte `double` with an IEEE 754 binary64 representation.
-- A trivially copyable 16-byte type with an object representation suitable for storing IEEE 754 binary128
+- A trivially copyable 16-byte type with an object representation suitable for storing IEEE 754 binary128 values.
 
 The following combinations of destination element types and CBOR typed array tags are supported:
 
 Destination element type        | CBOR typed array tag
 --------------------------------|---------------------
 `uint8_t`                       |`ta-uint8`,`ta-uint8-clamped`
-`uint16_t`                      |`ta-uint16be`,`ta-uint16le`
-`uint32_t`                      |`ta-uint32be`,`ta-uint32le`
-`uint64_t`                      |`ta-uint64be`,`ta-uint64le`
+`uint16_t`                      |`ta-uint8`,`ta-uint8-clamped`,`ta-uint16be`,`ta-uint16le`
+`uint32_t`                      |`ta-uint8`,`ta-uint8-clamped`,`ta-uint16be`,`ta-uint16le`,`ta-uint32be`,`ta-uint32le`
+`uint64_t`                      |`ta-uint8`,`ta-uint8-clamped`,`ta-uint16be`,`ta-uint16le`,`ta-uint32be`,`ta-uint32le`,`ta-uint64be`,`ta-uint64le`
 `int8_t`                        |`ta-sint8`
-`int16_t`                       |`ta-sint16be`,`ta-sint16le`
-`int32_t`                       |`ta-sint32be`,`ta-sint32le` 
-`int64_t`                       |`ta-sint64be`,`ta-sint64le`
+`int16_t`                       |`ta-sint8`,`ta-sint16be`,`ta-sint16le`
+`int32_t`                       |`ta-sint8`,`ta-sint16be`,`ta-sint16le`,`ta-sint32be`,`ta-sint32le` 
+`int64_t`                       |`ta-sint8`,`ta-sint16be`,`ta-sint16le`,`ta-sint32be`,`ta-sint32le`,`ta-sint64be`,`ta-sint64le`
 `float`                         |`ta-float16be`, `ta-float16le`, `ta-float32be`, `ta-float32le`
 `double`                        |`ta-float16be`, `ta-float16le`, `ta-float32be`, `ta-float32le`, `ta-float64be`, `ta-float64le`
 `T` such that `sizeof(T) == 16` |`ta-float128be`,`ta-float128le` 
 
-If the item is not a CBOR typed array or its typed array 
-tag is incompatible with the destination element type, 
-a type_mismatch error is returned. 
-
 #### Conversions 
  
-Half-precision floating-point values may be converted to float or double, 
-and single-precision floating-point values may be converted to double.  No 
-other numerical conversions are performed.  
+Integer values may be converted to a wider integer type of the same 
+signedness.  Half-precision floating-point values may be converted to 
+float or double, and single-precision floating-point values may be 
+converted to double.  No other numerical conversions are performed.  
 
 The byte order of encoded elements is adjusted as necessary.
 
@@ -91,7 +88,7 @@ object representation.
 
 #### Exceptions
 
-Any exceptions thrown by `resize()`. If `resize()` throws, `dest` is unchanged.
+Any exceptions thrown by `resize()`. If `resize()` throws, `dest` is unchanged so long as `resize()` provides the strong exception guarantee. 
 
 #### Complexity
 
@@ -135,7 +132,11 @@ int main()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
     assert(item.is_typed_array());
     assert(item.element_type() == cbor::typed_array_type::float64);
@@ -189,7 +190,11 @@ int main()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
     assert(item.is_typed_array());
     assert(item.element_type() == cbor::typed_array_type::float64);
@@ -242,7 +247,11 @@ int main()
 
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
     assert(item.is_typed_array());
     assert(item.element_type() == cbor::typed_array_type::float16);
@@ -262,13 +271,14 @@ Output:
 3.140625
 ```
 
-#### Copy a big-endian float32 typed array into a container of double
+#### Copy a big-endian single-precision floating-point typed array into a container of double
 
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <vector>
 #include <iostream>
 #include <iomanip>
+#include <limits>
 #include <cassert>
 
 namespace cbor = jsoncons::cbor;
@@ -291,7 +301,11 @@ int main()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
     assert(item.is_typed_array());
     assert(item.element_type() == cbor::typed_array_type::float32);
@@ -300,21 +314,74 @@ int main()
     assert(r);
     for (auto val : vec)
     {
+        std::cout << std::setprecision(std::numeric_limits<float>::max_digits10) << val << "\n";
+    }
+}
+```
+Output:
+```
+-3.40282347e+38
+-2.25
+-0
+0
+1.40129846e-45
+1.17549435e-38
+1.5
+3.14159274
+3.40282347e+38
+```
+
+#### Copy a big-endian signed 16-bit integer typed array into a container of int32_t
+
+```cpp
+#include <jsoncons_ext/cbor/cbor_ondemand.hpp>
+#include <vector>
+#include <iostream>
+#include <iomanip>
+#include <cassert>
+
+namespace cbor = jsoncons::cbor;
+
+int main()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x49, // Tag 73: int16 big-endian
+        0x4A,       // Byte string, 10 bytes (5 elements)
+
+        0x80, 0x00, // -32768
+        0xFF, 0xD6, // -42
+        0x00, 0x00, // 0
+        0x00, 0x2A, // 42
+        0x7F, 0xFF  // 32767
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+    assert(item.is_typed_array());
+    assert(item.element_type() == cbor::typed_array_type::int16);
+
+    std::vector<int32_t> vec;
+    auto r = item.copy_typed_array(vec);
+    assert(r);
+
+    for (auto val : vec)
+    {
         std::cout << val << "\n";
     }
 }
 ```
 Output:
 ```
--3.4028235e+38
--2.25
--0
+-32768
+-42
 0
-1.4012985e-45
-1.1754944e-38
-1.5
-3.1415927
-3.4028235e+38
+42
+32767
 ```
 
 #### Attempt to copy a double-precision floating-point typed array into a container of float
@@ -350,7 +417,11 @@ int main()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
     assert(item.is_typed_array());
     assert(item.element_type() == cbor::typed_array_type::float64);
@@ -432,7 +503,7 @@ int main()
     assert(vec[2] == 3.125f128);
 #else
     std::cout << "std::float128_t is not supported\n";
-#endif#endif
+#endif
 }
 ```
 

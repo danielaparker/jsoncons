@@ -1689,7 +1689,11 @@ int copy_typed_array_float16_example()
 
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
     assert(item.is_typed_array());
     assert(item.element_type() == cbor::typed_array_type::float16);
@@ -1703,7 +1707,7 @@ int copy_typed_array_float16_example()
     return 0;
 }
 
-int copy_typed_array_float32_into_vector_double()
+int copy_typed_array_float_widening_example()
 {
     const std::vector<uint8_t> data = {
         0xD8, 0x51,             // Tag 81: float32 big-endian
@@ -1721,13 +1725,51 @@ int copy_typed_array_float32_into_vector_double()
     };
 
     auto item_result = cbor::ondemand::read_item(data);
-    assert(item_result);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
     auto item = *item_result;
     assert(item.is_typed_array());
     assert(item.element_type() == cbor::typed_array_type::float32);
     std::vector<double> vec;
     auto r = item.copy_typed_array(vec);
     assert(r);
+    for (auto val : vec)
+    {
+        std::cout << std::setprecision(std::numeric_limits<float>::max_digits10) << val << "\n";
+    }
+    return 0;
+}
+
+int copy_typed_array_integer_widening_example()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x49, // Tag 73: int16 big-endian
+        0x4A,       // Byte string, 10 bytes (5 elements)
+
+        0x80, 0x00, // -32768
+        0xFF, 0xD6, // -42
+        0x00, 0x00, // 0
+        0x00, 0x2A, // 42
+        0x7F, 0xFF  // 32767
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+    assert(item.is_typed_array());
+    assert(item.element_type() == cbor::typed_array_type::int16);
+
+    std::vector<int32_t> vec;
+    auto r = item.copy_typed_array(vec);
+    assert(r);
+
     for (auto val : vec)
     {
         std::cout << val << "\n";
@@ -1839,6 +1881,9 @@ int main()
     std::cout << "\n";
     copy_typed_array_float16_example();
     std::cout << "\n";
-    copy_typed_array_float32_into_vector_double();
+    copy_typed_array_float_widening_example();
+
+    std::cout << "\n";
+    copy_typed_array_integer_widening_example();
 }
 
