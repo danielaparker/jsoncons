@@ -3126,15 +3126,6 @@ namespace detail {
             {
                 if (!val.is_array())
                 {
-                    Json j(const_json_ptr_arg, &evaluate_tokens(val, token_list_, context, ec));
-                    if (is_true(j))
-                    {
-                        reference jj = this->apply_expressions(val, context, ec);
-                        if (!jj.is_null())
-                        {
-                            return jj;
-                        }
-                    }
                     return context.null_value();
                 }
                 auto result = context.create_json(json_array_arg);
