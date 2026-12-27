@@ -1075,11 +1075,13 @@ public:
 
     typed_array_type element_type() const noexcept
     {
-        if (reverse_tags().empty())
+        const auto tags = reverse_tags();
+        if (tags.empty())
         {
             return typed_array_type{};
         }
-        uint64_t tag = *(reverse_tags().begin());
+        const uint64_t tag = tags.front();
+
         return typed_array_element_type(tag);
     }
 
@@ -1255,7 +1257,7 @@ private:
     template <typename T, typename ResizableArray, typename Transform, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
     access_result<void> copy_typed_array_widen(uint64_t tag, ResizableArray& dest, Transform transform) const;
     template <typename ResizableArray, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
-    access_result<void> copy_typed_array_generic(uint64_t tag, ResizableArray& dest) const;
+    access_result<void> copy_typed_array_same_width(uint64_t tag, ResizableArray& dest) const;
 };
 
 static_assert(std::is_trivially_copyable<cbor_item>::value,
@@ -2121,14 +2123,12 @@ cbor_item::copy_typed_array(ResizableArray& dest) const
                            access_errc::type_mismatch, content_);
     }
 
-    auto tags = reverse_tags();
-
+    const auto tags = reverse_tags();
     if (tags.empty())
     {
         return result_type(jsoncons::unexpect,
                            access_errc::type_mismatch, content_);
     }
-
     const uint64_t tag = tags.front();
     const typed_array_type element_type = typed_array_element_type(tag);
 
@@ -2142,7 +2142,7 @@ cbor_item::copy_typed_array(ResizableArray& dest) const
 
     if (element_size == sizeof(value_type))
     {
-        return copy_typed_array_generic(tag, dest);
+        return copy_typed_array_same_width(tag, dest);
     }
 
     if (element_size < sizeof(value_type))
@@ -2182,12 +2182,17 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
         return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+
+    if (tags.empty())
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = typed_array_element_type(tag);
+
+    const uint64_t tag = tags.front();
+    const typed_array_type element_type = typed_array_element_type(tag);
+
     if (!is_signed_integer(element_type))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2195,35 +2200,28 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     std::size_t element_size = typed_array_element_size(tag);
     if (element_size == sizeof(value_type))
     {
-        return copy_typed_array_generic(tag, dest);
+        return copy_typed_array_same_width(tag, dest);
     }
-    /*if (element_size < sizeof(value_type))
+    if (element_size < sizeof(value_type))
     {
-        if (element_type == typed_array_type::uint32)
+        switch (element_type)
         {
-            return copy_typed_array_wide<uint32_t>(tag, dest,
-                [](uint32_t value) noexcept
-                {
-                    return value;
-                }));
+            case typed_array_type::int8:
+                return copy_typed_array_widen<int8_t>(
+                    tag, dest, identity_transform{});
+
+            case typed_array_type::int16:
+                return copy_typed_array_widen<int16_t>(
+                    tag, dest, identity_transform{});
+
+            case typed_array_type::int32:
+                return copy_typed_array_widen<int32_t>(
+                    tag, dest, identity_transform{});
+
+            default:
+                break;
         }
-        else if (element_type == typed_array_type::uint16)
-        {
-            return copy_typed_array_wide<uint16_t>(tag, dest,
-                [](uint32_t value) noexcept
-                {
-                    return value;
-                })););
-        }
-        else if (element_type == typed_array_type::uint8)
-        {
-            return copy_typed_array_wide<uint8_t>(tag, dest,
-                [](uint32_t value) noexcept
-                {
-                    return value;
-                })););
-        }
-    }*/
+    }
     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
 }
 
@@ -2241,13 +2239,17 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     {
         return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
+    const auto tags = reverse_tags();
 
-    if (reverse_tags().empty())
+    if (tags.empty())
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = typed_array_element_type(tag);
+
+    const uint64_t tag = tags.front();
+    const typed_array_type element_type = typed_array_element_type(tag);
+
     if (element_type == typed_array_type::float16)
     {
         return copy_typed_array_widen<uint16_t>(tag,dest,
@@ -2260,7 +2262,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     {
         if (typed_array_element_size(tag) == sizeof(value_type))
         {
-            return copy_typed_array_generic(tag,dest);
+            return copy_typed_array_same_width(tag,dest);
         }
         else if (element_type == typed_array_type::float32)
         {
@@ -2296,12 +2298,16 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
         return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+
+    if (tags.empty())
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = typed_array_element_type(tag);
+
+    const uint64_t tag = tags.front();
+    const typed_array_type element_type = typed_array_element_type(tag);
     if (element_type != typed_array_type::float128)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2310,11 +2316,11 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    return copy_typed_array_generic(tag, dest);
+    return copy_typed_array_same_width(tag, dest);
 }
 
 template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type>
-access_result<void> cbor_item::copy_typed_array_generic(uint64_t tag, ResizableArray& dest) const
+access_result<void> cbor_item::copy_typed_array_same_width(uint64_t tag, ResizableArray& dest) const
 {
     using value_type = typename ResizableArray::value_type;
     using result_type = access_result<void>;
@@ -2839,11 +2845,13 @@ access_result<cbor_item::decimal_fraction> cbor_item::get_decimal_fraction() con
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
+
     if (tag != 4)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2868,11 +2876,13 @@ access_result<cbor_item::decimal_fraction> cbor_item::get_decimal_fraction() con
         {
             if (child.major_type() == cbor_major_type::byte_string)
             {
-                if (child.reverse_tags().empty())
+                const auto child_tags = child.reverse_tags();
+                if (child_tags.empty())
                 {
-                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, child.content_);
                 }
-                uint64_t child_tag = *(child.reverse_tags().begin());
+                const uint64_t child_tag = child_tags.front();
+
                 if (!(child_tag == 2 || child_tag == 3))
                 {
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2898,12 +2908,13 @@ access_result<cbor_item::decimal_fraction_full_exp> cbor_item::get_decimal_fract
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
+
     if (tag != 4)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2928,11 +2939,13 @@ access_result<cbor_item::decimal_fraction_full_exp> cbor_item::get_decimal_fract
         {
             if (child.major_type() == cbor_major_type::byte_string)
             {
-                if (child.reverse_tags().empty())
+                const auto child_tags = child.reverse_tags();
+                if (child_tags.empty())
                 {
-                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, child.content_);
                 }
-                uint64_t child_tag = *(child.reverse_tags().begin());
+                const uint64_t child_tag = child_tags.front();
+
                 if (!(child_tag == 2 || child_tag == 3))
                 {
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2958,11 +2971,12 @@ access_result<cbor_item::bigfloat> cbor_item::get_bigfloat() const noexcept
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
     if (tag != 5)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2987,11 +3001,12 @@ access_result<cbor_item::bigfloat> cbor_item::get_bigfloat() const noexcept
         {
             if (child.major_type() == cbor_major_type::byte_string)
             {
-                if (child.reverse_tags().empty())
+                const auto child_tags = child.reverse_tags();
+                if (child_tags.empty())
                 {
-                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, child.content_);
                 }
-                uint64_t child_tag = *(child.reverse_tags().begin());
+                const uint64_t child_tag = child_tags.front();
                 if (!(child_tag == 2 || child_tag == 3))
                 {
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -3017,11 +3032,12 @@ access_result<cbor_item::bigfloat_full_exp> cbor_item::get_bigfloat_full_exp() c
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
     if (tag != 5)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -3046,11 +3062,12 @@ access_result<cbor_item::bigfloat_full_exp> cbor_item::get_bigfloat_full_exp() c
         {
             if (child.major_type() == cbor_major_type::byte_string)
             {
-                if (child.reverse_tags().empty())
+                const auto child_tags = child.reverse_tags();
+                if (child_tags.empty())
                 {
-                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, child.content_);
                 }
-                uint64_t child_tag = *(child.reverse_tags().begin());
+                const uint64_t child_tag = child_tags.front();
                 if (!(child_tag == 2 || child_tag == 3))
                 {
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -3088,11 +3105,12 @@ access_result<cbor_item::bignum> cbor_item::get_bignum() const noexcept
     using value_type = cbor_item::bignum;
     using result_type = access_result<value_type>;
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
     if (!(tag == 2 || tag == 3))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -3109,11 +3127,12 @@ access_result<cbor_item::multi_array> cbor_item::get_multi_array() const noexcep
     using value_type = cbor_item::multi_array;
     using result_type = access_result<value_type>;
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
     if (!(tag == 0x28 || tag == 0x0410))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
