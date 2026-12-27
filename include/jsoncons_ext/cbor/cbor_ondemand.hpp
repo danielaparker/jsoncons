@@ -1172,7 +1172,7 @@ public:
 
     // Floating point
 
-    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_floating_point<typename BackInsertable::value_type>::value && 
         sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type = 0>
@@ -1243,10 +1243,8 @@ private:
     std::size_t content_size() const noexcept;
     void copy_content(uint8_t* out) const noexcept;
 
-    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
-    access_result<void> copy_typed_array_half(uint64_t tag, ResizableArray& dest) const;
-    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
-    access_result<void> copy_typed_array_float(uint64_t tag, ResizableArray& dest) const;
+    template <typename T, typename ResizableArray, typename Transform, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
+    access_result<void> copy_typed_array_widen(uint64_t tag, ResizableArray& dest, Transform transform) const;
     template <typename ResizableArray, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
     access_result<void> copy_typed_array_generic(uint64_t tag, ResizableArray& dest) const;
 };
@@ -2158,7 +2156,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     return copy_typed_array_generic(tag, dest);
 }
 
-template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+template <typename ResizableArray, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
     std::is_floating_point<typename ResizableArray::value_type>::value && 
     sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type>
 access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
@@ -2181,7 +2179,11 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     typed_array_type element_type = to_typed_array_type(tag);
     if (element_type == typed_array_type::float16)
     {
-        return copy_typed_array_half(tag,dest);
+        return copy_typed_array_widen<uint16_t>(tag,dest,
+            [](uint16_t bits) noexcept
+            {
+                return binary::decode_half(bits);
+            });
     }
     else if (element_type == typed_array_type::float32 || element_type == typed_array_type::float64)
     {
@@ -2191,7 +2193,13 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
         }
         else if (element_type == typed_array_type::float32)
         {
-            return copy_typed_array_float(tag,dest);
+            return copy_typed_array_widen<uint32_t>(tag,dest,
+                [](uint32_t bits) noexcept
+                {
+                    float value;
+                    std::memcpy(&value, &bits, sizeof(value));
+                    return value;
+                });
         }
         else
         {
@@ -2312,18 +2320,19 @@ access_result<void> cbor_item::copy_typed_array_generic(uint64_t tag, ResizableA
 }
 
 // value_type must be float or double and element_type must be float16
-template <typename ResizableArray,
+template <typename T, typename ResizableArray, typename Transform,
           typename std::enable_if<
               ext_traits::is_resizable_array<ResizableArray>::value,
               int>::type>
 access_result<void>
-cbor_item::copy_typed_array_half(uint64_t tag,
-                                ResizableArray& dest) const
+cbor_item::copy_typed_array_widen(uint64_t tag,
+    ResizableArray& dest,
+    Transform transform) const
 {
     using value_type = typename ResizableArray::value_type;
     using result_type = access_result<void>;
 
-    static_assert(sizeof(value_type) >= sizeof(uint16_t),
+    static_assert(sizeof(value_type) >= sizeof(T),
                   "Destination element type is too small");
 
     const jsoncons::endian e = typed_array_endian(tag);
@@ -2355,14 +2364,14 @@ cbor_item::copy_typed_array_half(uint64_t tag,
         byte_length = bstr.size();
     }
 
-    if (byte_length % sizeof(uint16_t) != 0)
+    if (byte_length % sizeof(T) != 0)
     {
         return result_type(jsoncons::unexpect,
                            access_errc::type_mismatch,
                            content_);
     }
 
-    const std::size_t size = byte_length / sizeof(uint16_t);
+    const std::size_t size = byte_length / sizeof(T);
 
     dest.resize(size);
 
@@ -2371,15 +2380,17 @@ cbor_item::copy_typed_array_half(uint64_t tag,
         return result_type{};
     }
 
-    // Use the trailing bytes of the destination as working storage.
-    const std::size_t offset =
-        (sizeof(value_type) - sizeof(uint16_t)) * size;
-
-    auto work =
-        reinterpret_cast<unsigned char*>(dest.data()) + offset;
+    const unsigned char* source;
 
     if (indefinite())
     {
+        // Use the trailing bytes of the destination as working storage.
+        const std::size_t offset =
+            (sizeof(value_type) - sizeof(T)) * size;
+
+        auto work =
+            reinterpret_cast<unsigned char*>(dest.data()) + offset;
+
         std::size_t pos = 0;
 
         for (const cbor_item chunk : children())
@@ -2395,145 +2406,34 @@ cbor_item::copy_typed_array_half(uint64_t tag,
         }
 
         assert(pos == byte_length);
+
+        source = work;
     }
     else
     {
-        std::memcpy(work, bstr.data(), byte_length);
+        source = reinterpret_cast<const unsigned char*>(bstr.data());
     }
 
-    // Decode and expand the elements in place.
+    // Decode the elements directly into the destination.
     for (std::size_t i = 0; i < size; ++i)
     {
-        uint16_t bits;
+        T bits;
 
         std::memcpy(&bits,
-                    work + i * sizeof(uint16_t),
-                    sizeof(uint16_t));
+                    source + i * sizeof(T),
+                    sizeof(T));
 
         if (e != jsoncons::endian::native)
         {
-            bits = binary::byte_swap<uint16_t>(bits);
+            bits = binary::byte_swap<T>(bits);
         }
 
-        dest[i] = static_cast<value_type>(
-            binary::decode_half(bits));
+        dest[i] = static_cast<value_type>(transform(bits));
     }
 
     return result_type{};
 }
 
-// value_type must be float or double and element_type must be float16
-template <typename ResizableArray,
-          typename std::enable_if<
-              ext_traits::is_resizable_array<ResizableArray>::value,
-              int>::type>
-access_result<void>
-cbor_item::copy_typed_array_float(uint64_t tag,
-                                ResizableArray& dest) const
-{
-    using value_type = typename ResizableArray::value_type;
-    using source_type = float;
-    using result_type = access_result<void>;
-
-    static_assert(sizeof(value_type) >= sizeof(source_type),
-                  "Destination element type is too small");
-
-    const jsoncons::endian e = typed_array_endian(tag);
-
-    std::size_t byte_length = 0;
-    jsoncons::span<const uint8_t> bstr;
-
-    if (indefinite())
-    {
-        for (const cbor_item chunk : children())
-        {
-            auto r = chunk.get_byte_string();
-            if (!r)
-            {
-                return result_type(jsoncons::unexpect, r.error());
-            }
-            byte_length += r->size();
-        }
-    }
-    else
-    {
-        auto r = get_byte_string();
-        if (!r)
-        {
-            return result_type(jsoncons::unexpect, r.error());
-        }
-
-        bstr = *r;
-        byte_length = bstr.size();
-    }
-
-    if (byte_length % sizeof(source_type) != 0)
-    {
-        return result_type(jsoncons::unexpect,
-                           access_errc::type_mismatch,
-                           content_);
-    }
-
-    const std::size_t size = byte_length / sizeof(source_type);
-
-    dest.resize(size);
-
-    if (size == 0)
-    {
-        return result_type{};
-    }
-
-    // Use the trailing bytes of the destination as working storage.
-    const std::size_t offset =
-        (sizeof(value_type) - sizeof(source_type)) * size;
-
-    auto work =
-        reinterpret_cast<unsigned char*>(dest.data()) + offset;
-
-    if (indefinite())
-    {
-        std::size_t pos = 0;
-
-        for (const cbor_item chunk : children())
-        {
-            auto r = chunk.get_byte_string();
-            assert(r.has_value());
-
-            if (!r->empty())
-            {
-                std::memcpy(work + pos, r->data(), r->size());
-                pos += r->size();
-            }
-        }
-
-        assert(pos == byte_length);
-    }
-    else
-    {
-        std::memcpy(work, bstr.data(), byte_length);
-    }
-
-    // Decode and expand the elements in place.
-    for (std::size_t i = 0; i < size; ++i)
-    {
-        source_type bits;
-
-        std::memcpy(&bits,
-                    work + i * sizeof(source_type),
-                    sizeof(source_type));
-
-        if (e != jsoncons::endian::native)
-        {
-            bits = binary::byte_swap<source_type>(bits);
-        }
-
-        dest[i] = static_cast<value_type>(bits);
-    }
-
-    return result_type{};
-}
-
-// Floating point
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     ext_traits::has_nothrow_clear<BackInsertable>::value &&
