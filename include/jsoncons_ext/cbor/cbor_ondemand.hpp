@@ -524,6 +524,15 @@ public:
     reverse_tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
 
+struct identity_transform
+{
+    template <typename T>
+    constexpr T operator()(T value) const noexcept
+    {
+        return value;
+    }
+};
+
 namespace detail {
 
     JSONCONS_INLINE_CONSTEXPR cbor_type simple_types[32] =
@@ -1071,7 +1080,7 @@ public:
             return typed_array_type{};
         }
         uint64_t tag = *(reverse_tags().begin());
-        return to_typed_array_type(tag);
+        return typed_array_element_type(tag);
     }
 
     // The head's argument (RFC 8949 3): an integer's value, a string's
@@ -2094,6 +2103,73 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
     return result_type{};
 }
 
+template <typename ResizableArray,
+          typename std::enable_if<
+              ext_traits::is_resizable_array<ResizableArray>::value &&
+              ext_traits::is_fixed_width_unsigned_integer_up_to_64<
+                  typename ResizableArray::value_type>::value,
+              int>::type>
+access_result<void>
+cbor_item::copy_typed_array(ResizableArray& dest) const
+{
+    using value_type = typename ResizableArray::value_type;
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
+    }
+
+    auto tags = reverse_tags();
+
+    if (tags.empty())
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
+    }
+
+    const uint64_t tag = tags.front();
+    const typed_array_type element_type = typed_array_element_type(tag);
+
+    if (!is_unsigned_integer(element_type))
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
+    }
+
+    const std::size_t elem_size = element_size(element_type);
+
+    if (elem_size == sizeof(value_type))
+    {
+        return copy_typed_array_generic(tag, dest);
+    }
+
+    if (elem_size < sizeof(value_type))
+    {
+        switch (element_type)
+        {
+            case typed_array_type::uint8:
+                return copy_typed_array_widen<uint8_t>(
+                    tag, dest, identity_transform{});
+
+            case typed_array_type::uint16:
+                return copy_typed_array_widen<uint16_t>(
+                    tag, dest, identity_transform{});
+
+            case typed_array_type::uint32:
+                return copy_typed_array_widen<uint32_t>(
+                    tag, dest, identity_transform{});
+
+            default:
+                break;
+        }
+    }
+
+    return result_type(jsoncons::unexpect,
+                       access_errc::type_mismatch, content_);
+}
+
 template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value  &&
         ext_traits::is_fixed_width_signed_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type>
 access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
@@ -2111,49 +2187,44 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
     uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
+    typed_array_type element_type = typed_array_element_type(tag);
     if (!is_signed_integer(element_type))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    if (element_size(element_type) != sizeof(value_type))
+    std::size_t elem_size = element_size(element_type);
+    if (elem_size == sizeof(value_type))
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return copy_typed_array_generic(tag, dest);
     }
-    return copy_typed_array_generic(tag, dest);
-}
-
-template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value&&
-        ext_traits::is_fixed_width_unsigned_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type>
-access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
-{
-    using value_type = typename ResizableArray::value_type;
-    using result_type = access_result<void>;
-
-    if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
+    /*if (elem_size < sizeof(value_type))
     {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
-    }
-
-    if (reverse_tags().empty())
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
-    if (element_type == typed_array_type{})
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    if (!is_unsigned_integer(element_type))
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    if (element_size(element_type) != sizeof(value_type))
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    return copy_typed_array_generic(tag, dest);
+        if (element_type == typed_array_type::uint32)
+        {
+            return copy_typed_array_wide<uint32_t>(tag, dest,
+                [](uint32_t value) noexcept
+                {
+                    return value;
+                }));
+        }
+        else if (element_type == typed_array_type::uint16)
+        {
+            return copy_typed_array_wide<uint16_t>(tag, dest,
+                [](uint32_t value) noexcept
+                {
+                    return value;
+                })););
+        }
+        else if (element_type == typed_array_type::uint8)
+        {
+            return copy_typed_array_wide<uint8_t>(tag, dest,
+                [](uint32_t value) noexcept
+                {
+                    return value;
+                })););
+        }
+    }*/
+    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
 }
 
 template <typename ResizableArray, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
@@ -2176,7 +2247,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
     uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
+    typed_array_type element_type = typed_array_element_type(tag);
     if (element_type == typed_array_type::float16)
     {
         return copy_typed_array_widen<uint16_t>(tag,dest,
@@ -2230,7 +2301,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
     uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
+    typed_array_type element_type = typed_array_element_type(tag);
     if (element_type != typed_array_type::float128)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);

@@ -87,7 +87,7 @@ constexpr bool is_signed_integer(typed_array_type type) noexcept
     return (uint8_t)type >= 0x48 && (uint8_t)type <= 0x4b;
 }
 
-constexpr typed_array_type to_typed_array_type(uint64_t tag) noexcept
+constexpr typed_array_type typed_array_element_type(uint64_t tag) noexcept
 {
     return (tag >= 0x40 && tag <= 0x57 && tag != 0x4C)
         ? static_cast<typed_array_type>(tag & ~uint64_t{0x04})
