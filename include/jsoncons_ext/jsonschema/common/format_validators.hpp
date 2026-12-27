@@ -103,7 +103,7 @@ namespace jsonschema {
     inline
     bool validate_email_rfc5322(jsoncons::string_view sv)
     {
-        enum class state_t {local_part,atom,dot_atom,quoted_string,amp,domain,domain_name,domain_literal,done};
+        enum class state_t {local_part,atom,dot_atom,quoted_string,quoted_pair,amp,domain,domain_name,domain_literal,done};
 
         state_t state = state_t::local_part;
         std::size_t part_length = 0;
@@ -174,10 +174,23 @@ namespace jsonschema {
                     {
                         state = state_t::amp;
                     }
-                    else
+                    else if (c == '\\')
                     {
-                        ++part_length;
+                        state = state_t::quoted_pair;
                     }
+                    else if (!is_vchar(c) && c != ' ' && c != '\t')
+                    {
+                        return false;
+                    }
+                    break;
+                }
+                case state_t::quoted_pair:
+                {
+                    if (!is_vchar(c) && c != ' ' && c != '\t')
+                    {
+                        return false;
+                    }
+                    state = state_t::quoted_string;
                     break;
                 }
                 case state_t::amp:
@@ -201,6 +214,7 @@ namespace jsonschema {
                     }
                     else if (is_digit(c) || is_alpha(c))
                     {
+                        part_length = 1;
                         state = state_t::domain_name;
                     }
                     else
@@ -247,12 +261,12 @@ namespace jsonschema {
                     }
                     break;
                 }
-                default:
-                    break;
+                default: // nothing may follow a domain literal
+                    return false;
             }
         }
 
-        return state == state_t::domain_name || state == state_t::done;
+        return (state == state_t::domain_name && part_length > 0) || state == state_t::done;
     }
 
     // RFC 2673, Section 3.2

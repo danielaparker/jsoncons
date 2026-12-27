@@ -139,6 +139,32 @@ TEST_CASE("email tests")
         CHECK(jsoncons::jsonschema::validate_email_rfc5322("joe.bloggs@example.com"));
         CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("te..st@example.com"));
     }
+
+    SECTION("domain name")
+    {
+        CHECK(jsoncons::jsonschema::validate_email_rfc5322("joe@x.com"));
+        CHECK(jsoncons::jsonschema::validate_email_rfc5322("joe@a.b.c"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("joe@example.com."));
+        CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("joe@example..com"));
+    }
+
+    SECTION("nothing may follow a domain literal")
+    {
+        CHECK(jsoncons::jsonschema::validate_email_rfc5322("joe@[127.0.0.1]"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("joe@[127.0.0.1]example"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("joe@[127.0.0.1]\r\nBcc: ann@example.com"));
+    }
+
+    SECTION("quoted string")
+    {
+        CHECK(jsoncons::jsonschema::validate_email_rfc5322("\"joe bloggs\"@example.com"));
+        CHECK(jsoncons::jsonschema::validate_email_rfc5322("\"joe\\\"bloggs\"@example.com"));
+        CHECK(jsoncons::jsonschema::validate_email_rfc5322("\"joe\\\\\"@example.com"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("\"joe\\\"@example.com"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("\"joe\r\nBcc: ann\"@example.com"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("\"joe\\\nbloggs\"@example.com"));
+        CHECK_FALSE(jsoncons::jsonschema::validate_email_rfc5322("\"jo\xc3\xa9\"@example.com"));
+    }
 }
 
 TEST_CASE("hostname tests")
