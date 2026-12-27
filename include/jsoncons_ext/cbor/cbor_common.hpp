@@ -104,11 +104,6 @@ constexpr jsoncons::endian typed_array_endian(uint64_t tag) noexcept
     return (tag & 0x04) != 0 ? jsoncons::endian::little : jsoncons::endian::big; 
 }
 
-constexpr std::size_t element_size(typed_array_type type) noexcept
-{
-    return typed_array_element_size(static_cast<uint64_t>(type));
-}
-
 namespace cbor_tag {
     // RFC 8949: Concise Binary Object Representation (CBOR)
     JSONCONS_INLINE_CONSTEXPR uint64_t date_time_string         = 0;

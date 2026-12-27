@@ -2138,14 +2138,14 @@ cbor_item::copy_typed_array(ResizableArray& dest) const
                            access_errc::type_mismatch, content_);
     }
 
-    const std::size_t elem_size = element_size(element_type);
+    const std::size_t element_size = typed_array_element_size(tag);
 
-    if (elem_size == sizeof(value_type))
+    if (element_size == sizeof(value_type))
     {
         return copy_typed_array_generic(tag, dest);
     }
 
-    if (elem_size < sizeof(value_type))
+    if (element_size < sizeof(value_type))
     {
         switch (element_type)
         {
@@ -2192,12 +2192,12 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    std::size_t elem_size = element_size(element_type);
-    if (elem_size == sizeof(value_type))
+    std::size_t element_size = typed_array_element_size(tag);
+    if (element_size == sizeof(value_type))
     {
         return copy_typed_array_generic(tag, dest);
     }
-    /*if (elem_size < sizeof(value_type))
+    /*if (element_size < sizeof(value_type))
     {
         if (element_type == typed_array_type::uint32)
         {
@@ -2258,7 +2258,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     }
     else if (element_type == typed_array_type::float32 || element_type == typed_array_type::float64)
     {
-        if (element_size(element_type) == sizeof(value_type))
+        if (typed_array_element_size(tag) == sizeof(value_type))
         {
             return copy_typed_array_generic(tag,dest);
         }
@@ -2306,7 +2306,7 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    if (element_size(element_type) != sizeof(value_type))
+    if (typed_array_element_size(tag) != sizeof(value_type))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
