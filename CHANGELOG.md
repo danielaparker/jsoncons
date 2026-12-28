@@ -155,7 +155,11 @@ master (1.11.0 preview)
 
   - Git PR #869: jmespath: return null when a filter is applied to a value that is not an array
 
+  - Git PR #871: bigint: keep whole words in compare_half on 32-bit targets
+
   - Git PR #872: bigdec: fix divide when the dividend has more decimal places than the result
+
+  - Git PR #873: bson: reject a null character in an element name or regex
 
 - Changes:
 
