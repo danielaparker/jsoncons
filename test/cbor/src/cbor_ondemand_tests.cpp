@@ -1946,6 +1946,56 @@ TEST_CASE("cbor::ondemand copy_typed_array tests")
         auto r = item.copy_typed_array(vec);
         REQUIRE_FALSE(r);
     }
+    SECTION("typed array of int32 within range of uint32")
+    {
+        const std::vector<uint8_t> data = {
+            0xD8, 0x4A, // Tag 74: int32, big-endian
+            0x54,       // Byte string of 20 bytes
+
+            0x00, 0x00, 0x00, 0x00, // 0
+            0x00, 0x00, 0x00, 0x2A, // 42
+            0x00, 0x01, 0x86, 0xA0, // 100000
+            0x7F, 0xFF, 0xFF, 0xFE, // 2147483646
+            0x7F, 0xFF, 0xFF, 0xFF  // 2147483647
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::int32 == item.element_type());
+        std::vector<uint32_t> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE(r);
+        std::vector<uint32_t> expected = {
+            0,
+            42,
+            100000,
+            2147483646,
+            2147483647
+        };
+        REQUIRE(expected == vec);
+    }
+    SECTION("typed array of int32 outside range of uint32")
+    {
+        const std::vector<uint8_t> data = {
+            0xD8, 0x4A, // Tag 74: int32, big-endian
+            0x54,       // Byte string of 20 bytes
+
+            0x00, 0x00, 0x00, 0x00, // 0
+            0x00, 0x00, 0x00, 0x2A, // 42
+            0xFF, 0xFE, 0x79, 0x60, // -100000
+            0x7F, 0xFF, 0xFF, 0xFE, // 2147483646
+            0x7F, 0xFF, 0xFF, 0xFF  // 2147483647
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::int32 == item.element_type());
+        std::vector<uint32_t> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE_FALSE(r);
+    }
 }
 
 TEST_CASE("cbor::ondemand multi_dim_array tests")
