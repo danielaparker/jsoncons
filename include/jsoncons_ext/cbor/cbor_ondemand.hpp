@@ -1181,7 +1181,7 @@ public:
         sizeof(typename ResizableArray::value_type) == sizeof(uint64_t)*2, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
-    // Floating point
+    // copy_array
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
@@ -1219,6 +1219,11 @@ template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_in
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
         ext_traits::is_signed_integer<typename BackInsertable::value_type>::value &&
         sizeof(int64_t) < sizeof(typename BackInsertable::value_type), int>::type = 0>
+    access_result<void> copy_array(BackInsertable& dest) const;
+
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        std::is_same<typename BackInsertable::value_type,bool>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
     access_result<decimal_fraction> get_decimal_fraction() const noexcept;
@@ -2511,7 +2516,6 @@ cbor_item::copy_typed_array_widen(uint64_t tag,
     return result_type{};
 }
 
-
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     ext_traits::has_nothrow_clear<BackInsertable>::value &&
     std::is_floating_point<typename BackInsertable::value_type>::value && 
@@ -2685,6 +2689,32 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
             big = -1 - big;  
         }
         dest.push_back(big);
+    }
+
+    return result_type{};
+}
+
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
+    std::is_same<typename BackInsertable::value_type,bool>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
+{
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
+    }
+
+    dest.clear();
+    for (auto child : children())
+    {
+        auto result = child.get_bool();
+        if (!result)
+        {
+            return result_type{jsoncons::unexpect, result.error()};
+        }
+        dest.push_back(*result);
     }
 
     return result_type{};

@@ -1385,7 +1385,7 @@ TEST_CASE("cbor::ondemand reading stops at the end of a bare tag head")
     }
 }
 
-TEST_CASE("cbor::ondemand typed_array tests")
+TEST_CASE("cbor::ondemand copy_typed_array tests")
 {
     SECTION("Tag 67: uint64_t big-endian definite length")
     {
@@ -1768,6 +1768,80 @@ TEST_CASE("cbor::ondemand typed_array tests")
             CHECK(expected[i] == Approx(vec[i]).epsilon(0.00001));
         }
     }
+    SECTION("float widening test")
+    {
+        const std::vector<uint8_t> data = {
+            0xD8, 0x51,             // Tag 81: float32 big-endian
+            0x58, 0x24,             // Byte string, 36 bytes (9 elements)
+
+            0xFF, 0x7F, 0xFF, 0xFF, // Lowest finite value
+            0xC0, 0x10, 0x00, 0x00, // -2.25
+            0x80, 0x00, 0x00, 0x00, // -0.0
+            0x00, 0x00, 0x00, 0x00, //  0.0
+            0x00, 0x00, 0x00, 0x01, // Smallest positive subnormal
+            0x00, 0x80, 0x00, 0x00, // Smallest positive normal
+            0x3F, 0xC0, 0x00, 0x00, //  1.5
+            0x40, 0x49, 0x0F, 0xDB, //  pi (rounded)
+            0x7F, 0x7F, 0xFF, 0xFF  // Largest finite value
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::float32 == item.element_type());
+        std::vector<double> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE(r);
+        std::vector<double> expected = {
+            -3.40282347e+38,
+            -2.25,
+            -0,
+            0,
+            1.40129846e-45,
+            1.17549435e-38,
+            1.5,
+            3.14159274,
+            3.40282347e+38
+        };
+        REQUIRE(expected.size() == vec.size());
+        for (std::size_t i = 0; i < vec.size(); ++i)
+        {
+            CHECK(expected[i] == Approx(vec[i]).epsilon(0.0000001));
+        }
+    }
+    SECTION("integer widening test")
+    {
+        const std::vector<uint8_t> data = {
+            0xD8, 0x49, // Tag 73: int16 big-endian
+            0x4A,       // Byte string, 10 bytes (5 elements)
+
+            0x80, 0x00, // -32768
+            0xFF, 0xD6, // -42
+            0x00, 0x00, // 0
+            0x00, 0x2A, // 42
+            0x7F, 0xFF  // 32767
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::int16 == item.element_type());
+        std::vector<int32_t> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE(r);
+        std::vector<double> expected = {
+            -32768,
+            -42,
+            0,
+            42,
+            32767
+        };
+        REQUIRE(expected.size() == vec.size());
+        for (std::size_t i = 0; i < vec.size(); ++i)
+        {
+            CHECK(expected[i] == vec[i]);
+        }
+    }
 }
 
 TEST_CASE("cbor::ondemand multi_dim_array tests")
@@ -1866,7 +1940,6 @@ TEST_CASE("cbor::ondemand multi_dim_array tests")
         CHECK(expected_elements == elements);
     }
 }
-
 
 TEST_CASE("cbor::ondemand copy_array tests")
 {
@@ -2051,6 +2124,36 @@ TEST_CASE("cbor::ondemand copy_array tests")
             1.0f, 2.5, -3.75
         };
         CHECK(expected == vec);
+    }
+
+    SECTION("copy_typed_array_boolean")
+    {
+        const std::vector<uint8_t> data = {
+            0x89, // Array of 9 elements
+            0xF5, // true
+            0xF4, // false
+            0xF4, // false
+            0xF5, // true
+            0xF5, // true
+            0xF4, // false
+            0xF5, // true
+            0xF4, // false
+            0xF5  // true
+        };
+
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_array());
+
+        std::vector<bool> expected = {
+            true, false, false, true, true, false, true, false, true
+        };
+
+        std::vector<bool> vec = {false, false};
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        CHECK(vec == expected);
     }
 }
 
