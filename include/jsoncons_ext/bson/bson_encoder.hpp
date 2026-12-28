@@ -242,8 +242,13 @@ private:
         JSONCONS_VISITOR_RETURN;
     }
 
-    JSONCONS_VISITOR_RETURN_TYPE visit_key(const string_view_type& name, const ser_context&, std::error_code&) final
+    JSONCONS_VISITOR_RETURN_TYPE visit_key(const string_view_type& name, const ser_context&, std::error_code& ec) final
     {
+        if (JSONCONS_UNLIKELY(name.find(char_type()) != string_view_type::npos))
+        {
+            ec = bson_errc::invalid_cstring;
+            JSONCONS_VISITOR_RETURN;
+        }
         stack_.back().member_offset(buffer_.size());
         buffer_.push_back(0x00); // reserve space for code
         for (auto c : name)
@@ -329,6 +334,11 @@ private:
             }
             case semantic_tag::regex:
             {
+                if (JSONCONS_UNLIKELY(sv.find(char_type()) != string_view_type::npos))
+                {
+                    ec = bson_errc::invalid_cstring;
+                    JSONCONS_VISITOR_RETURN;
+                }
                 before_value(jsoncons::bson::bson_type::regex_type);
                 std::size_t first = sv.find_first_of('/');
                 std::size_t last = sv.find_last_of('/');
