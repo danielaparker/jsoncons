@@ -1455,6 +1455,42 @@ TEST_CASE("cbor::ondemand copy_typed_array tests")
 
         CHECK(expected == vec);
     }
+    SECTION("tag 0x46 (little-endian uint32_t), into container of int64_t.")
+    {
+        const std::vector<uint8_t> data = {
+    0xD8, 0x46,             // Tag 70: uint32_t little-endian
+    0x5F,                   // Indefinite-length byte string
+
+    0x46,                   // Chunk 1: 6 bytes
+    0x44, 0x33, 0x22, 0x11, // First value
+    0x88, 0x77,             // Second value (first half)
+
+    0x42,                   // Chunk 2: 2 bytes
+    0x66, 0x55,             // Second value (second half)
+
+    0x44,                   // Chunk 3: 4 bytes
+    0xCC, 0xBB, 0xAA, 0x99, // Third value
+
+    0xFF                    // Break
+        };
+
+        auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::uint32 == item.element_type());
+        std::vector<int64_t> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE(r);
+        REQUIRE(3 == vec.size());
+        std::vector<int64_t> expected = {
+            287454020,  
+            1432778632,  
+            2578103244   
+        };
+
+        CHECK(expected == vec);
+    }
     SECTION("tag 0x52 (big-endian IEEE 754 64-bit floating-point, double), encoded as an indefinite-length byte string with three chunks.")
     {
         const std::vector<uint8_t> data = {
@@ -1829,18 +1865,86 @@ TEST_CASE("cbor::ondemand copy_typed_array tests")
         std::vector<int32_t> vec;
         auto r = item.copy_typed_array(vec);
         REQUIRE(r);
-        std::vector<double> expected = {
+        std::vector<int32_t> expected = {
             -32768,
             -42,
             0,
             42,
             32767
         };
-        REQUIRE(expected.size() == vec.size());
-        for (std::size_t i = 0; i < vec.size(); ++i)
-        {
-            CHECK(expected[i] == vec[i]);
-        }
+        REQUIRE(expected == vec);
+    }
+    SECTION("typed array of uint64 within range of int64")
+    {
+        const std::vector<uint8_t> data = {
+            0xD8, 0x43, // Tag 67: uint64, big-endian
+            0x5F,       // Indefinite-length byte string
+
+            0x4B,       // Chunk 1: 11 bytes
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00,
+
+            0x4D,       // Chunk 2: 13 bytes
+            0x00, 0x00, 0x00, 0x00, 0x2A,
+            0x00, 0x00, 0x00, 0x01, 0x2A, 0x05, 0xF2, 0x00,
+
+            0x45,       // Chunk 3: 5 bytes
+            0x7F, 0xFF, 0xFF, 0xFF, 0xFF,
+
+            0x4B,       // Chunk 4: 11 bytes
+            0xFF, 0xFF, 0xFE,
+            0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+
+            0xFF        // Break
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::uint64 == item.element_type());
+        std::vector<int64_t> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE(r);
+        std::vector<int64_t> expected = {
+            0ll,
+            42ll,
+            5000000000ll,
+            9223372036854775806ll,
+            9223372036854775807ll,
+        };
+        REQUIRE(expected == vec);
+    }
+    SECTION("typed array of uint64 outside range of int64")
+    {
+        const std::vector<uint8_t> data = {
+            0xD8, 0x43, // Tag 67: uint64, big-endian
+            0x5F,       // Indefinite-length byte string
+
+            0x4B,       // Chunk 1: 11 bytes
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00,
+
+            0x4D,       // Chunk 2: 13 bytes
+            0x00, 0x00, 0x00, 0x00, 0x2A,
+            0x00, 0x00, 0x00, 0x01, 0x2A, 0x05, 0xF2, 0x00,
+
+            0x45,       // Chunk 3: 5 bytes
+            0x80, 0x00, 0x00, 0x00, 0x00,
+
+            0x4B,       // Chunk 4: 11 bytes
+            0x00, 0x00, 0x00,
+            0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+
+            0xFF        // Break
+        };
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(cbor::ondemand::cbor_type::typed_array == item.type());
+        REQUIRE(cbor::typed_array_type::uint64 == item.element_type());
+        std::vector<int64_t> vec;
+        auto r = item.copy_typed_array(vec);
+        REQUIRE_FALSE(r);
     }
 }
 
@@ -2126,7 +2230,7 @@ TEST_CASE("cbor::ondemand copy_array tests")
         CHECK(expected == vec);
     }
 
-    SECTION("copy_typed_array_boolean")
+    SECTION("copy_array_boolean")
     {
         const std::vector<uint8_t> data = {
             0x89, // Array of 9 elements
