@@ -295,6 +295,36 @@ TEST_CASE("jmespath pipe inside parentheses")
     CHECK(jmespath::search(doc, "b | (c)") == json(7));
 }
 
+TEST_CASE("jmespath not applied to a projection")
+{
+    auto doc = json::parse(R"({"a":[{"b":1},{"b":2}],"e":[],"o":{"x":1},"n":null})");
+
+    CHECK(jmespath::search(doc, "!a[*]") == json(false));
+    CHECK(jmespath::search(doc, "!a[*].b") == json(false));
+    CHECK(jmespath::search(doc, "!a[*].c") == json(true));
+    CHECK(jmespath::search(doc, "!e[]") == json(true));
+    CHECK(jmespath::search(doc, "!o.*") == json(false));
+    CHECK(jmespath::search(doc, "!a[1:]") == json(false));
+    CHECK(jmespath::search(doc, "!a[?b == `3`]") == json(true));
+    CHECK(jmespath::search(doc, "!!a[*]") == json(true));
+    CHECK(jmespath::search(doc, "!e[*] && o.x") == json(1));
+    CHECK(jmespath::search(doc, "!e[*] == `true`") == json(true));
+    CHECK(jmespath::search(doc, "a[?!c[*]].b") == json::parse("[1,2]"));
+}
+
+TEST_CASE("jmespath parenthesized projection as an operand")
+{
+    auto doc = json::parse(R"({"a":[{"b":1},{"b":2}],"e":[],"x":1})");
+
+    CHECK(jmespath::search(doc, "!(a[*])") == json(false));
+    CHECK(jmespath::search(doc, "(e[*]) || x") == json(1));
+    CHECK(jmespath::search(doc, "x && (a[*].b)") == json::parse("[1,2]"));
+    CHECK(jmespath::search(doc, "(a[*].b) == `[1,2]`") == json(true));
+    CHECK(jmespath::search(doc, "`[1,2]` == (a[*].b)") == json(true));
+    CHECK(jmespath::search(doc, "(a[*].b)[0]") == json(1));
+    CHECK(jmespath::search(doc, "[(a[*].b), x]") == json::parse("[[1,2],1]"));
+}
+
 TEST_CASE("jmespath unbalanced right parenthesis")
 {
     std::vector<std::string> exprs = {"a)", "a)b", "@)", "foo.bar)baz", "(a))", "a | b)"};
