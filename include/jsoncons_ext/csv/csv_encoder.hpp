@@ -376,7 +376,7 @@ private:
                         auto it = column_path_value_map_.find(column_paths_[i]);
                         if (it != column_path_value_map_.end())
                         {
-                            sink_.append(it->second.data(), it->second.length());
+                            write_field(it->second, column_paths_.size() == 1);
                             it->second.clear();
                         }
                     }
@@ -458,7 +458,7 @@ private:
                                 {
                                     first = false;
                                 }
-                                sink_.append((*(item.first)).data(), (*(item.first)).size());
+                                write_field(*(item.first), no_cols == 1);
                                 ++item.first;
                             }
                         }
@@ -658,7 +658,7 @@ private:
                         auto it = column_path_value_map_.find(column_paths_[i]);
                         if (it != column_path_value_map_.end())
                         {
-                            sink_.append(it->second.data(), it->second.length());
+                            write_field(it->second, column_paths_.size() == 1);
                             it->second.clear();
                         }
                     }
@@ -668,6 +668,11 @@ private:
             case stack_item_kind::stream_flat_row:
                 if (parent(stack_).item_kind_ == stack_item_kind::flat_row_mapping)
                 {
+                    if (stack_.back().count_ == 1 && value_buffer_.empty())
+                    {
+                        // The only field is empty and nothing has been written for it yet
+                        write_field(value_buffer_, true);
+                    }
                     sink_.append(line_delimiter_.data(), line_delimiter_.length());
                 }
                 break;
@@ -721,7 +726,7 @@ private:
                         auto it = column_path_value_map_.find(column_paths_[i]);
                         if (it != column_path_value_map_.end())
                         {
-                            sink_.append(it->second.data(), it->second.length());
+                            write_field(it->second, column_paths_.size() == 1);
                             it->second.clear();
                         }
                     }
@@ -868,7 +873,7 @@ private:
             case stack_item_kind::multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -939,7 +944,7 @@ private:
             case stack_item_kind::multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1071,7 +1076,7 @@ private:
             case stack_item_kind::column_multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1144,7 +1149,7 @@ private:
             case stack_item_kind::multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1217,7 +1222,7 @@ private:
             case stack_item_kind::column_multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1287,7 +1292,7 @@ private:
             case stack_item_kind::column_multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1305,6 +1310,19 @@ private:
         }
         ++stack_.back().count_;
         JSONCONS_VISITOR_RETURN;
+    }
+
+    // A row whose only field is empty would be written as a blank line, which readers skip,
+    // so the empty field is written as a quoted empty string
+    void write_field(const string_type& value, bool only_field)
+    {
+        if (only_field && value.empty() && quote_style_ != quote_style_kind::none)
+        {
+            sink_.push_back(quote_char_);
+            sink_.push_back(quote_char_);
+            return;
+        }
+        sink_.append(value.data(), value.length());
     }
 
     void write_column_name(const string_type& name)
