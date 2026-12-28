@@ -1888,6 +1888,83 @@ int copy_array_boolean()
     {
         std::cout << std::boolalpha << element << "\n";
     }
+    std::cout << std::noboolalpha;
+    return 0;
+}
+
+int copy_typed_array_uint64_into_vector_int64()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x43, // Tag 67: uint64, big-endian
+        0x5F,       // Indefinite-length byte string
+
+        0x4B,       // Chunk 1: 11 bytes
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00,
+
+        0x4D,       // Chunk 2: 13 bytes
+        0x00, 0x00, 0x00, 0x00, 0x2A,
+        0x00, 0x00, 0x00, 0x01, 0x2A, 0x05, 0xF2, 0x00,
+
+        0x45,       // Chunk 3: 5 bytes
+        0x7F, 0xFF, 0xFF, 0xFF, 0xFF,
+
+        0x4B,       // Chunk 4: 11 bytes
+        0xFF, 0xFF, 0xFE,
+        0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+
+        0xFF        // Break
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+    assert(item.is_typed_array());
+
+    std::vector<int64_t> vec;
+    auto r = item.copy_typed_array(vec);
+    assert(r);
+
+    for (auto element : vec)
+    {
+        std::cout << element << "\n";
+    }
+    return 0;
+}
+
+int attempt_copy_typed_array_int32_with_neg_into_vector_uint64()
+{
+    const std::vector<uint8_t> data = {
+        0xD8, 0x4A, // Tag 74: int32, big-endian
+        0x54,       // Byte string of 20 bytes
+
+        0x00, 0x00, 0x00, 0x00, // 0
+        0x00, 0x00, 0x00, 0x2A, // 42
+        0xFF, 0xFE, 0x79, 0x60, // -100000
+        0x7F, 0xFF, 0xFF, 0xFE, // 2147483646
+        0x7F, 0xFF, 0xFF, 0xFF  // 2147483647
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+    assert(item.is_typed_array());
+
+    std::vector<uint64_t> vec;
+    auto r = item.copy_typed_array(vec);
+    if (!r)
+    {
+        std::cout << r.error().message() << "\n";
+    }
+
     return 0;
 }
 
@@ -2008,5 +2085,11 @@ int main()
 
     std::cout << "\n";
     copy_array_boolean();
+
+    std::cout << "\n";
+    copy_typed_array_uint64_into_vector_int64();
+
+    std::cout << "\n";
+    attempt_copy_typed_array_int32_with_neg_into_vector_uint64();
 }
 

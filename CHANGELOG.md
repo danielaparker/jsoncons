@@ -139,6 +139,14 @@ master (1.11.0 preview)
 
   - Git PR #861: toon: read numbers between -1 and 1 as decimals
 
+  - Git PR #862: jmespath: accept a projection as an operand of !, ||, && and comparisons
+
+  - Git PR #863: csv: keep empty strings when encoding single-column rows and multi-valued fields
+
+  - Git PR #864: toon: write nested arrays and objects as valid list items
+
+  - Git PR #865: bson: read min_key and max_key without a value, require string terminators
+
   - Git PR #866: Convert half precision values to integers by their numeric value
 
   - Git PR #867: msgpack: fix re-encoding of timestamps and fractional times before 1970
@@ -146,6 +154,8 @@ master (1.11.0 preview)
   - Git PR #868: jsonschema: fix the email format check
 
   - Git PR #869: jmespath: return null when a filter is applied to a value that is not an array
+
+  - Git PR #872: bigdec: fix divide when the dividend has more decimal places than the result
 
 - Changes:
 
