@@ -2155,6 +2155,82 @@ TEST_CASE("cbor::ondemand copy_array tests")
         REQUIRE(r);
         CHECK(vec == expected);
     }
+    SECTION("copy_array_string")
+    {
+        const std::vector<uint8_t> data = {
+            0x84,                         // Array of 4 elements
+
+            0x65,                         // "Hello"
+            0x48, 0x65, 0x6C, 0x6C, 0x6F,
+
+            0x60,                         // Empty string
+
+            0x7F,                         // Indefinite-length text string
+            0x65,                         // "Hello"
+            0x48, 0x65, 0x6C, 0x6C, 0x6F,
+            0x66,                         // " world"
+            0x20, 0x77, 0x6F, 0x72, 0x6C, 0x64,
+            0xFF,                         // Break
+
+            0x63,                         // "a\0b"
+            0x61, 0x00, 0x62
+        };
+
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_array());
+
+        const std::vector<std::string> expected = {
+            "Hello",
+            "",
+            "Hello world",
+            std::string("a\0b", 3)
+        };
+
+        std::vector<std::string> vec = {"old value"};
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        CHECK(expected == vec);
+    }
+    SECTION("copy_array_byte_string")
+    {
+        const std::vector<uint8_t> data = {
+            0x84,                   // Array of 4 elements
+
+            0x43,                   // Byte string of 3 bytes
+            0x01, 0x02, 0x03,
+
+            0x40,                   // Empty byte string
+
+            0x5F,                   // Indefinite-length byte string
+            0x42,                   // Chunk 1: 2 bytes
+            0x04, 0x05,
+            0x43,                   // Chunk 2: 3 bytes
+            0x06, 0x07, 0x08,
+            0xFF,                   // Break
+
+            0x43,                   // Byte string of 3 bytes
+            0x00, 0xFF, 0x00
+        };
+
+        auto item_result = cbor::ondemand::read_item(data);
+        REQUIRE(item_result);
+        auto item = *item_result;
+        REQUIRE(item.is_array());
+
+        const std::vector<std::vector<uint8_t>> expected = {
+            {0x01, 0x02, 0x03},
+            {},
+            {0x04, 0x05, 0x06, 0x07, 0x08},
+            {0x00, 0xFF, 0x00}
+        };
+
+        std::vector<std::vector<uint8_t>> vec = {{0xAA, 0xBB}};
+        auto r = item.copy_array(vec);
+        REQUIRE(r);
+        CHECK(vec == expected);
+    }
 }
 
 TEST_CASE("cbor::ondemand is_xxx(cbor_type) tests")
@@ -2251,3 +2327,5 @@ TEST_CASE("cbor::ondemand refactoring tests")
         CHECK_FALSE(parse({0xbf, 0xc0, 0xff})); // Break following a tag in map key position
     }
 }
+
+

@@ -1777,6 +1777,120 @@ int copy_typed_array_integer_widening_example()
     return 0;
 }
 
+int copy_array_string()
+{
+    const std::vector<uint8_t> data = {
+        0x84,                         // Array of 4 elements
+
+        0x65,                         // "Hello"
+        0x48, 0x65, 0x6C, 0x6C, 0x6F,
+
+        0x60,                         // Empty string
+
+        0x7F,                         // Indefinite-length text string
+        0x65,                         // "Hello"
+        0x48, 0x65, 0x6C, 0x6C, 0x6F,
+        0x66,                         // " world"
+        0x20, 0x77, 0x6F, 0x72, 0x6C, 0x64,
+        0xFF,                         // Break
+
+        0x63,                         // "a\0b"
+        0x61, 0x00, 0x62
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+    assert(item.is_array());
+
+    std::vector<std::string> vec = {"old value"};
+    auto r = item.copy_array(vec);
+    assert(r);
+
+    for (auto str : vec)
+    {
+        std::cout << str << "\n";
+    }
+    return 0;
+}
+
+int copy_array_byte_string()
+{
+    const std::vector<uint8_t> data = {
+        0x84,                   // Array of 4 elements
+
+        0x43,                   // Byte string of 3 bytes
+        0x01, 0x02, 0x03,
+
+        0x40,                   // Empty byte string
+
+        0x5F,                   // Indefinite-length byte string
+        0x42,                   // Chunk 1: 2 bytes
+        0x04, 0x05,
+        0x43,                   // Chunk 2: 3 bytes
+        0x06, 0x07, 0x08,
+        0xFF,                   // Break
+
+        0x43,                   // Byte string of 3 bytes
+        0x00, 0xFF, 0x00
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+    assert(item.is_array());
+
+    std::vector<std::vector<uint8_t>> vec;
+    auto r = item.copy_array(vec);
+    assert(r);
+
+    for (auto bstr : vec)
+    {
+        std::cout << jsoncons::byte_string_view(bstr) << "\n";
+    }
+    return 0;
+}
+
+int copy_array_boolean()
+{
+    const std::vector<uint8_t> data = {
+        0x85, // Array of 5 elements
+        0xF5, // true
+        0xF4, // false
+        0xF4, // false
+        0xF5, // true
+        0xF5  // true
+    };
+
+    auto item_result = cbor::ondemand::read_item(data);
+    if (!item_result)
+    {
+        std::cout << item_result.error().message() << "\n";
+        return 1;
+    }
+    auto item = *item_result;
+    assert(item.is_array());
+
+    std::vector<bool> vec;
+    auto r = item.copy_array(vec);
+    assert(r);
+
+    std::cout << std::boolalpha;
+    for (bool element : vec)
+    {
+        std::cout << std::boolalpha << element << "\n";
+    }
+    return 0;
+}
+
 int main()
 {
     std::cout << "cbor::ondemand examples\n\n";
@@ -1885,5 +1999,14 @@ int main()
 
     std::cout << "\n";
     copy_typed_array_integer_widening_example();
+
+    std::cout << "\n";
+    copy_array_string();
+
+    std::cout << "\n";
+    copy_array_byte_string();
+
+    std::cout << "\n";
+    copy_array_boolean();
 }
 

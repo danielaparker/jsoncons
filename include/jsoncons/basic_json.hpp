@@ -3617,7 +3617,7 @@ namespace jsoncons {
 
         template <typename T>
         typename std::enable_if<(!ext_traits::is_string_like<T>::value && 
-                                 ext_traits::is_byte_string_like<T>::value) ||
+                                 ext_traits::is_byte_string_container<T>::value) ||
                                  ext_traits::is_basic_byte_string<T>::value,T>::type
         as(byte_string_arg_t, semantic_tag hint) const
         {

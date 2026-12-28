@@ -1226,6 +1226,19 @@ template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_in
         std::is_same<typename BackInsertable::value_type,bool>::value, int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
+    template <typename BackEmplaceable,typename std::enable_if<ext_traits::is_back_emplaceable<BackEmplaceable>::value &&
+        ext_traits::has_nothrow_clear<BackEmplaceable>::value &&
+        ext_traits::has_mutable_back<BackEmplaceable>::value &&
+        ext_traits::is_string_like<typename BackEmplaceable::value_type>::value &&
+        ext_traits::is_narrow_char<typename BackEmplaceable::value_type::value_type>::value, int>::type = 0>
+    access_result<void> copy_array(BackEmplaceable& dest) const;
+
+    template <typename BackEmplaceable,typename std::enable_if<ext_traits::is_back_emplaceable<BackEmplaceable>::value &&
+        ext_traits::has_nothrow_clear<BackEmplaceable>::value &&
+        ext_traits::has_mutable_back<BackEmplaceable>::value &&
+        ext_traits::is_byte_string_like<typename BackEmplaceable::value_type>::value, int>::type = 0>
+    access_result<void> copy_array(BackEmplaceable& dest) const;
+
     access_result<decimal_fraction> get_decimal_fraction() const noexcept;
 
     access_result<decimal_fraction_full_exp> get_decimal_fraction_full_exp() const noexcept;
@@ -2715,6 +2728,63 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
             return result_type{jsoncons::unexpect, result.error()};
         }
         dest.push_back(*result);
+    }
+
+    return result_type{};
+}
+
+template <typename BackEmplaceable,typename std::enable_if<ext_traits::is_back_emplaceable<BackEmplaceable>::value &&
+    ext_traits::has_nothrow_clear<BackEmplaceable>::value &&
+    ext_traits::has_mutable_back<BackEmplaceable>::value &&
+    ext_traits::is_string_like<typename BackEmplaceable::value_type>::value &&
+    jsoncons::ext_traits::is_narrow_char<typename BackEmplaceable::value_type::value_type>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackEmplaceable& dest) const
+{
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
+    }
+
+    dest.clear();
+
+    for (auto child : children())
+    {
+        dest.emplace_back();
+        auto r = child.copy_string(dest.back());
+        if (!r)
+        {
+            return r;
+        }
+    }
+
+    return result_type{};
+}
+
+template <typename BackEmplaceable,typename std::enable_if<ext_traits::is_back_emplaceable<BackEmplaceable>::value &&
+    ext_traits::has_nothrow_clear<BackEmplaceable>::value &&
+    ext_traits::has_mutable_back<BackEmplaceable>::value &&
+    ext_traits::is_byte_string_like<typename BackEmplaceable::value_type>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackEmplaceable& dest) const
+{
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
+    }
+
+    dest.clear();
+
+    for (auto child : children())
+    {
+        dest.emplace_back();
+        auto r = child.copy_byte_string(dest.back());
+        if (!r)
+        {
+            return r;
+        }
     }
 
     return result_type{};
