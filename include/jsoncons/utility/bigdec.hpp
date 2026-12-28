@@ -238,7 +238,7 @@ public:
         else if (scale_difference < 0) 
         {
             // If scale difference is negative, the divisor needs to be scaled up instead
-            adjusted_divisor = adjusted_divisor * powb(basic_bigint<Allocator>(10), scale_difference);
+            adjusted_divisor = adjusted_divisor * powb(basic_bigint<Allocator>(10), -scale_difference);
         }
 
         // Perform the integer division (yields quotient and remainder)
