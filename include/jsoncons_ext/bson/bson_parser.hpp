@@ -403,9 +403,19 @@ private:
                 more_ = !cursor_mode_;
                 break;
             }
+            case jsoncons::bson::bson_type::min_key_type: // no value bytes
+            {
+                visitor.string_value(string_view("MinKey"), semantic_tag::none, *this, ec);
+                more_ = !cursor_mode_;
+                break;
+            }
+            case jsoncons::bson::bson_type::max_key_type: // no value bytes
+            {
+                visitor.string_value(string_view("MaxKey"), semantic_tag::none, *this, ec);
+                more_ = !cursor_mode_;
+                break;
+            }
             case jsoncons::bson::bson_type::symbol_type:
-            case jsoncons::bson::bson_type::min_key_type:
-            case jsoncons::bson::bson_type::max_key_type:
             case jsoncons::bson::bson_type::string_type:
             {
                 auto sv = read_string(ec);
@@ -455,6 +465,13 @@ private:
                 read_cstring(text_buffer_, ec);
                 if (JSONCONS_UNLIKELY(ec))
                 {
+                    return;
+                }
+                auto result = unicode_traits::validate(text_buffer_.data(), text_buffer_.size());
+                if (JSONCONS_UNLIKELY(result.ec != unicode_traits::unicode_errc()))
+                {
+                    ec = bson_errc::invalid_utf8;
+                    more_ = false;
                     return;
                 }
                 visitor.string_value(text_buffer_, semantic_tag::regex, *this, ec);
@@ -727,6 +744,12 @@ private:
         if (JSONCONS_UNLIKELY(source_.read(&c, 1) != 1))
         {
             ec = bson_errc::unexpected_eof;
+            more_ = false;
+            return string_view{};
+        }
+        if (JSONCONS_UNLIKELY(c != 0))
+        {
+            ec = bson_errc::expected_null_terminator;
             more_ = false;
             return string_view{};
         }
