@@ -32,9 +32,10 @@ If an unexpected value is returned, `dest` may have been modified.
 
 The member type BackInsertable::value_type must be one of the following:
 
+- `bool`.
 - A signed integer type of width 8, 16, 32, 64, or 128 bits.
-- An unsigned integer type of width 8, 16, 32, 64, or 128 bits, other than `bool`.
-- float or double.
+- An unsigned integer type of width 8, 16, 32, 64, or 128 bits.
+- `float` or `double`.
 
 Support for 128-bit integer types is implementation-dependent.
 
@@ -44,10 +45,11 @@ The following conversions are supported:
 
 Destination element type | Accepted CBOR types
 -------------------------|----------------------
+`bool`                   | Boolean
 Unsigned integer type	 | Unsigned integer
 Signed integer type	     | Unsigned integer, negative integer
-float	                 | Half-precision and single-precision floating-point
-double	                 | Half-precision, single-precision, and double-precision floating-point
+`float`                  | Half-precision and single-precision floating-point
+`double`                 | Half-precision, single-precision, and double-precision floating-point
 
 A CBOR type not accepted for the destination element type results in a `type_mismatch` error.
 
