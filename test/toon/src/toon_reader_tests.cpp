@@ -271,7 +271,7 @@ TEST_CASE("toon_reader parse_delimited_values tests")
     {
         std::string line = R"(a,b,c)";
         std::vector<jsoncons::string_view> values;
-        toon::parse_delimited_values(line, ',', values);
+        CHECK(toon::parse_delimited_values(jsoncons::span<char>(&line[0], line.size()), ',', values));
 
         REQUIRE(3 == values.size());
         CHECK("a" == values[0]);
@@ -282,7 +282,7 @@ TEST_CASE("toon_reader parse_delimited_values tests")
     {
         std::string line = R"(a,"b,c",d)";
         std::vector<jsoncons::string_view> values;
-        toon::parse_delimited_values(line, ',', values);
+        CHECK(toon::parse_delimited_values(jsoncons::span<char>(&line[0], line.size()), ',', values));
 
         REQUIRE(3 == values.size());
         CHECK("a" == values[0]);
@@ -293,7 +293,7 @@ TEST_CASE("toon_reader parse_delimited_values tests")
     {
         std::string line = R"("a,b",c)";
         std::vector<jsoncons::string_view> values;
-        toon::parse_delimited_values(line, ',', values);
+        CHECK(toon::parse_delimited_values(jsoncons::span<char>(&line[0], line.size()), ',', values));
 
         REQUIRE(2 == values.size());
         CHECK("a,b" == values[0]);

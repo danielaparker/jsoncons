@@ -175,3 +175,24 @@ TEST_CASE("decode_toon number with a zero integer part")
         CHECK(decode(s) == expected);
     }
 }
+
+TEST_CASE("toon strings, keys and field names round trip")
+{
+    for (const char* json_string : {
+        R"(["1.", "1e", "1.e5", "-1.", "1-2"])",
+        R"([{"a\nb":1}])",
+        R"([{"a\"b":1,"c d":2}])",
+        R"([{"":1}])",
+        R"([{"a\"b":[1],"y":1}])",
+        R"([{"|x":[null],"y":1}])",
+        R"({"a\"b":[1,2]})",
+        R"({"a\"b":[{"c:d":1},{"c:d":2}]})",
+        R"({"":{"\":":[]}})"})
+    {
+        auto expected = jsoncons::ojson::parse(json_string);
+        std::string s;
+        toon::encode_toon(expected, s);
+        INFO(s);
+        CHECK(toon::decode_toon<jsoncons::ojson>(s) == expected);
+    }
+}
