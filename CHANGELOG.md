@@ -139,6 +139,14 @@ master (1.11.0 preview)
 
   - Git PR #861: toon: read numbers between -1 and 1 as decimals
 
+  - Git PR #866: Convert half precision values to integers by their numeric value
+
+  - Git PR #867: msgpack: fix re-encoding of timestamps and fractional times before 1970
+
+  - Git PR #868: jsonschema: fix the email format check
+
+  - Git PR #869: jmespath: return null when a filter is applied to a value that is not an array
+
 - Changes:
 
   - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has
