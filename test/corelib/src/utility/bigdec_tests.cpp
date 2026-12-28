@@ -218,6 +218,30 @@ TEST_CASE("basic_bigdec divide tests")
         REQUIRE(r);
         CHECK(expected == c);
     }
+    SECTION("dividend has more decimal places than the preferred scale")
+    {
+        jsoncons::bigdec a("1234567.8912345");
+        jsoncons::bigdec b("2");
+        jsoncons::bigdec expected("617283.946");
+
+        jsoncons::bigdec c;
+
+        auto r = a.divide(b, c, 3);
+        REQUIRE(r);
+        CHECK(expected == c);
+    }
+    SECTION("1e-40 / 2 with the default scale")
+    {
+        jsoncons::bigdec a("1e-40");
+        jsoncons::bigdec b("2");
+        jsoncons::bigdec expected("0");
+
+        jsoncons::bigdec c;
+
+        auto r = a.divide(b, c);
+        REQUIRE(r);
+        CHECK(expected == c);
+    }
 }
 
 
