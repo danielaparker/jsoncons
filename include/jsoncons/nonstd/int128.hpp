@@ -317,10 +317,13 @@ public:
     }
 
     template<typename T>
-    friend typename std::enable_if<std::is_integral<T>::value && (sizeof(T) <= sizeof(int64_t)),bool>::type
+    friend typename std::enable_if<
+        std::is_integral<T>::value &&
+        (sizeof(T) <= sizeof(int64_t)), bool>::type
     operator==(int128 lhs, T rhs)
     {
-        return lhs.hi_ == 0 && lhs.lo_ == rhs;
+        return lhs.hi_ == (rhs < 0 ? UINT64_MAX : uint64_t(0)) &&
+               lhs.lo_ == static_cast<uint64_t>(rhs);
     }
 
     template<typename T>

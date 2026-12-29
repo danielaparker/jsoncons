@@ -78,7 +78,7 @@ add_executable(unit_tests
               #cbor/src/cbor_tests.cpp
               #cbor/src/cbor_typed_array_tests.cpp
               #cbor/src/cbor_view_tests.cpp
-               cbor/src/cbor_ondemand_tests.cpp
+              #cbor/src/cbor_ondemand_tests.cpp
               #cbor/src/decode_cbor_tests.cpp
               #cbor/src/encode_cbor_tests.cpp
               #clusterfuzz/src/fuzz_regression_tests.cpp
@@ -126,7 +126,8 @@ add_executable(unit_tests
               #corelib/src/nonstd/optional_tests.cpp
               #corelib/src/nonstd/span_tests.cpp
               #corelib/src/nonstd/string_view_tests.cpp
-              #corelib/src/nonstd/uint128_tests.cpp
+               corelib/src/nonstd/uint128_tests.cpp
+               corelib/src/nonstd/int128_tests.cpp
               #corelib/src/ojson_object_tests.cpp
               #corelib/src/ojson_tests.cpp
               #corelib/src/parse_string_tests.cpp

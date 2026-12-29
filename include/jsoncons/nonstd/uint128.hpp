@@ -63,26 +63,23 @@ struct uint128
 
     bool operator<(uint128 rhs) const
     {
-        if (hi_ != rhs.hi_)
-            return hi_ < rhs.hi_;
-
-        return lo_ < rhs.lo_;
+        return hi_ != rhs.hi_ ? hi_ < rhs.hi_
+                              : lo_ < rhs.lo_;
     }
 
     bool operator>(uint128 rhs) const
     {
-        if (hi_ != rhs.hi_)
-            return hi_ > rhs.hi_;
+        return rhs < *this;
+    }
 
-        return lo_ > rhs.lo_;
+    bool operator<=(uint128 rhs) const
+    {
+        return !(rhs < *this);
     }
 
     bool operator>=(uint128 rhs) const
     {
-        if (hi_ != rhs.hi_)
-            return hi_ > rhs.hi_;
-
-        return lo_ >= rhs.lo_;
+        return !(*this < rhs);
     }
 
     // Left Shift
@@ -165,17 +162,6 @@ struct uint128
         hi_ |= rhs.hi_;
         lo_ |= rhs.lo_;
         return *this;
-    }
-/*
-    bool operator<(uint128 rhs) const {
-        if (hi_ != rhs.hi_) {
-            return hi_ < rhs.hi_;
-        }
-        return lo_ < rhs.lo_;
-    }
-*/
-    bool operator<=(uint128 rhs) const {
-        return *this < rhs || *this == rhs;
     }
 
     // 128-bit Division Operator
@@ -291,7 +277,9 @@ struct uint128
     friend typename std::enable_if<std::is_integral<T>::value && (sizeof(T) <= sizeof(uint64_t)),bool>::type
     operator==(uint128 lhs, T rhs)
     {
-        return lhs.hi_ == 0 && lhs.lo_ == rhs;
+        return lhs.hi_ == 0 &&
+               rhs >= 0 &&
+               lhs.lo_ == static_cast<uint64_t>(rhs);
     }
 
     template<typename T>
