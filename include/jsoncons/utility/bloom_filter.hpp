@@ -25,6 +25,8 @@ public:
     using size_type = uint32_t;
     using allocator_type = Allocator;
 
+    static constexpr uint32_t max_capacity = uint32_t(1) << 28;
+
 private:
     using allocator_traits =
         std::allocator_traits<allocator_type>;
@@ -186,6 +188,9 @@ private:
         data_[i >> 3] |= uint8_t(1) << (i & 7);
     }
 };
+
+template <uint32_t N, typename Allocator>
+constexpr uint32_t bloom_filter<N, Allocator>::max_capacity;
 
 } // namespace jsoncons
 

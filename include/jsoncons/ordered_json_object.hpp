@@ -27,6 +27,7 @@
 #include <jsoncons/json_array.hpp>
 #include <jsoncons/json_exception.hpp>
 #include <jsoncons/key_value.hpp>
+#include <jsoncons/utility/bloom_filter.hpp>
 
 namespace jsoncons {
 
@@ -41,7 +42,8 @@ namespace jsoncons {
         using string_view_type = typename Json::string_view_type;
         using key_value_type = key_value<KeyT,Json>;
     private:
-
+        static constexpr size_t bloom_bytes = 512;
+        using bloom_filter_type = bloom_filter<bloom_bytes>;
         using key_value_allocator_type = typename std::allocator_traits<allocator_type>:: template rebind_alloc<key_value_type>;
         using key_value_container_type = SequenceContainer<key_value_type,key_value_allocator_type>;
 
@@ -106,18 +108,16 @@ namespace jsoncons {
             if (count > 0)
             {
                 data_.reserve(count);
-                if (count <= bloom_bytes)
+                if (count <= bloom_filter_type::max_capacity)
                 {
-                    std::uint8_t bloom[bloom_bytes];
-                    std::memset(bloom, 0, bloom_bytes);
+                    bloom_filter_type filter{bloom_filter_type::size_type(count)};
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint32_t h = a5hash32(key.data(), key.size(), 0);
-                        if (JSONCONS_LIKELY(!bloom_may_contain(bloom, h)))
+                        uint64_t h = a5hash(key.data(), key.size(), 0);
+                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                            bloom_set(bloom, h);
                         }
                         else
                         {
@@ -146,18 +146,16 @@ namespace jsoncons {
             if (count > 0)
             {
                 data_.reserve(count);
-                if (count <= bloom_bytes)
+                if (count <= bloom_filter_type::max_capacity)
                 {
-                    std::uint8_t bloom[bloom_bytes];
-                    std::memset(bloom, 0, bloom_bytes);
+                    bloom_filter_type filter{bloom_filter_type::size_type(count)};
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint32_t h = a5hash32(key.data(), key.size(), 0);
-                        if (JSONCONS_LIKELY(!bloom_may_contain(bloom, h)))
+                        uint64_t h = a5hash(key.data(), key.size(), 0);
+                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                            bloom_set(bloom, h);
                         }
                         else
                         {
@@ -343,25 +341,6 @@ namespace jsoncons {
             return 0;
         }
 
-        static constexpr size_t bloom_bytes = 512;
-        static constexpr uint32_t bloom_bits = bloom_bytes * 8; 
-        static constexpr uint32_t bloom_mask = bloom_bits - 1; 
-
-        static void bloom_set(uint8_t* bloom, uint32_t h) noexcept
-        {
-           const uint32_t a = h & bloom_mask;
-           const uint32_t b = (h >> 10) & bloom_mask;
-           bloom[a >> 3] |= uint8_t(1) << (a & 7);
-           bloom[b >> 3] |= uint8_t(1) << (b & 7);
-        }
-
-        static bool bloom_may_contain(const uint8_t* bloom, uint32_t h) noexcept
-        {
-           const uint32_t a = h & bloom_mask;
-           const uint32_t b = (h >> 10) & bloom_mask;
-           return (bloom[a >> 3] & (uint8_t(1) << (a & 7))) && (bloom[b >> 3] & (uint8_t(1) << (b & 7)));
-        }
-
         void uninitialized_init(index_key_value<Json>* items, std::size_t size)
         {
             if (size > 0)
@@ -369,17 +348,15 @@ namespace jsoncons {
                 index_key_value<Json>* last = items + size;
 
                 data_.reserve(size);
-                if (size <= bloom_bytes)
+                if (size <= bloom_filter_type::max_capacity)
                 {
-                    std::uint8_t bloom[bloom_bytes];
-                    std::memset(bloom, 0, bloom_bytes);
+                    bloom_filter_type filter{bloom_filter_type::size_type(size)};
                     for (auto* p = items; p < last; ++p)
                     {
-                        uint32_t h = a5hash32(p->name.data(), p->name.size(), 0);
-                        if (JSONCONS_LIKELY(!bloom_may_contain(bloom, h)))
+                        uint64_t h = a5hash(p->name.data(), p->name.size(), 0);
+                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(std::move(p->name), std::move(p->value));
-                            bloom_set(bloom, h);
                         }
                         else
                         {
@@ -405,25 +382,22 @@ namespace jsoncons {
             if (count > 0)
             {
                 const size_type old_size = size();
-                data_.reserve(count);
                 data_.reserve(old_size+count);
-                if (old_size+count <= bloom_bytes)
+                if (old_size+count <= bloom_filter_type::max_capacity)
                 {
-                    std::uint8_t bloom[bloom_bytes];
-                    std::memset(bloom, 0, bloom_bytes);
+                    bloom_filter_type filter{bloom_filter_type::size_type(old_size+count)};
                     for (std::size_t i = 0; i < old_size; ++i)
                     {
-                        uint32_t h = a5hash32(data_[i].key().data(), data_[i].key().size(), 0);
-                        bloom_set(bloom, h);
+                        uint64_t h = a5hash(data_[i].key().data(), data_[i].key().size(), 0);
+                        filter.set(h);
                     }
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint32_t h = a5hash32(key.data(), key.size(), 0);
-                        if (JSONCONS_LIKELY(!bloom_may_contain(bloom, h)))
+                        uint64_t h = a5hash(key.data(), key.size(), 0);
+                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                            bloom_set(bloom, h);
                         }
                         else
                         {
