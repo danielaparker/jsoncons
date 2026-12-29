@@ -2032,21 +2032,28 @@ access_result<jsoncons::span<const uint8_t>> cbor_item::get_byte_string() const 
     return result_type{jsoncons::in_place, content_, static_cast<std::size_t>(value_)};
 }
 
-// End here
-
-template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
-access_result<void> cbor_item::copy_string(StringLike& dest) const
+template <typename StringLike,
+    typename std::enable_if<
+        ext_traits::is_string_like<StringLike>::value &&
+        ext_traits::is_narrow_char<
+            typename StringLike::value_type>::value, int>::type>
+access_result<void>
+cbor_item::copy_string(StringLike& dest) const
 {
     using char_type = typename StringLike::value_type;
+    using size_type = typename StringLike::size_type;
     using result_type = access_result<void>;
+
     if (major_type_ != cbor::cbor_major_type::text_string)
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
     }
 
     if (indefinite())
     {
         std::size_t length = 0;
+
         for (const cbor_item chunk : children())
         {
             auto r = chunk.get_string();
@@ -2054,26 +2061,37 @@ access_result<void> cbor_item::copy_string(StringLike& dest) const
             {
                 return result_type(jsoncons::unexpect, r.error());
             }
-            length += (*r).size();
+            length += r->size();
         }
-        dest.resize(length);
+
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(length)))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
+
+        dest.resize(static_cast<size_type>(length));
+
         if (length > 0)
         {
+            char_type* p = &dest[0];
             std::size_t pos = 0;
+
             for (const cbor_item chunk : children())
             {
                 auto r = chunk.get_string();
-                if (!r)
-                {
-                    return result_type(jsoncons::unexpect, r.error());
-                }
+                assert(r);
+
                 auto sv = *r;
                 if (!sv.empty())
                 {
-                    std::memcpy(reinterpret_cast<void*>(&(dest[0]) + pos), reinterpret_cast<const char_type*>(sv.data()), sv.size());
+                    std::memcpy(p + pos, sv.data(), sv.size());
                     pos += sv.size();
                 }
             }
+
+            assert(pos == length);
         }
     }
     else
@@ -2083,13 +2101,24 @@ access_result<void> cbor_item::copy_string(StringLike& dest) const
         {
             return result_type(jsoncons::unexpect, r.error());
         }
+
         auto sv = *r;
-        dest.resize(sv.size());
+
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(sv.size())))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
+
+        dest.resize(static_cast<size_type>(sv.size()));
+
         if (!sv.empty())
         {
-            std::memcpy(reinterpret_cast<void*>(&(dest[0])), reinterpret_cast<const char_type*>(sv.data()), sv.size());
+            std::memcpy(&dest[0], sv.data(), sv.size());
         }
     }
+
     return result_type{};
 }
 
@@ -2097,6 +2126,7 @@ template <typename ByteStringLike,typename std::enable_if<!ext_traits::is_string
 access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
 {
     using byte_type = typename ByteStringLike::value_type;
+    using size_type = typename ByteStringLike::size_type;
     using result_type = access_result<void>;
     if (major_type_ != cbor::cbor_major_type::byte_string)
     {
@@ -2114,6 +2144,12 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
                 return result_type(jsoncons::unexpect, r.error());
             }
             length += (*r).size();
+        }
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(length)))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
         }
         dest.resize(length);
         if (length > 0)
@@ -2140,6 +2176,12 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
             return result_type(jsoncons::unexpect, r.error());
         }
         auto bsv = *r;
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(bsv.size())))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
         dest.resize(bsv.size());
         if (!bsv.empty())
         {
@@ -2504,6 +2546,7 @@ cbor_item::copy_typed_array_widen(uint64_t tag,
     Transform transform) const
 {
     using value_type = typename ResizableArray::value_type;
+    using size_type = typename ResizableArray::size_type;
     using result_type = access_result<void>;
 
     static_assert(sizeof(value_type) >= sizeof(T),
@@ -2547,6 +2590,12 @@ cbor_item::copy_typed_array_widen(uint64_t tag,
 
     const std::size_t size = byte_length / sizeof(T);
 
+    if (JSONCONS_UNLIKELY(!length_fits<size_type>(size)))
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::result_out_of_range,
+                           content_);
+    }
     dest.resize(size);
 
     if (size == 0)
@@ -2612,6 +2661,7 @@ template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizab
 access_result<void> cbor_item::copy_typed_array_same_width(uint64_t tag, ResizableArray& dest) const
 {
     using value_type = typename ResizableArray::value_type;
+    using size_type = typename ResizableArray::size_type;
     using result_type = access_result<void>;
 
     jsoncons::endian e = typed_array_endian(tag);
@@ -2633,6 +2683,12 @@ access_result<void> cbor_item::copy_typed_array_same_width(uint64_t tag, Resizab
             return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
         }
         std::size_t size = byte_length/sizeof(value_type); 
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(size)))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
         dest.resize(size);
         if (size > 0)
         {
@@ -2671,6 +2727,12 @@ access_result<void> cbor_item::copy_typed_array_same_width(uint64_t tag, Resizab
             return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
         }
         std::size_t size = byte_length/sizeof(value_type); 
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(size)))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
         dest.resize(size);
         memcpy(reinterpret_cast<char*>(dest.data()), (*r).data(), byte_length);
         if (e != jsoncons::endian::native)
