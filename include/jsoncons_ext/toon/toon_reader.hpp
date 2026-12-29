@@ -302,7 +302,7 @@ jsoncons::expected<void,std::error_code> parse_primitive(jsoncons::span<char> to
                 }
                 break;
             case parse_number_state::digits:
-                if ((c >= '0' && c <= '9') || c == '-')
+                if (c >= '0' && c <= '9')
                 {
                     num_str.push_back(c);
                     ++i;
@@ -329,7 +329,7 @@ jsoncons::expected<void,std::error_code> parse_primitive(jsoncons::span<char> to
                     num_str.push_back(c);
                     ++i;
                 }
-                else if (c == 'e' || c == 'E')
+                else if ((c == 'e' || c == 'E') && decimal_places != 0)
                 {
                     state = parse_number_state::exponent_sign;
                     ++i;
@@ -374,6 +374,15 @@ jsoncons::expected<void,std::error_code> parse_primitive(jsoncons::span<char> to
                 not_a_number = true;
                 break;
         }
+    }
+
+    // Only the number forms of JSON are numbers. "1.", "1e" and "1.e5" are strings.
+    if (num_str.empty()
+        || (state == parse_number_state::fraction && decimal_places == 0)
+        || (state == parse_number_state::exponent_sign)
+        || (state == parse_number_state::exponent_value && exponent_str.empty()))
+    {
+        not_a_number = true;
     }
 
     if (not_a_number)
@@ -498,6 +507,10 @@ struct header_info
     std::size_t length{0};
     char delimiter{','};
     std::vector<jsoncons::string_view> fields;
+    // The text after the colon which ends the header. The colon is found before
+    // the key and the field names are unescaped in place, which leaves stray
+    // quotes in the line.
+    jsoncons::optional<jsoncons::span<char>> inline_content;
 };
 
 using header_result = jsoncons::expected<jsoncons::optional<header_info>, std::error_code>;
@@ -631,6 +644,40 @@ jsoncons::expected<jsoncons::string_view, toon_errc> parse_key(jsoncons::span<ch
     }
 
     return result_type{jsoncons::string_view(key_str.data() + start, (end - start))};
+}
+
+// Splits the field names of a tabular header and unescapes each of them
+inline
+jsoncons::expected<void,toon_errc> parse_delimited_values(jsoncons::span<char> line, 
+    char delimiter,
+    std::vector<jsoncons::string_view>& fields)
+{
+    using result_type = jsoncons::expected<void,toon_errc>;
+
+    if (line.empty())
+    {
+        return result_type{};
+    }
+    std::size_t start = 0;
+    for (;;)
+    {
+        std::size_t end = find_unquoted_char(line, delimiter, start);
+        if (end == jsoncons::string_view::npos)
+        {
+            end = line.size();
+        }
+        auto name = parse_key(strip(jsoncons::span<char>(line.data()+start, end-start)));
+        if (!name)
+        {
+            return result_type{jsoncons::unexpect, name.error()};
+        }
+        fields.push_back(*name);
+        if (end == line.size())
+        {
+            return result_type{};
+        }
+        start = end + 1;
+    }
 }
 
 inline
@@ -890,51 +937,6 @@ jsoncons::expected<void,std::error_code> parse_delimited_values(jsoncons::span<c
     return result_type{};
 }
 
-inline 
-void parse_delimited_values(jsoncons::string_view line, 
-    char delimiter,
-    std::vector<jsoncons::string_view>& tokens)
-{
-    bool is_quoted = false;
-    std::size_t offset = 0;
-    std::size_t length = 0;
-
-    for (size_t i = 0; i < line.size(); ++i)
-    {
-        char c = line[i];
-
-        if (c == delimiter && !is_quoted)
-        {
-            tokens.push_back(jsoncons::strip(jsoncons::string_view(line.data()+offset, length)));
-            offset = i+1;
-            length = 0;
-        }
-        else if (!is_quoted && c == '\"')
-        {
-            ++offset;
-            length = 0;
-            is_quoted = true;
-        }
-        else if (is_quoted && c == '\\' && i+1 < line.size())
-        {
-            length += 2;
-            ++i;
-        }
-        else if (is_quoted && c == '\"')
-        {
-            is_quoted = false;
-        }
-        else
-        {
-            ++length;
-        }
-    }
-    if (length > 0 || !tokens.empty())
-    {
-        tokens.push_back(jsoncons::strip(jsoncons::string_view(line.data()+offset, length)));
-    }
-}
-
 inline
 header_result parse_header(jsoncons::span<char> line)
 {
@@ -948,6 +950,16 @@ header_result parse_header(jsoncons::span<char> line)
     {
         return header_result{};
     }
+    auto text_after = [](jsoncons::span<char> sv, std::size_t colon_idx)
+    {
+        jsoncons::optional<jsoncons::span<char>> result{};
+        if (colon_idx != jsoncons::string_view::npos)
+        {
+            result = strip(jsoncons::span<char>(sv.data()+(colon_idx+1), sv.size()-(colon_idx+1)));
+        }
+        return result;
+    };
+    auto inline_content = text_after(line, find_unquoted_char(line, ':', bracket_end));
     // parse_key unescapes in place, so only do it once the line is known
     // to be a header, otherwise the caller parses the key a second time
     auto key = jsoncons::optional<jsoncons::string_view>{};
@@ -1008,10 +1020,13 @@ header_result parse_header(jsoncons::span<char> line)
         {
             return header_result{jsoncons::unexpect, toon_errc::unterminated_fields_segment};
         }
-        auto fields_content = jsoncons::string_view(after_bracket.data() + 1, brace_end - 1);
+        inline_content = text_after(after_bracket, find_unquoted_char(after_bracket, ':', brace_end));
 
-        // Parse fields using the delimiter
-        parse_delimited_values(fields_content, delimiter, fields);
+        auto r = parse_delimited_values(jsoncons::span<char>(after_bracket.data() + 1, brace_end - 1), delimiter, fields);
+        if (!r)
+        {
+            return header_result{jsoncons::unexpect, r.error()};
+        }
 
         after_bracket = jsoncons::span<char>(after_bracket.data() + (brace_end + 1),
             after_bracket.size() - (brace_end + 1));
@@ -1020,7 +1035,7 @@ header_result parse_header(jsoncons::span<char> line)
     {
         fields.clear();
     }
-    return header_result{jsoncons::in_place, header_info{jsoncons::optional<jsoncons::string_view>{key}, length, delimiter, std::move(fields)}};
+    return header_result{jsoncons::in_place, header_info{jsoncons::optional<jsoncons::string_view>{key}, length, delimiter, std::move(fields), inline_content}};
 }
 
 inline
@@ -1387,11 +1402,9 @@ line_result decode_list_array(const std::vector<parsed_line>& lines,
             if (!key)
             {
                 // - [N]: inline array
-                auto it = std::find(item_content.begin(), item_content.end(), ':');
-                if (it != item_content.end())
+                if (item_header.inline_content)
                 {
-                    auto colon_idx = it - item_content.begin();
-                    auto inline_part = strip(jsoncons::span<char>(item_content.data()+(colon_idx+1), item_content.size()-(colon_idx+1)));
+                    auto inline_part = *item_header.inline_content;
                     if (!inline_part.empty() || length == 0)
                     {
                         auto r = decode_inline_array(inline_part, item_delim, length, options, visitor);
@@ -1726,17 +1739,11 @@ line_result decode_array_from_header(const std::vector<parsed_line>& lines,
     char delimiter{header_info.delimiter};
     const std::vector<jsoncons::string_view>& fields{header_info.fields};
 
-    const jsoncons::span<char>& header_line{lines[header_idx].content};
-
-    // Check if there's inline content after the colon
-    // Use split_key_value to find the colon position (respects quoted strings)
-
-    std::size_t colon_idx = find_unquoted_char(header_line, ':');
-    if (colon_idx == jsoncons::string_view::npos)
+    if (!header_info.inline_content)
     {
         return line_result{jsoncons::unexpect, toon_errc::missing_colon_after_key, header_idx+1, 0};
     }
-    auto inline_content = strip(jsoncons::span<char>(header_line.data() + (colon_idx + 1), header_line.size() - (colon_idx + 1)));
+    auto inline_content = *header_info.inline_content;
 
     if (!inline_content.empty() || (fields.empty() && length == 0))
     {
