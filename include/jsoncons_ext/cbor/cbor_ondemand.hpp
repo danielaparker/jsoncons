@@ -25,6 +25,7 @@
 #include <jsoncons/utility/binary.hpp>
 #include <jsoncons/utility/small_stack.hpp>
 #include <jsoncons/utility/more_type_traits.hpp>
+#include <jsoncons/utility/container_utils.hpp>
 
 // Zero-copy access to CBOR data in its encoded form. Reading checks
 // structural well-formedness once; the resulting items cannot fail.
@@ -2698,6 +2699,10 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
     }
 
     dest.clear();
+    if (!indefinite() && length_fits<typename BackInsertable::size_type>(argument()))
+    {
+        reserve_if_supported(dest, static_cast<typename BackInsertable::size_type>(argument()));
+    }
     for (auto child : children())
     {
         auto result = child.get_double();
@@ -2875,6 +2880,10 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
     }
 
     dest.clear();
+    if (!indefinite() && length_fits<typename BackInsertable::size_type>(argument()))
+    {
+        reserve_if_supported(dest, static_cast<typename BackInsertable::size_type>(argument()));
+    }
     for (auto child : children())
     {
         auto result = child.get_bool();
@@ -2903,6 +2912,10 @@ access_result<void> cbor_item::copy_array(BackEmplaceable& dest) const
     }
 
     dest.clear();
+    if (!indefinite() && length_fits<typename BackEmplaceable::size_type>(argument()))
+    {
+        reserve_if_supported(dest, static_cast<typename BackEmplaceable::size_type>(argument()));
+    }
 
     for (auto child : children())
     {
@@ -2931,6 +2944,10 @@ access_result<void> cbor_item::copy_array(BackEmplaceable& dest) const
     }
 
     dest.clear();
+    if (!indefinite() && length_fits<typename BackEmplaceable::size_type>(argument()))
+    {
+        reserve_if_supported(dest, static_cast<typename BackEmplaceable::size_type>(argument()));
+    }
 
     for (auto child : children())
     {
