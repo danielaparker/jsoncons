@@ -2396,7 +2396,7 @@ namespace reflect { \
   using rebind = typename std::allocator_traits<Alloc>::template rebind_alloc<DerivedClass>; \
   auto alloc = rebind(aset.get_allocator()); \
   auto* ptr = alloc.allocate(1); \
-  JSONCONS_TRY {ptr = new(ptr) DerivedClass(*result);} JSONCONS_CATCH(...) {alloc.deallocate(ptr,1); throw;} \
+  JSONCONS_TRY {ptr = new(ptr) DerivedClass(*result);} JSONCONS_CATCH(...) {alloc.deallocate(ptr,1); JSONCONS_RETHROW;} \
   return result_type{jsoncons::in_place, ptr, jsoncons::make_obj_using_allocator<Deleter>(alloc)};} \
 } /**/
 
@@ -2406,7 +2406,7 @@ namespace reflect { \
   using rebind = typename std::allocator_traits<Alloc>::template rebind_alloc<DerivedClass>; \
   auto alloc = rebind(aset.get_allocator()); \
   auto* ptr = alloc.allocate(1); \
-  JSONCONS_TRY {ptr = new(ptr) DerivedClass(*result);} JSONCONS_CATCH(...) {alloc.deallocate(ptr,1); throw;} \
+  JSONCONS_TRY {ptr = new(ptr) DerivedClass(*result);} JSONCONS_CATCH(...) {alloc.deallocate(ptr,1); JSONCONS_RETHROW;} \
   return result_type{jsoncons::in_place, ptr, jsoncons::make_obj_using_allocator<Deleter>(alloc)};} \
 } /**/
 

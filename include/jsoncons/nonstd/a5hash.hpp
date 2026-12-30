@@ -3,9 +3,9 @@
  *
  * @version 5.25
  *
- * @brief The header file for the "a5hash" 64-bit hash function, "a5hash32"
- * 32-bit hash function, "a5hash128" 128-bit hash function, and "a5rand"
- * 64-bit PRNG.
+ * @brief The header file for the "a5hash64" 64-bit hash 
+ * function, "a5hash32" 32-bit hash function, "a5hash128" 
+ * 128-bit hash function, and "a5rand" 64-bit PRNG. 
  *
  * The source code is written in ISO C99, with full C++ compliance enabled
  * conditionally and automatically when compiled with a C++ compiler.
@@ -179,7 +179,7 @@ JSONCONS_A5HASH_FORCE_INLINE void a5hash_umul128( const std::uint64_t u, const s
  * @return 64-bit hash of the input data.
  */
 
-JSONCONS_A5HASH_FORCE_INLINE std::uint64_t a5hash( const unsigned char* Msg, std::size_t MsgLen,
+JSONCONS_A5HASH_FORCE_INLINE std::uint64_t a5hash64( const unsigned char* Msg, std::size_t MsgLen,
 	const std::uint64_t UseSeed ) noexcept
 {
 	std::uint64_t val01 = a5hash_val01;
@@ -415,10 +415,10 @@ _fin:
 	return( a ^ b );
 }
 
-JSONCONS_A5HASH_FORCE_INLINE std::uint64_t a5hash( const char* Msg0, std::size_t MsgLen,
+JSONCONS_A5HASH_FORCE_INLINE std::uint64_t a5hash64( const char* Msg0, std::size_t MsgLen,
 	const std::uint64_t UseSeed ) noexcept
 {
-	return a5hash((const unsigned char*)Msg0, MsgLen, UseSeed);
+	return a5hash64((const unsigned char*)Msg0, MsgLen, UseSeed);
 }
 
 JSONCONS_A5HASH_FORCE_INLINE uint32_t a5hash32( const char* Msg0, size_t MsgLen,
@@ -427,10 +427,10 @@ JSONCONS_A5HASH_FORCE_INLINE uint32_t a5hash32( const char* Msg0, size_t MsgLen,
 	return a5hash32((const unsigned char*)Msg0, MsgLen, UseSeed);
 }
 
-JSONCONS_A5HASH_FORCE_INLINE std::uint64_t a5hash( const signed char* Msg0, std::size_t MsgLen,
+JSONCONS_A5HASH_FORCE_INLINE std::uint64_t a5hash64( const signed char* Msg0, std::size_t MsgLen,
 	const std::uint64_t UseSeed ) noexcept
 {
-	return a5hash((const unsigned char*)Msg0, MsgLen, UseSeed);
+	return a5hash64((const unsigned char*)Msg0, MsgLen, UseSeed);
 }
 
 JSONCONS_A5HASH_FORCE_INLINE uint32_t a5hash32( const signed char* Msg0, size_t MsgLen,
@@ -439,10 +439,10 @@ JSONCONS_A5HASH_FORCE_INLINE uint32_t a5hash32( const signed char* Msg0, size_t 
 	return a5hash32((const unsigned char*)Msg0, MsgLen, UseSeed);
 }
 
-JSONCONS_A5HASH_FORCE_INLINE std::uint64_t a5hash( const wchar_t* Msg0, std::size_t MsgLen,
+JSONCONS_A5HASH_FORCE_INLINE std::uint64_t a5hash64( const wchar_t* Msg0, std::size_t MsgLen,
 	const std::uint64_t UseSeed ) noexcept
 {
-	return a5hash((const unsigned char*)Msg0, MsgLen*sizeof(wchar_t), UseSeed);
+	return a5hash64((const unsigned char*)Msg0, MsgLen*sizeof(wchar_t), UseSeed);
 }
 
 JSONCONS_A5HASH_FORCE_INLINE uint32_t a5hash32( const wchar_t* Msg0, size_t MsgLen,

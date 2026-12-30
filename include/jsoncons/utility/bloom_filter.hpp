@@ -25,18 +25,15 @@ public:
     using size_type = uint32_t;
     using allocator_type = Allocator;
 
-    static constexpr uint32_t max_capacity = uint32_t(1) << 28;
-
+    static constexpr uint32_t max_capacity = uint32_t(1) << 29;
 private:
     using allocator_traits =
         std::allocator_traits<allocator_type>;
 
-    static constexpr uint32_t max_capacity_ = uint32_t(1) << 28;
-
     static_assert(N > 0 && (N & (N - 1)) == 0,
                   "Inline capacity must be a power of two");
 
-    static_assert(N <= max_capacity_,
+    static_assert(N <= max_capacity,
                   "Inline capacity exceeded");
 
     static_assert(
@@ -66,15 +63,14 @@ public:
         const allocator_type& alloc = allocator_type())
         : alloc_(alloc),
           size_(round_capacity(size)),
-          bloom_mask_(size_ * 8u - 1u),
+          bloom_mask_(static_cast<uint32_t>(uint64_t(size_) * 8 - 1)),
           data_(local_)
     {
         if (size_ > N)
         {
             if (size_ > allocator_traits::max_size(alloc_))
             {
-                throw std::length_error(
-                    "bloom_filter capacity exceeded");
+                JSONCONS_THROW(std::length_error("bloom_filter capacity exceeded"));
             }
 
             data_ = allocator_traits::allocate(alloc_, size_);
@@ -162,10 +158,9 @@ private:
             return N;
         }
 
-        if (size > max_capacity_)
+        if (size > max_capacity)
         {
-            throw std::length_error(
-                "bloom_filter capacity exceeded");
+            JSONCONS_THROW(std::length_error("bloom_filter capacity exceeded"));
         }
 
         --size;

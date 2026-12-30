@@ -64,7 +64,7 @@ private:
 
         if (capacity_ >= max_capacity)
         {
-            throw std::length_error("small_stack capacity exceeded");
+            JSONCONS_THROW(std::length_error("small_stack capacity exceeded"));
         }
 
         const size_type new_capacity =

@@ -114,7 +114,7 @@ namespace jsoncons {
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint64_t h = a5hash(key.data(), key.size(), 0);
+                        uint64_t h = a5hash64(key.data(), key.size(), 0);
                         if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
@@ -152,7 +152,7 @@ namespace jsoncons {
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint64_t h = a5hash(key.data(), key.size(), 0);
+                        uint64_t h = a5hash64(key.data(), key.size(), 0);
                         if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
@@ -353,7 +353,7 @@ namespace jsoncons {
                     bloom_filter_type filter{static_cast<uint32_t>(size)};
                     for (auto* p = items; p < last; ++p)
                     {
-                        uint64_t h = a5hash(p->name.data(), p->name.size(), 0);
+                        uint64_t h = a5hash64(p->name.data(), p->name.size(), 0);
                         if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(std::move(p->name), std::move(p->value));
@@ -388,13 +388,13 @@ namespace jsoncons {
                     bloom_filter_type filter{static_cast<uint32_t>(old_size+count)};
                     for (std::size_t i = 0; i < old_size; ++i)
                     {
-                        uint64_t h = a5hash(data_[i].key().data(), data_[i].key().size(), 0);
+                        uint64_t h = a5hash64(data_[i].key().data(), data_[i].key().size(), 0);
                         filter.set(h);
                     }
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint64_t h = a5hash(key.data(), key.size(), 0);
+                        uint64_t h = a5hash64(key.data(), key.size(), 0);
                         if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
