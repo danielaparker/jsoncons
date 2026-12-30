@@ -83,8 +83,8 @@ private:
     using allocator_base = allocator_holder<word_allocator_type>;
 
     size_type size_{0};
-    word_type local_[2];
-    size_type capacity_{2};
+    word_type local_[inlined_capacity];
+    size_type capacity_{inlined_capacity};
     word_type* data_{local_};
     bool is_negative_{false};
 public:
