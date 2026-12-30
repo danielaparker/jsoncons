@@ -110,7 +110,7 @@ namespace jsoncons {
                 data_.reserve(count);
                 if (count <= bloom_filter_type::max_capacity)
                 {
-                    bloom_filter_type filter{bloom_filter_type::size_type(count)};
+                    bloom_filter_type filter{static_cast<uint32_t>(count)};
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
@@ -148,7 +148,7 @@ namespace jsoncons {
                 data_.reserve(count);
                 if (count <= bloom_filter_type::max_capacity)
                 {
-                    bloom_filter_type filter{bloom_filter_type::size_type(count)};
+                    bloom_filter_type filter{static_cast<uint32_t>(count)};
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
@@ -350,7 +350,7 @@ namespace jsoncons {
                 data_.reserve(size);
                 if (size <= bloom_filter_type::max_capacity)
                 {
-                    bloom_filter_type filter{bloom_filter_type::size_type(size)};
+                    bloom_filter_type filter{static_cast<uint32_t>(size)};
                     for (auto* p = items; p < last; ++p)
                     {
                         uint64_t h = a5hash(p->name.data(), p->name.size(), 0);
@@ -385,7 +385,7 @@ namespace jsoncons {
                 data_.reserve(old_size+count);
                 if (old_size+count <= bloom_filter_type::max_capacity)
                 {
-                    bloom_filter_type filter{bloom_filter_type::size_type(old_size+count)};
+                    bloom_filter_type filter{static_cast<uint32_t>(old_size+count)};
                     for (std::size_t i = 0; i < old_size; ++i)
                     {
                         uint64_t h = a5hash(data_[i].key().data(), data_[i].key().size(), 0);
