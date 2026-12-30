@@ -27,6 +27,7 @@
 #include <jsoncons/utility/more_type_traits.hpp>
 #include <jsoncons/utility/bignum_error.hpp>
 #include <jsoncons/utility/number_writers.hpp>
+#include <jsoncons/allocator_holder.hpp>
 
 namespace jsoncons {
 
@@ -39,533 +40,6 @@ JSONCONS_INLINE_CONSTEXPR uint64_t bits_per_digit[] = { 0, 0,
     3790, 3899, 4001, 4096, 4186, 4271, 4350, 4426, 4498, 4567, 4633,
     4696, 4756, 4814, 4870, 4923, 4975, 5025, 5074, 5120, 5166, 5210,
     5253, 5295};
-
-template <typename Allocator>
-class bigint_storage : private std::allocator_traits<Allocator>:: template rebind_alloc<uint64_t>
-{
-public:
-    using word_allocator_type = typename std::allocator_traits<Allocator>:: template rebind_alloc<uint64_t>;
-    using size_type = typename std::allocator_traits<word_allocator_type>::size_type;
-    using word_type = uint64_t;
-    using dword_type = jsoncons::uint128;
-    static constexpr word_type max_word = (std::numeric_limits<word_type>::max)();
-    static constexpr size_type mem_unit = sizeof(word_type);
-    static constexpr size_type word_bits = sizeof(word_type) * 8;  // Number of bits
-    static constexpr size_type word_half_bits = word_bits/2;
-    static constexpr word_type word_twos_complement = 0x8000000000000000ULL;
-    static constexpr size_type inlined_capacity = 2;
-public:
-
-    template <class ValueType>
-    class storage_view
-    {
-        ValueType* data_;
-        size_type size_;
-
-    public:
-        storage_view(ValueType* data, size_type size)
-            : data_(data), size_(size)
-        {
-        }
-
-        ValueType& operator[](size_type i) 
-        {
-            return data_[i];
-        }
-
-        ValueType operator[](size_type i) const
-        {
-            return data_[i];
-        }
-
-        bool empty() const
-        {
-            return size_ == 0;
-        }
-
-        const ValueType& back() const
-        {
-            return data_[size_ - 1];
-        }
-
-        ValueType* data()
-        {
-            return data_;
-        }
-
-        size_type size() const
-        {
-            return size_;
-        }
-        ValueType* begin()
-        {
-            return data_;
-        }
-
-        ValueType* end()
-        {
-            return data_ + size_;
-        }
-    };
-
-    struct common_storage
-    {
-        uint8_t is_allocated_ : 1;
-        uint8_t is_negative_ : 1;
-        size_type size_;
-    };
-
-    struct inlined_storage
-    {
-        uint8_t is_allocated_ : 1;
-        uint8_t is_negative_ : 1;
-        size_type size_;
-        word_type values_[inlined_capacity];
-
-        inlined_storage()
-            : is_allocated_(false),
-            is_negative_(false),
-            size_(0),
-            values_{0, 0}
-        {
-        }
-
-        template <typename T>
-        inlined_storage(T n,
-            typename std::enable_if<std::is_integral<T>::value &&
-            sizeof(T) <= sizeof(int64_t) &&
-            std::is_signed<T>::value>::type* = 0)
-            : is_allocated_(false),
-            is_negative_(n < 0),
-            size_(n == 0 ? 0 : 1)
-        {
-            values_[0] = n < 0 ? (word_type(0) - static_cast<word_type>(n)) : static_cast<word_type>(n);
-            values_[1] = 0;
-        }
-
-        template <typename T>
-        inlined_storage(T n,
-            typename std::enable_if<std::is_integral<T>::value &&
-            sizeof(T) <= sizeof(int64_t) &&
-            !std::is_signed<T>::value>::type* = 0)
-            : is_allocated_(false),
-            is_negative_(false),
-            size_(n == 0 ? 0 : 1)
-        {
-            values_[0] = n;
-            values_[1] = 0;
-        }
-
-        template <typename T>
-        inlined_storage(T n,
-            typename std::enable_if < std::is_integral<T>::value &&
-            sizeof(int64_t) < sizeof(T) &&
-            std::is_signed<T>::value > ::type* = 0)
-            : is_allocated_(false),
-            is_negative_(n < 0),
-            size_(n == 0 ? 0 : inlined_capacity)
-        {
-            using unsigned_type = typename std::make_unsigned<T>::type;
-
-            auto u = n < 0 ? (unsigned_type(0) - static_cast<unsigned_type>(n)) : static_cast<unsigned_type>(n);
-            values_[0] = word_type(u & max_word);
-            u >>= word_bits;
-            values_[1] = word_type(u & max_word);
-        }
-
-        template <typename T>
-        inlined_storage(T n,
-            typename std::enable_if < std::is_integral<T>::value &&
-            sizeof(int64_t) < sizeof(T) &&
-            !std::is_signed<T>::value > ::type* = 0)
-            : is_allocated_(false),
-            is_negative_(false),
-            size_(n == 0 ? 0 : inlined_capacity)
-        {
-            values_[0] = word_type(n & max_word);
-            n >>= word_bits;
-            values_[1] = word_type(n & max_word);
-        }
-
-        inlined_storage(const inlined_storage& stor)
-            : is_allocated_(false),
-            is_negative_(stor.is_negative_),
-            size_(stor.size_)
-        {
-            values_[0] = stor.values_[0];
-            values_[1] = stor.values_[1];
-        }
-
-        inlined_storage& operator=(const inlined_storage& stor) = delete;
-        inlined_storage& operator=(inlined_storage&& stor) = delete;
-    };
-
-    struct allocated_storage
-    {
-        using real_allocator_type = typename std::allocator_traits<Allocator>:: template rebind_alloc<word_type>;
-        using pointer = typename std::allocator_traits<real_allocator_type>::pointer;
-        static const size_type max_size = (std::numeric_limits<size_type>::max)()/sizeof(word_type);
-
-        uint8_t is_allocated_ : 1;
-        uint8_t is_negative_ : 1;
-        size_type size_{0};
-        size_type capacity_{0};
-        pointer data_{nullptr};
-
-        allocated_storage()
-            : is_allocated_(true),
-            is_negative_(false)
-        {
-        }
-
-        allocated_storage(const allocated_storage& stor, const real_allocator_type& a)
-            : is_allocated_(true),
-              is_negative_(stor.is_negative_),
-              size_(stor.size_),
-              capacity_(stor.capacity_)
-        {
-            real_allocator_type alloc(a);
-
-            data_ = std::allocator_traits<real_allocator_type>::allocate(alloc, capacity_);
-            JSONCONS_TRY
-            {
-                std::allocator_traits<real_allocator_type>::construct(alloc, ext_traits::to_plain_pointer(data_));
-            }
-            JSONCONS_CATCH(...)
-            {
-                std::allocator_traits<real_allocator_type>::deallocate(alloc, data_, capacity_);
-                data_ = nullptr;
-                JSONCONS_RETHROW;
-            }
-            JSONCONS_ASSERT(stor.data_ != nullptr);
-            std::memcpy(data_, stor.data_, size_type(stor.size_ * sizeof(word_type)));
-        }
-
-        allocated_storage(allocated_storage&& stor) noexcept
-            : is_allocated_(stor.is_allocated_),
-            is_negative_(stor.is_negative_),
-            size_(stor.size_),
-            capacity_(stor.capacity_),
-            data_(stor.data_)
-        {
-            stor.is_allocated_ = false;
-            stor.is_negative_ = false;
-            stor.size_ = 0;
-            stor.capacity_ = 0;
-            stor.data_ = nullptr;
-        }
-
-        void destroy(const real_allocator_type& a) noexcept
-        {
-            if (data_ != nullptr)
-            {
-                real_allocator_type alloc(a);
-                std::allocator_traits<real_allocator_type>::deallocate(alloc, data_, capacity_);
-            }
-        }
-
-        void reserve(size_type n, const real_allocator_type& a)
-        {
-            JSONCONS_ASSERT(n < max_size);
-            size_type capacity_new = round_up(n);
-
-            real_allocator_type alloc(a);
-            word_type* data_new = std::allocator_traits<real_allocator_type>::allocate(alloc, capacity_new);
-            if (size_ > 0)
-            {
-                std::memcpy(data_new, data_, size_type(size_ * sizeof(word_type)));
-            }
-            if (data_ != nullptr)
-            {
-                std::allocator_traits<real_allocator_type>::deallocate(alloc, data_, capacity_);
-            }
-            capacity_ = capacity_new;
-            data_ = data_new;
-        }
-
-        // Find suitable new block size
-        static size_type round_up(size_type i) 
-        {
-            size_type remainder = i % mem_unit;
-            size_type off = mem_unit - remainder;
-            bool testoff = i < max_size - off;
-            JSONCONS_ASSERT(testoff);
-
-            return i + off;
-        }
-    };
-
-    union
-    {
-        common_storage common_;
-        inlined_storage inlined_;
-        allocated_storage allocated_;
-    };
-
-    explicit bigint_storage(const Allocator& alloc = Allocator{})
-        : word_allocator_type(alloc)
-    {
-        ::new (&inlined_) inlined_storage();
-    }
-
-    bigint_storage(const bigint_storage& other)
-        : word_allocator_type(other.get_allocator())
-    {
-#if defined(__GNUC__) && JSONCONS_GCC_AVAILABLE(12,0,0)
-# pragma GCC diagnostic push
-# pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
-#endif
-        if (!other.is_allocated())
-        {
-            ::new (&inlined_) inlined_storage(other.inlined_);
-        }
-        else
-        {
-            ::new (&allocated_) allocated_storage(other.allocated_, get_allocator());
-        }
-#if defined(__GNUC__) && JSONCONS_GCC_AVAILABLE(12,0,0)
-# pragma GCC diagnostic pop
-#endif
-    }
-
-    bigint_storage(const bigint_storage& other, const Allocator& alloc)
-        : word_allocator_type(alloc)
-    {
-        if (!other.is_allocated())
-        {
-            ::new (&inlined_) inlined_storage(other.inlined_);
-        }
-        else
-        {
-            ::new (&allocated_) allocated_storage(other.allocated_, alloc);
-        }
-    }
-
-    bigint_storage(bigint_storage&& other) noexcept
-        : word_allocator_type(other.get_allocator())
-    {
-        if (!other.is_allocated())
-        {
-            ::new (&inlined_) inlined_storage(other.inlined_);
-        }
-        else
-        {
-            ::new (&allocated_) allocated_storage(std::move(other.allocated_));
-        }
-    }
-
-    bigint_storage(bigint_storage&& other, const Allocator& alloc) noexcept
-        : word_allocator_type(alloc)
-    {
-        if (!other.is_allocated())
-        {
-            ::new (&inlined_) inlined_storage(other.inlined_);
-        }
-        else
-        {
-            ::new (&allocated_) allocated_storage(std::move(other.allocated_), get_allocator());
-        }
-    }
-
-    template <typename Integer>
-    bigint_storage(Integer n, const Allocator& alloc = Allocator(), 
-        typename std::enable_if<std::is_integral<Integer>::value>::type* = 0)
-        : word_allocator_type(alloc)
-    {
-        ::new (&inlined_) inlined_storage(n);
-    }
-
-    bigint_storage& operator=(const bigint_storage& other)
-    {
-        if (this != &other)
-        {
-            auto other_words = other.get_words();
-            resize(other_words.size());
-            auto words = get_words();
-            if (other_words.size() > 0)
-            {
-                common_.is_negative_ = other.common_.is_negative_;
-                std::memcpy(words.data(), other_words.data(), size_type(other_words.size()*sizeof(word_type)));
-            }
-        }
-        return *this;
-    }
-
-    bigint_storage& operator&=(const bigint_storage& a)
-    {
-        auto words = get_words();
-        auto a_words = a.get_words();
-
-        const size_type old_length = words.size();
-        const size_type new_length = (std::min)(old_length, a_words.size());
-
-        if (new_length != old_length)
-        {
-            resize(new_length);
-            words = get_words();
-        }
-
-        if (new_length > 0)
-        {
-            const word_type* first = words.begin();
-            word_type* p = words.end() - 1;
-            const word_type* q = a_words.begin() + words.size() - 1;
-
-            while ( p >= first )
-            {
-                *p-- &= *q--;
-            }
-
-            if (old_length > new_length)
-            {
-                if (is_allocated())
-                {
-                    std::memset(allocated_.data_ + new_length, 0, size_type((old_length - new_length)*sizeof(word_type)));
-                }
-                else
-                {
-                    JSONCONS_ASSERT(new_length <= inlined_capacity);
-                    for (size_type i = new_length; i < inlined_capacity; ++i)
-                    {
-                        inlined_.values_[i] = 0;
-                    }
-                }
-            }
-        }
-
-        reduce();
-
-        return *this;
-    }
-
-    void reduce()
-    {
-        if (common_.size_ > 0)
-        {
-            auto words = get_words();
-            word_type* p = words.end() - 1;
-            word_type* first = words.begin();
-            while ( p >= first )
-            {
-                if ( *p )
-                {
-                    break;
-                }
-                --common_.size_;
-                --p;
-            }
-        }
-        if (common_.size_ == 0)
-        {
-            common_.is_negative_ = false;
-        }
-    }
-
-    void reserve(size_type n)
-    {
-       if (capacity() < n)
-       {
-           if (!is_allocated())
-           {
-               size_type size = inlined_.size_;
-               size_type is_neg = inlined_.is_negative_;
-               word_type values[inlined_capacity] = {inlined_.values_[0], inlined_.values_[1]};
-
-               ::new (&allocated_) allocated_storage();
-               allocated_.reserve(n, get_allocator());
-               allocated_.size_ = size;
-               allocated_.is_negative_ = is_neg;
-               if (n >= 1)
-               {
-                   allocated_.data_[0] = values[0];
-               }
-               if (n >= 2)
-               {
-                   allocated_.data_[1] = values[1];
-               }
-           }
-           else
-           {
-               allocated_.reserve(n, get_allocator());
-           }
-       }
-    }
-
-    const word_allocator_type& get_allocator() const
-    {
-        return static_cast<const word_allocator_type&>(*this);
-    }
-
-    void destroy() noexcept
-    {
-        if (is_allocated())
-        {
-            allocated_.destroy(get_allocator());
-            allocated_.~allocated_storage();
-        }
-        else
-        {
-            inlined_.~inlined_storage();
-        }
-    }
-
-    constexpr bool is_allocated() const
-    {
-        return common_.is_allocated_;
-    }
-
-    constexpr size_type capacity() const
-    {
-        return is_allocated() ? allocated_.capacity_ : inlined_capacity;
-    }
-
-    bool is_negative() const
-    {
-        return common_.is_negative_;
-    }
-
-    void set_negative(bool value) 
-    {
-        common_.is_negative_ = value;
-    }
-
-    storage_view<word_type> get_words()
-    {
-        return common_.is_allocated_ ? 
-            storage_view<word_type>{allocated_.data_, allocated_.size_} :
-            storage_view<word_type>{inlined_.values_, inlined_.size_};
-    }
-
-    storage_view<const word_type> get_words() const
-    {
-        return common_.is_allocated_ ? 
-            storage_view<const word_type>{allocated_.data_, allocated_.size_} :
-            storage_view<const word_type>{inlined_.values_, inlined_.size_};
-    }
-
-    void resize(size_type new_length)
-    {
-        size_type old_length = common_.size_;
-        reserve(new_length);
-        common_.size_ = new_length;
-
-        if (old_length < new_length)
-        {
-            if (is_allocated())
-            {
-                std::memset(allocated_.data_+old_length, 0, size_type((new_length-old_length)*sizeof(word_type)));
-            }
-            else
-            {
-                JSONCONS_ASSERT(new_length <= inlined_capacity);
-                for (size_type i = old_length; i < inlined_capacity; ++i)
-                {
-                    inlined_.values_[i] = 0;
-                }
-            }
-        }
-    }
-};
 
 } // namespace detail
 
@@ -589,31 +63,33 @@ Chichester: John Wiley.
 
 
 template <typename Allocator = std::allocator<uint64_t>>
-class basic_bigint 
+class basic_bigint
+    : private allocator_holder<typename std::allocator_traits<Allocator>:: template rebind_alloc<uint64_t>>
 {
-    detail::bigint_storage<Allocator> storage_; 
 public:
-
     using allocator_type = Allocator;
-    using word_allocator_type = typename detail::bigint_storage<Allocator>::word_allocator_type;
+    using word_allocator_type = typename std::allocator_traits<Allocator>:: template rebind_alloc<uint64_t>;
     using allocator_traits_type = std::allocator_traits<word_allocator_type>;
-    using stored_allocator_type = allocator_type;
-    using pointer = typename allocator_traits_type::pointer;
-    using size_type = typename detail::bigint_storage<Allocator>::size_type;
+    using size_type = typename std::allocator_traits<word_allocator_type>::size_type;
     using ssize_type = typename std::make_signed<size_type>::type;
-    using word_type = typename detail::bigint_storage<Allocator>::word_type;
-    using dword_type = typename detail::bigint_storage<Allocator>::dword_type;
-    using storage_view_type = typename detail::bigint_storage<Allocator>::template storage_view<word_type>;
-    using const_storage_view_type = typename detail::bigint_storage<Allocator>::template storage_view<const word_type>;
-
-    static constexpr word_type word_twos_complement = detail::bigint_storage<Allocator>::word_twos_complement;
-
-    static constexpr size_type npos = size_type(-1);
-    static constexpr size_type inlined_capacity = 2;
-
+    using word_type = uint64_t;
+    using dword_type = jsoncons::uint128;
     static constexpr word_type max_word = (std::numeric_limits<word_type>::max)();
     static constexpr size_type word_bits = sizeof(word_type) * 8;  // Number of bits
     static constexpr size_type word_half_bits = word_bits/2;
+    static constexpr word_type word_twos_complement = 0x8000000000000000ULL;
+    static constexpr size_type inlined_capacity = 2;
+private:
+    using allocator_base = allocator_holder<word_allocator_type>;
+
+    size_type size_{0};
+    word_type local_[2];
+    size_type capacity_{2};
+    word_type* data_{local_};
+    bool is_negative_{false};
+public:
+
+    static constexpr size_type npos = size_type(-1);
 
     static constexpr uint16_t word_length = 8; // Use multiples of word_length words
     static constexpr word_type r_mask = (word_type(1) << word_half_bits) - 1;
@@ -629,14 +105,14 @@ public:
 public:
     basic_bigint() = default;
 
-    explicit basic_bigint(const Allocator& alloc)
-        : storage_(alloc)
+    explicit basic_bigint(const allocator_type& alloc)
+        : allocator_base(word_allocator_type(alloc))
     {
     }
 
     template <typename CharT>
     explicit basic_bigint(const CharT* s, const Allocator& alloc = Allocator())
-        : storage_(alloc)
+        : allocator_base(word_allocator_type(alloc))
     {
         auto r = jsoncons::to_bigint(s, std::char_traits<CharT>::length(s), *this, alloc);
         if (r.ec != bignum_errc{})
@@ -646,14 +122,14 @@ public:
     }
 
     basic_bigint(bool is_negative, jsoncons::span<const uint8_t> magnitude, const Allocator& alloc = Allocator())
-        : storage_(alloc)
+        : allocator_base(word_allocator_type(alloc))
     {
         from_sign_magnitude(is_negative, magnitude.data(), magnitude.size(), *this);
     }
 
     template <typename CharT>
     basic_bigint(const CharT* s, size_type length, const Allocator& alloc = Allocator())
-        : storage_(alloc)
+        : allocator_base(word_allocator_type(alloc))
     {
         auto r = jsoncons::to_bigint(s, length, *this, alloc);
         if (r.ec != bignum_errc{})
@@ -662,31 +138,31 @@ public:
         }
     }
 
-    basic_bigint(const basic_bigint& other)
-        : storage_(other.storage_)
+    template <typename Integer>
+    basic_bigint(Integer n, const Allocator& alloc = Allocator(),
+        typename std::enable_if<
+            std::is_integral<Integer>::value &&
+            std::is_unsigned<Integer>::value>::type* = nullptr)
+        : allocator_base(word_allocator_type(alloc))
     {
-    }
-
-    basic_bigint(const basic_bigint& other, const Allocator& alloc)
-        : storage_(other.storage_, alloc)
-    {
-    }
-
-    basic_bigint(basic_bigint&& other) noexcept
-        : storage_(std::move(other.storage_))
-    {
-    }
-
-    basic_bigint(basic_bigint&& other, const Allocator& alloc) noexcept
-        : storage_(std::move(other.storage_), alloc)
-    {
+        local_[0] = static_cast<word_type>(n);
+        size_ = n == 0 ? 0 : 1;
     }
 
     template <typename Integer>
-    basic_bigint(Integer n, const Allocator& alloc = Allocator(), 
-                 typename std::enable_if<std::is_integral<Integer>::value>::type* = 0)
-        : storage_(n, alloc)
+    basic_bigint(Integer n, const Allocator& alloc = Allocator(),
+        typename std::enable_if<
+            std::is_integral<Integer>::value &&
+            std::is_signed<Integer>::value>::type* = nullptr)
+        : allocator_base(word_allocator_type(alloc))
     {
+        is_negative_ = n < 0;
+
+        local_[0] = is_negative_
+            ? word_type(0) - static_cast<word_type>(n)
+            : static_cast<word_type>(n);
+
+        size_ = n == 0 ? 0 : 1;
     }
 
     template <typename StringViewLike,typename=typename std::enable_if<ext_traits::is_string_or_string_view<StringViewLike>::value>::type>
@@ -699,35 +175,155 @@ public:
         }
     }
 
+    // 1. Copy constructor
+    basic_bigint(const basic_bigint& other)
+        : allocator_base(allocator_traits_type::select_on_container_copy_construction(other.allocator()))
+    {
+        copy_from(other);
+    }
+
+    // 2. Allocator-extended copy constructor
+    basic_bigint(const basic_bigint& other, const Allocator& alloc)
+        : allocator_base(alloc)
+    {
+        copy_from(other);
+    }
+
+    // 3. Move constructor (always O(1), truly noexcept)
+    basic_bigint(basic_bigint&& other) noexcept
+        : allocator_base(std::move(other.allocator()))
+    {
+        steal_from(other);
+    }
+
+    // 4. Allocator-extended move constructor (conditionally noexcept)
+    basic_bigint(basic_bigint&& other, const Allocator& alloc)
+        noexcept(allocator_traits_type::is_always_equal::value)
+        : allocator_base(alloc)
+    {
+        if (!other.is_allocated() || this->allocator() == other.allocator())
+        {
+            steal_from(other);
+        }
+        else
+        {
+            copy_from(other);
+        }
+    }
+
+    basic_bigint& operator=(const basic_bigint& other)
+    {
+        if (this != &other)
+        {
+            if (allocator_traits_type::
+                    propagate_on_container_copy_assignment::value)
+            {
+                if (this->allocator() != other.allocator())
+                {
+                    destroy();
+                }
+
+                this->allocator() = other.allocator();
+            }
+
+            copy_from(other);
+        }
+        return *this;
+    }
+
+    basic_bigint& operator=(basic_bigint&& other)
+    {
+        if (this != &other)
+        {
+            if (other.is_allocated() &&
+                this->allocator() == other.allocator())
+            {
+                destroy();
+                move_from(other);
+            }
+            else
+            {
+                copy_from(other);
+                other.size_ = 0;
+                other.is_negative_ = false;
+            }
+        }
+
+        return *this;
+    }
+
+    void swap(basic_bigint& other)
+    {
+        if (this != &other)
+        {
+            JSONCONS_ASSERT(
+                this->allocator() == other.allocator());
+
+            swap_storage(other);
+        }
+    }
+
     ~basic_bigint() noexcept
     {
-        storage_.destroy();
+        destroy();
     }
 
-    word_allocator_type get_allocator() const
+    allocator_type get_allocator() const
     {
-        return storage_.get_allocator();
+        return allocator_type(this->allocator());
     }
 
-    storage_view_type get_words()
+    basic_bigint& operator&=(const basic_bigint& a)
     {
-        return storage_.get_words();
-    }
+        const size_type old_length = size();
+        const size_type new_length = (std::min)(old_length, a.size());
 
-    const_storage_view_type get_words() const
-    {
-        return storage_.get_words();
+        if (new_length != old_length)
+        {
+            resize(new_length);
+        }
+
+        if (new_length > 0)
+        {
+            const word_type* first = data_;
+            word_type* p = (data_+size_) - 1;
+            const word_type* q = a.data_ + size() - 1;
+
+            while ( p >= first )
+            {
+                *p-- &= *q--;
+            }
+
+            if (old_length > new_length)
+            {
+                if (is_allocated())
+                {
+                    std::memset(data_ + new_length, 0, size_type((old_length - new_length)*sizeof(word_type)));
+                }
+                else
+                {
+                    JSONCONS_ASSERT(new_length <= inlined_capacity);
+                    for (size_type i = new_length; i < inlined_capacity; ++i)
+                    {
+                        local_[i] = 0;
+                    }
+                }
+            }
+        }
+
+        reduce();
+
+        return *this;
     }
 
     bool is_negative() const
     {
-        return storage_.is_negative();
+        return is_negative_;
     }
 
     bool is_odd() const 
     {
-        auto words = get_words();
-        return words.size() == 0 ? false : ((words[0] & 1) == 1);
+        return size_ == 0 ? false : ((data_[0] & 1) == 1);
     }
 
     bool is_even() const 
@@ -742,15 +338,13 @@ public:
 
     void set_negative(bool value) 
     {
-        storage_.set_negative(value);
+        is_negative_ = value;
     }
 
     int compare_half(const basic_bigint<Allocator>& y) const
     {
-        auto y_words = y.get_words();
-        auto words = get_words();
-        size_type y_len = y_words.size();
-        size_type len = words.size();
+        size_type y_len = y.size();
+        size_type len = size_;
         if (len == 0)
             return y_len == 0 ? 0 : -1;
         if (len > y_len)
@@ -761,7 +355,7 @@ public:
         std::size_t y_start = y_len - 1;
         word_type carry = 0;
         if (len != y_len) { // len == y_len - 1
-            if (y_words[y_start] == word_type(1)) {
+            if (y[y_start] == word_type(1)) {
                 --y_start;
                 carry = word_twos_complement;
             } else
@@ -772,9 +366,9 @@ public:
         // carrying shifted-out bits across words
         for (std::size_t i = len, j = y_start; i-- > 0; --j) 
         {
-            word_type bv = y_words[j];
+            word_type bv = y[j];
             word_type hb = ((bv >> 1) + carry);
-            word_type v = words[i];
+            word_type v = (*this)[i];
             if (v != hb)
                 return v < hb ? -1 : 1;
             carry = (bv & word_type(1)) << 63; // carry will be either word_twos_complement or 0
@@ -859,21 +453,11 @@ public:
         }
     }
 
-    void resize(size_type new_length)
-    {
-        storage_.resize(new_length);
-    }
-
-    void reserve(size_type n)
-    {
-        storage_.reserve(n);
-    }
-
     // operators
 
     bool operator!() const
     {
-        return get_words().size() == 0 ? true : false;
+        return size() == 0 ? true : false;
     }
 
     basic_bigint operator-() const
@@ -883,81 +467,51 @@ public:
         return v;
     }
 
-    basic_bigint& operator=( const basic_bigint& y )
+    template <typename IntegerType>
+    typename std::enable_if<
+        ext_traits::is_signed_integer<IntegerType>::value &&
+        sizeof(IntegerType) <= sizeof(word_type),
+        basic_bigint<Allocator>&>::type
+    operator+=(IntegerType y)
     {
-        storage_ = y.storage_;
+        if (y == 0)
+        {
+            return *this;
+        }
+
+        const bool y_negative = y < 0;
+
+        const word_type magnitude = y_negative
+            ? word_type(0) - static_cast<word_type>(y)
+            : static_cast<word_type>(y);
+
+        if (is_negative() == y_negative)
+        {
+            add_magnitude(magnitude);
+        }
+        else
+        {
+            basic_bigint<Allocator> v(magnitude, get_allocator());
+            v.set_negative(is_negative());
+            return *this -= v;
+        }
+
         return *this;
     }
 
     template <typename IntegerType>
-    typename std::enable_if<ext_traits::is_signed_integer<IntegerType>::value && sizeof(IntegerType) <= sizeof(word_type), basic_bigint<Allocator>&>::type
-        operator+=(IntegerType y)
+    typename std::enable_if<
+        ext_traits::is_unsigned_integer<IntegerType>::value &&
+        sizeof(IntegerType) <= sizeof(word_type),
+        basic_bigint<Allocator>&>::type
+    operator+=(IntegerType y)
     {
-        if ( is_negative() != (y < 0))
-            return *this -= -y;
-
-        if (y < 0)
+        if (is_negative())
         {
-            y = -y;
+            return *this -= -basic_bigint<Allocator>(y, get_allocator());
         }
 
-        word_type d;
-        word_type carry = 0;
-
-        auto words = get_words();
-        resize(words.size() + 1);
-        words = get_words();
-
-        const size_t this_size = words.size();
-        const size_t y_size = 1;
-        for (size_type i = 0; i < y_size; i++ )
-        {
-            d = words[i] + carry;
-            carry = d < carry;
-            words[i] = d + y;
-            if (words[i] < d)
-                carry = 1;
-        }
-        for (size_type i = y_size; i < this_size && carry != 0; i++ )
-        {
-            d = words[i] + carry;
-            carry = d < carry;
-            words[i] = d;
-        }
-        reduce();
-        return *this;
-    }
-
-    template <typename IntegerType>
-    typename std::enable_if<ext_traits::is_unsigned_integer<IntegerType>::value && sizeof(IntegerType) <= sizeof(word_type), basic_bigint<Allocator>&>::type
-        operator+=(IntegerType y)
-    {
-        if ( is_negative())
-            return *this -= -basic_bigint<Allocator>(y);
-
-        word_type d;
-        word_type carry = 0;
-
-        auto words = get_words();
-        resize(words.size() + 1);
-
-        words = get_words();
-        const size_type this_size = words.size();
-        size_type y_size = 1;
-
-        d = words[0] + carry;
-        carry = d < carry;
-        words[0] = d + y;
-        if (words[0] < d)
-            carry = 1;
-
-        for (size_type i = y_size; i < this_size && carry != 0; ++i)
-        {
-            d = words[i] + carry;
-            carry = d < carry;
-            words[i] = d;
-        }
-        reduce();
+        add_magnitude(static_cast<word_type>(y));
         return *this;
     }
 
@@ -966,30 +520,26 @@ public:
         if ( is_negative() != y.is_negative())
             return *this -= -y;
 
-        auto y_words = y.get_words();
-        
         word_type d;
         word_type carry = 0;
 
-        auto words = get_words();
-        resize( (std::max)(y_words.size(), words.size()) + 1 );
-        words = get_words();
+        resize( (std::max)(y.size(), size_) + 1 );
 
-        const size_t this_size = words.size();
-        const size_t y_size = y_words.size();
+        const size_t this_size = size_;
+        const size_t y_size = y.size();
         for (size_type i = 0; i < y_size; i++ )
         {
-            d = words[i] + carry;
+            d = (*this)[i] + carry;
             carry = d < carry;
-            words[i] = d + y_words[i];
-            if (words[i] < d)
+            (*this)[i] = d + y[i];
+            if ((*this)[i] < d)
                 carry = 1;
         }
         for (size_type i = y_size; i < this_size && carry != 0; i++ )
         {
-            d = words[i] + carry;
+            d = (*this)[i] + carry;
             carry = d < carry;
-            words[i] = d;
+            (*this)[i] = d;
         }
         reduce();
         return *this;
@@ -997,31 +547,28 @@ public:
 
     basic_bigint& operator-=(const basic_bigint& y)
     {
-        auto y_words = y.get_words();
-
         if ( is_negative() != y.is_negative())
             return *this += -y;
         if ( (!is_negative() && y > *this) || (is_negative() && y < *this) )
             return *this = -(y - *this);
         word_type borrow = 0;
         word_type d;
-        auto words = get_words();
-        const size_type this_size = words.size();
-        const size_type y_size = y_words.size();
+        const size_type this_size = size_;
+        const size_type y_size = y.size();
 
         for (size_type i = 0; i < y_size; i++ )
         {
-            d = words[i] - borrow;
-            borrow = d > words[i];
-            words[i] = d - y_words[i];
-            if ( words[i] > d )
+            d = (*this)[i] - borrow;
+            borrow = d > (*this)[i];
+            (*this)[i] = d - y[i];
+            if ( (*this)[i] > d )
                 borrow = 1;
         }
         for (size_type i = y_size; i < this_size && borrow != 0; i++ )
         {
-            d = words[i] - borrow;
-            borrow = d > words[i];
-            words[i] = d;
+            d = (*this)[i] - borrow;
+            borrow = d > (*this)[i];
+            (*this)[i] = d;
         }
         reduce();
         return *this;
@@ -1041,8 +588,7 @@ public:
     typename std::enable_if<ext_traits::is_unsigned_integer<IntegerType>::value, basic_bigint<Allocator>&>::type
     operator*=(IntegerType m)
     {
-        auto words = get_words();
-        size_type len = words.size();
+        size_type len = size_;
         if (len == 0 || m == 0)
         {
             resize(0);
@@ -1052,102 +598,75 @@ public:
         dword_type carry = 0;
         size_t i = 0;
         for (; i < len; ++i) {
-            dword_type x = dword_type(words[i]) * m + carry;
-            words[i] = static_cast<word_type>(x);
+            dword_type x = dword_type((*this)[i]) * m + carry;
+            (*this)[i] = static_cast<word_type>(x);
             carry = x >> 64;
         }
 
         if (carry)
         {
             resize(len+1);
-            words = get_words();
-            words[i] = static_cast<word_type>(carry);
+            (*this)[i] = static_cast<word_type>(carry);
         }
-
-        /*
-        word_type dig = words[0];
-        word_type carry = 0;
-
-        resize(words.size() + 1);
-        words = get_words();
-
-        size_type i = 0;
-        for (; i < len; i++ )
-        {
-            word_type hi;
-            word_type lo;
-            DDproduct( dig, y, hi, lo );
-            words[i] = lo + carry;
-            dig = words[i+1];
-            carry = hi + (words[i] < lo);
-        }
-        words[i] = carry;
-        reduce(); 
-        */ 
+ 
         return *this;
     }
  
     basic_bigint& operator*=(basic_bigint y) 
     {
-        auto words = get_words();
-        auto y_words = y.get_words();
-
-        if (words.size() == 0 || y_words.size() == 0)
+        if (size_ == 0 || y.size() == 0)
         {
             return *this = 0;
         }
 
         bool difSigns = is_negative() != y.is_negative();
-        const size_type y_size = y_words.size();
-        if ( words.size() + y_size == 2 ) // size() = y.size() = 1
+        const size_type y_size = y.size();
+        if ( size_ + y_size == 2 ) // size() = y.size() = 1
         {
-            word_type a = words[0], b = y_words[0];
-            words[0] = a * b;
-            if ( words[0] / a != b )
+            word_type a = (*this)[0], b = y[0];
+            (*this)[0] = a * b;
+            if ( (*this)[0] / a != b )
             {
                 resize(2);
-                words = get_words();
-                DDproduct( a, b, words[1], words[0] );
+                DDproduct( a, b, (*this)[1], (*this)[0] );
             }
             set_negative(difSigns);
             return *this;
         }
 
-        if ( words.size() == 1 )  //  && y.size() > 1
+        if ( size_ == 1 )  //  && y.size() > 1
         {
-            word_type digit = words[0];
+            word_type digit = (*this)[0];
             *this = y;
             *this *= digit;
         }
         else
         {
-            if (y_words.size() == 1)
+            if (y.size() == 1)
             {
-                *this *= y_words[0];
+                *this *= y[0];
             }
             else
             {
-                size_type lenProd = words.size() + y_words.size();
+                size_type lenProd = size_ + y.size();
                 word_type sumHi = 0, sumLo, hi, lo,
                 sumLo_old, sumHi_old, carry=0;
                 basic_bigint<Allocator> x = *this;
-                auto x_words = x.get_words();
                 resize( lenProd ); // Give *this length lenProd
-                words = get_words();
 
                 for (size_type i = 0; i < lenProd; i++ )
                 {
                     sumLo = sumHi;
                     sumHi = carry;
                     carry = 0;
-                    for (size_type jA=0; jA < x_words.size(); jA++)
+                    for (size_type jA=0; jA < x.size(); jA++)
                     {
                         if (JSONCONS_LIKELY(i >= jA))
                         {
                             size_type jB = i - jA;
-                            if (jB < y_words.size())
+                            if (jB < y.size())
                             {
-                                DDproduct( x_words[jA], y_words[jB], hi, lo );
+                                DDproduct( x[jA], y[jB], hi, lo );
                                 sumLo_old = sumLo;
                                 sumHi_old = sumHi;
                                 sumLo += lo;
@@ -1158,7 +677,7 @@ public:
                             }
                         }
                     }
-                    words[i] = sumLo;
+                    (*this)[i] = sumLo;
                 }
             }
         }
@@ -1183,27 +702,24 @@ public:
 
     basic_bigint& operator<<=(size_type k)
     {
-        auto words = get_words();
         size_type q = k / word_bits;
-        if ( q ) // Increase storage_.size() by q:
+        if ( q ) // Increase storage size by q:
         {
-            resize(words.size() + q);
-            words = get_words();
-            for (size_type i = words.size(); i-- > 0; )
-                words[i] = ( i < q ? 0 : words[i - q]);
+            resize(size_ + q);
+            for (size_type i = size_; i-- > 0; )
+                (*this)[i] = ( i < q ? 0 : (*this)[i - q]);
             k %= word_bits;
         }
         if ( k )  // 0 < k < word_bits:
         {
             size_type k1 = word_bits - k;
             word_type mask = (word_type(1) << k) - word_type(1);
-            resize( words.size() + 1 );
-            words = get_words();
-            for (size_type i = words.size(); i-- > 0; )
+            resize( size_ + 1 );
+            for (size_type i = size_; i-- > 0; )
             {
-                words[i] <<= k;
+                (*this)[i] <<= k;
                 if ( i > 0 )
-                    words[i] |= (words[i-1] >> k1) & mask;
+                    (*this)[i] |= ((*this)[i-1] >> k1) & mask;
             }
         }
         reduce();
@@ -1212,17 +728,16 @@ public:
 
     basic_bigint& operator>>=(size_type k)
     {
-        auto words = get_words();
         size_type q = k / word_bits;
-        if ( q >= words.size())
+        if ( q >= size_)
         {
             resize( 0 );
             return *this;
         }
         if (q > 0)
         {
-            memmove( words.data(), words.data()+q, size_type((words.size() - q)*sizeof(word_type)) );
-            resize( size_type(words.size() - q) );
+            memmove( data_, data_+q, size_type((size_ - q)*sizeof(word_type)) );
+            resize( size_type(size_ - q) );
             k %= word_bits;
             if ( k == 0 )
             {
@@ -1231,15 +746,14 @@ public:
             }
         }
 
-        words = get_words();
-        size_type n = size_type(words.size() - 1);
+        size_type n = size_type(size_ - 1);
         ssize_type k1 = word_bits - k;
         word_type mask = (word_type(1) << k) - 1;
         for (size_type i = 0; i <= n; i++)
         {
-            words[i] >>= k;
+            (*this)[i] >>= k;
             if ( i < n )
-                words[i] |= ((words[i+1] & mask) << k1);
+                (*this)[i] |= (((*this)[i+1] & mask) << k1);
         }
         reduce();
         return *this;
@@ -1273,21 +787,16 @@ public:
 
     basic_bigint& operator|=( const basic_bigint& a )
     {
-        auto a_words = a.get_words();
-
-        if (a_words.size() > 0)
+        if (a.size() > 0)
         {
-            auto words = get_words();
-
-            if ( words.size() < a_words.size())
+            if ( size_ < a.size())
             {
-                resize( a_words.size());
-                words = get_words();
+                resize( a.size());
             }
 
-            const word_type* qfirst = a_words.begin();
-            const word_type* q = a_words.end() - 1;
-            word_type* p = words.begin() + a_words.size() - 1;
+            const word_type* qfirst = a.data_;
+            const word_type* q = (a.data_ + a.size()) - 1;
+            word_type* p = data_ + a.size() - 1;
 
             while (q >= qfirst)
             {
@@ -1301,20 +810,16 @@ public:
 
     basic_bigint& operator^=( const basic_bigint& a )
     {
-        auto a_words = a.get_words();
-
-        if (a_words.size() > 0)
+        if (a.size() > 0)
         {
-            auto words = get_words();
-            if (words.size() < a_words.size())
+            if (size_ < a.size())
             {
-                resize(a_words.size());
-                words = get_words();
+                resize(a.size());
             }
 
-            const word_type* qfirst = a_words.begin();
-            const word_type* q = a_words.end() - 1;
-            word_type* p = words.begin() + a_words.size() - 1;
+            const word_type* qfirst = a.data();
+            const word_type* q = (a.data() + a.size()) - 1;
+            word_type* p = (data_ + a.size()) - 1;
 
             while (q >= qfirst)
             {
@@ -1326,26 +831,18 @@ public:
         return *this;
     }
 
-    basic_bigint& operator&=( const basic_bigint& a )
-    {
-        storage_ &= a.storage_;
-
-        return *this;
-    }
-
     explicit operator bool() const
     {
-       return get_words().size() != 0 ? true : false;
+       return size() != 0 ? true : false;
     }
 
     template <typename Integer, typename = typename std::enable_if<std::is_integral<Integer>::value && sizeof(Integer) <= sizeof(int64_t)>::type>
     explicit operator Integer() const
     {
-        auto words = get_words();
         Integer x = 0;
-        if (words.size() > 0)
+        if (size_ > 0)
         {
-            x = static_cast<Integer>(words[0]);
+            x = static_cast<Integer>((*this)[0]);
         }
 
         return is_negative() ? x*(-1) : x;
@@ -1357,10 +854,8 @@ public:
         double factor = 1.0;
         double values = (double)max_word + 1.0;
 
-        auto words = get_words();
-
-        const word_type* p = words.begin();
-        const word_type* pEnd = words.end();
+        const word_type* p = data_;
+        const word_type* pEnd = data_ + size_;
         while ( p < pEnd )
         {
             x += *p*factor;
@@ -1377,10 +872,8 @@ public:
         long double factor = 1.0;
         long double values = (long double)max_word + 1.0;
 
-        auto words = get_words();
-
-        const word_type* p = words.begin();
-        const word_type* pEnd = words.end();
+        const word_type* p = data_;
+        const word_type* pEnd = data_ + size_;
         while ( p < pEnd )
         {
             x += *p*factor;
@@ -1436,12 +929,11 @@ public:
         }
         std::size_t pos = buf.size();
         basic_bigint<Allocator> v(*this);
-        auto v_words = v.get_words();
 
-        size_type len = (v_words.size() * word_bits / 3) + 2;
+        size_type len = (v.size() * word_bits / 3) + 2;
         buf.reserve(len);
 
-        if ( v_words.size() == 0 )
+        if ( v.size() == 0 )
         {
             buf.push_back('0');
         }
@@ -1454,19 +946,17 @@ public:
             do
             {
                 v.divide( LP10, v, R, true );
-                v_words = v.get_words();
 
-                auto R_words = R.get_words();
-                r = (R_words.size() ? R_words[0] : 0);
+                r = (R.size() ? R[0] : 0);
                 for ( size_type j=0; j < imax_unsigned_power_10; j++ )
                 {
                     buf.push_back(char(r % 10u + '0'));
                     r /= 10u;
-                    if ( r + v_words.size() == 0 )
+                    if ( r + v.size() == 0 )
                         break;
                 }
             } 
-            while ( v_words.size() > 0);
+            while ( v.size() > 0);
 
             std::reverse(buf.begin()+pos,buf.end());
         }
@@ -1485,12 +975,11 @@ public:
 
 
         basic_bigint<Allocator> v(*this);
-        auto v_words = v.get_words();
 
-        size_type len = (v_words.size() * basic_bigint<Allocator>::word_bits / 3) + 2;
+        size_type len = (v.size() * basic_bigint<Allocator>::word_bits / 3) + 2;
         data.reserve(len);
 
-        if ( v_words.size() == 0 )
+        if ( v.size() == 0 )
         {
             data.push_back('0');
         }
@@ -1502,19 +991,17 @@ public:
             do
             {
                 v.divide( LP10, v, R, true );
-                v_words = v.get_words();
-                auto R_words = R.get_words();
-                r = (R_words.size() ? R_words[0] : 0);
+                r = (R.size() ? R[0] : 0);
                 for ( size_type j=0; j < imax_unsigned_power_16; j++ )
                 {
                     uint8_t c = r % 16u;
                     data.push_back((c < 10u) ? ('0' + c) : ('A' - 10u + c));
                     r /= 16u;
-                    if ( r + v_words.size() == 0 )
+                    if ( r + v.size() == 0 )
                         break;
                 }
             } 
-            while (v_words.size() > 0);
+            while (v.size() > 0);
 
             if (is_negative())
             {
@@ -1713,29 +1200,26 @@ public:
 
     int compare( const basic_bigint& y ) const noexcept
     {
-        auto words = get_words();
-        auto y_words = y.get_words();
-
-        const size_type y_size = y_words.size();
-        if ( words.size() == 0 && y_size == 0 )
+        const size_type y_size = y.size();
+        if ( size_ == 0 && y_size == 0 )
             return 0;
         if ( is_negative() != y.is_negative())
             return y.is_negative() - is_negative();
         int code = 0;
-        if ( words.size() < y_size)
+        if ( size_ < y_size)
             code = -1;
-        else if ( words.size() > y_size)
+        else if ( size_ > y_size)
             code = +1;
         else
         {
-            for (size_type i = words.size(); i-- > 0; )
+            for (size_type i = size_; i-- > 0; )
             {
-                if (words[i] > y_words[i])
+                if ((*this)[i] > y[i])
                 {
                     code = 1;
                     break;
                 }
-                else if (words[i] < y_words[i])
+                else if ((*this)[i] < y[i])
                 {
                     code = -1;
                     break;
@@ -1750,9 +1234,8 @@ public:
         // Assumes words contains the absolute magnitude,
         // even when BigInt is negative.
 
-        auto words = get_words();
-        for (size_t i = 0; i < words.size(); ++i) {
-            const uint64_t w = words[i];
+        for (size_t i = 0; i < size_; ++i) {
+            const uint64_t w = (*this)[i];
 
             if (w != 0) {
                 return static_cast<uint128>(i) * 64
@@ -1766,20 +1249,19 @@ public:
 
     uint128 bit_width() const
     {
-        auto words = get_words();
-        size_type len = words.size();
+        size_type len = size_;
         if (len == 0)
         {
             return 0;
         }
         uint128 n = 0;
-        size_type mag_bit_width = ((len - 1) << 6) + static_cast<size_type>(64 - jsoncons::countl_zero(words[len-1]));
+        size_type mag_bit_width = ((len - 1) << 6) + static_cast<size_type>(64 - jsoncons::countl_zero((*this)[len-1]));
         if (is_negative())
         {
-            bool pow2 =  jsoncons::bit_width(words[len-1]) == 1;
+            bool pow2 =  jsoncons::bit_width((*this)[len-1]) == 1;
             for (std::size_t i=len; i-- > 1 && pow2; )
             {
-                pow2 = (words[i] == 0);
+                pow2 = ((*this)[i] == 0);
             }
 
             n = (pow2 ? mag_bit_width - 1 : mag_bit_width);
@@ -1794,27 +1276,24 @@ public:
 
     int compare_abs(const basic_bigint& y) const noexcept
     {
-        auto words = get_words();
-        auto y_words = y.get_words();
-
-        const size_type y_size = y_words.size();
-        if ( words.size() == 0 && y_size == 0 )
+        const size_type y_size = y.size();
+        if ( size_ == 0 && y_size == 0 )
             return 0;
         int code = 0;
-        if ( words.size() < y_size)
+        if ( size_ < y_size)
             code = -1;
-        else if ( words.size() > y_size)
+        else if ( size_ > y_size)
             code = 1;
         else
         {
-            for (size_type i = words.size(); i-- > 0; )
+            for (size_type i = size_; i-- > 0; )
             {
-                if (words[i] > y_words[i])
+                if ((*this)[i] > y[i])
                 {
                     code = 1;
                     break;
                 }
-                else if (words[i] < y_words[i])
+                else if ((*this)[i] < y[i])
                 {
                     code = -1;
                     break;
@@ -1827,9 +1306,8 @@ public:
     void divide(const basic_bigint& denom_, basic_bigint& quot, basic_bigint& rem, bool remDesired ) const
     {
         basic_bigint<Allocator> denom(denom_, get_allocator());
-        auto denom_words = denom.get_words();
 
-        if (denom_words.size() == 0)
+        if (denom.size() == 0)
         {
             JSONCONS_THROW(std::runtime_error( "Zero divide." ));
         }
@@ -1847,33 +1325,28 @@ public:
             return;
         }
 
-        auto num_words = num.get_words();
-        auto quot_words = quot.get_words();
-        auto words = get_words();
-
-        if ( denom_words.size() == 1 && num_words.size() == 1 )
+        if ( denom.size() == 1 && num.size() == 1 )
         {
-            quot = word_type( num_words[0]/denom_words[0] );
-            rem = word_type( num_words[0]%denom_words[0] );
+            quot = word_type( num[0]/denom[0] );
+            rem = word_type( num[0]%denom[0] );
             quot.set_negative(quot_neg);
             rem.set_negative(rem_neg);
             return;
         }
-        if (denom_words.size() == 1 && (denom_words[0] & l_mask) == 0 )
+        if (denom.size() == 1 && (denom[0] & l_mask) == 0 )
         {
             // Denominator fits into a half word
-            word_type divisor = denom_words[0], dHi = 0, q1, r, q2, dividend;
-            quot.resize(words.size());
-            quot_words = quot.get_words();
-            for (size_type i=words.size(); i-- > 0; )
+            word_type divisor = denom[0], dHi = 0, q1, r, q2, dividend;
+            quot.resize(size_);
+            for (size_type i=size_; i-- > 0; )
             {
-                dividend = (dHi << word_half_bits) | (words[i] >> word_half_bits);
+                dividend = (dHi << word_half_bits) | ((*this)[i] >> word_half_bits);
                 q1 = dividend/divisor;
                 r = dividend % divisor;
-                dividend = (r << word_half_bits) | (words[i] & r_mask);
+                dividend = (r << word_half_bits) | ((*this)[i] & r_mask);
                 q2 = dividend/divisor;
                 dHi = dividend % divisor;
-                quot_words[i] = (q1 << word_half_bits) | q2;
+                quot[i] = (q1 << word_half_bits) | q2;
             }
             quot.reduce();
             rem = dHi;
@@ -1885,34 +1358,28 @@ public:
         basic_bigint<Allocator> denom0(denom, get_allocator());
         int x = 0;
         bool second_done = normalize(denom, num, x);
-        denom_words = denom.get_words();
-        num_words = num.get_words();
 
-        size_type l = denom_words.size() - 1;
-        size_type n = num_words.size() - 1;
+        size_type l = denom.size() - 1;
+        size_type n = num.size() - 1;
         quot.resize(n - l);
-        quot_words = quot.get_words();
-        for (size_type i = quot_words.size(); i-- > 0; )
+        for (size_type i = quot.size(); i-- > 0; )
         {
-            quot_words[i] = 0;
+            quot[i] = 0;
         }
         rem = num;
-        auto rem_words = rem.get_words();
-        if ( rem_words[n] >= denom_words[l] )
+        if ( rem[n] >= denom[l] )
         {
-            rem.resize(rem_words.size() + 1);
-            rem_words = rem.get_words();
+            rem.resize(rem.size() + 1);
             n++;
-            quot.resize(quot_words.size() + 1);
-            quot_words = quot.get_words();
+            quot.resize(quot.size() + 1);
         }
-        word_type d = denom_words[l];
+        word_type d = denom[l];
 
         for ( size_type k = n; k > l; k-- )
         {
-            word_type q = DDquotient(rem_words[k], rem_words[k-1], d);
-            subtractmul( rem_words.data() + (k - l - 1), denom_words.data(), l + 1, q );
-            quot_words[k - l - 1] = q;
+            word_type q = DDquotient(rem[k], rem[k-1], d);
+            subtractmul( rem.data_ + (k - l - 1), denom.data_, l + 1, q );
+            quot[k - l - 1] = q;
         }
         quot.reduce();
         quot.set_negative(quot_neg);
@@ -1924,11 +1391,6 @@ public:
     }
 
 private:
-
-    void destroy() noexcept
-    {
-        storage_.destroy();
-    }
     void DDproduct( word_type A, word_type B,
                     word_type& hi, word_type& lo ) const
     // Multiplying two digits: (hi, lo) = A * B
@@ -2024,13 +1486,12 @@ private:
 
     bool normalize(basic_bigint& denom, basic_bigint& num, int& x) const
     {
-        auto denom_words = denom.get_words();
-        if (denom_words.size() == 0)
+        if (denom.size() == 0)
         {
             return false;
         }
-        size_type r = denom_words.size() - 1;
-        word_type y = denom_words[r];
+        size_type r = denom.size() - 1;
+        word_type y = denom[r];
 
         x = 0;
         while ( (y & l_bit) == 0 )
@@ -2041,8 +1502,7 @@ private:
         denom <<= x;
         num <<= x;
 
-        denom_words = denom.get_words();
-        if ( r > 0 && denom_words[r] < denom_words[r-1] )
+        if ( r > 0 && denom[r] < denom[r-1] )
         {
             denom *= max_word;
             num *= max_word;
@@ -2065,11 +1525,6 @@ private:
         {
             rem.reduce();
         }
-    }
-
-    void reduce()
-    {
-        storage_.reduce();
     }
  
     static word_type next_power_of_two(word_type n) {
@@ -2160,9 +1615,8 @@ public:
 
         size_type start = buf.size();
         basic_bigint v(value);
-        auto v_words = v.get_words();
 
-        size_type len = (v_words.size() * word_bits / 3) + 2;
+        size_type len = (v.size() * word_bits / 3) + 2;
         buf.reserve(start+len);
 
         word_type r;
@@ -2172,46 +1626,40 @@ public:
         do
         {
             v.divide(LP10, v, R, true);
-            v_words = v.get_words();
 
-            auto R_words = R.get_words();
-            r = (R_words.size() ? R_words[0] : 0);
+            r = (R.size() ? R[0] : 0);
             for (size_type j = 0; j < imax_unsigned_power_10; j++)
             {
                 buf.push_back(CharT(r % 10u + '0'));
                 r /= 10u;
-                if (r + v_words.size() == 0)
+                if (r + v.size() == 0)
                     break;
             }
-        } while (v_words.size() > 0);
+        } while (v.size() > 0);
 
         std::reverse(buf.begin()+start, buf.end());
         
     }
 
     bool is_zero() const {
-        return get_words().size() == 0;
+        return size() == 0;
     }
 
     bool test_bit(uint64_t bitIndex) const noexcept
     {
-        auto words = get_words();
-
         const uint64_t wordIndex = bitIndex / 64;
         const unsigned bit = static_cast<unsigned>(bitIndex % 64);
 
-        if (wordIndex >= words.size())
+        if (wordIndex >= size_)
             return false;
 
-        return ((words[static_cast<size_t>(wordIndex)] >> bit) & 1ULL) != 0;
+        return (((*this)[static_cast<size_t>(wordIndex)] >> bit) & 1ULL) != 0;
     }
 
     bool any_low_bits(uint64_t count) const noexcept
     {
-        auto words = get_words();
-
         // Check whether any of bits [0, count) are set.
-        if (words.size() == 0)
+        if (size_ == 0)
             return false;
 
         const uint64_t wholeWords = count / 64;
@@ -2219,20 +1667,20 @@ public:
 
         // Check complete 64-bit limbs.
         const size_t limit =
-            wholeWords >= words.size()
-                ? words.size()
+            wholeWords >= size_
+                ? size_
                 : static_cast<size_t>(wholeWords);
 
         for (size_t i = 0; i < limit; ++i) {
-            if (words[i] != 0)
+            if ((*this)[i] != 0)
                 return true;
         }
 
         // Check remaining low bits of the next limb.
-        if (remainingBits != 0 && wholeWords < words.size()) {
+        if (remainingBits != 0 && wholeWords < size_) {
             const uint64_t mask = (1ULL << remainingBits) - 1;
 
-            if ((words[static_cast<size_t>(wholeWords)] & mask) != 0)
+            if (((*this)[static_cast<size_t>(wholeWords)] & mask) != 0)
                 return true;
         }
 
@@ -2244,10 +1692,8 @@ public:
         // Assumes words stores the absolute magnitude,
         // even when BigInt is negative.
 
-        auto words = get_words();
-
-        for (size_t i = words.size(); i-- > 0;) {
-            const uint64_t w = words[i];
+        for (size_t i = size_; i-- > 0;) {
+            const uint64_t w = (*this)[i];
 
             if (w != 0) {
                 return static_cast<uint64_t>(i) * 64
@@ -2260,8 +1706,6 @@ public:
 
     uint64_t divmod_small(uint64_t divisor)
     {
-        auto words = get_words();
-
         if (divisor == 0)
         {
             JSONCONS_THROW(std::runtime_error( "Divide by zero." ));
@@ -2269,14 +1713,14 @@ public:
 
         uint64_t remainder = 0;
 
-        for (size_t i = words.size(); i-- > 0;) {
+        for (size_t i = size_; i-- > 0;) {
             const uint128 current =
-                (static_cast<uint128>(remainder) << 64) | words[i];
+                (static_cast<uint128>(remainder) << 64) | (*this)[i];
 
             const uint64_t q =
                 static_cast<uint64_t>(current / divisor);
 
-            words[i] = q;
+            (*this)[i] = q;
 
             remainder = static_cast<uint64_t>(
                 current - static_cast<uint128>(q) * divisor
@@ -2292,13 +1736,11 @@ public:
         if (divisor == 0)
             JSONCONS_THROW(std::runtime_error( "Divide by zero." ));
 
-        auto words = get_words();
-
         uint64_t remainder = 0;
 
-        for (size_t i = words.size(); i-- > 0;) {
+        for (size_t i = size_; i-- > 0;) {
             const uint128 current =
-                (static_cast<uint128>(remainder) << 64) | words[i];
+                (static_cast<uint128>(remainder) << 64) | (*this)[i];
 
             remainder = static_cast<uint64_t>(current % divisor);
         }
@@ -2308,12 +1750,259 @@ public:
 
     void normalize()
     {
-        auto words = get_words();
-        while (!words.empty() && words.back() == 0)
-            resize(words.size() - 1);
+        while (!empty() && back() == 0)
+            resize(size_ - 1);
 
-        if (words.empty())
+        if (empty())
             set_negative(false);
+    }
+
+    size_type size() const noexcept
+    {
+        return size_;
+    }
+
+    word_type* data()
+    {
+        return data_;
+    }
+
+    const word_type* data() const
+    {
+        return data_;
+    }
+
+    bool is_allocated() const noexcept
+    {
+        return data_ != local_;
+    }
+
+    bool empty() const noexcept
+    {
+        return size_ == 0;
+    }
+
+    word_type back() const noexcept
+    {
+        return data_[size_ - 1];
+    }
+
+    word_type& back() noexcept
+    {
+        return data_[size_ - 1];
+    }
+
+    word_type operator[](size_type i) const noexcept
+    {
+        return data_[i];
+    }
+
+    word_type& operator[](size_type i) noexcept
+    {
+        return data_[i];
+    }
+
+    void resize(size_type n)
+    {
+        reserve(n);
+
+        for (size_type i = size_; i < n; ++i)
+        {
+            data_[i] = 0;
+        }
+
+        size_ = n;
+    }
+
+    void reserve(size_type n)
+    {
+        if (n <= capacity_)
+        {
+            return;
+        }
+
+        const size_type max_capacity =
+            allocator_traits_type::max_size(this->allocator());
+
+        if (n > max_capacity)
+        {
+            JSONCONS_THROW(
+                std::length_error("bigint capacity exceeded"));
+        }
+
+        const size_type capacity_new = (std::max)(
+            n,
+            capacity_ > max_capacity / 2
+                ? max_capacity
+                : capacity_ * 2);
+
+        word_type* data_new =
+            allocator_traits_type::allocate(
+                this->allocator(), capacity_new);
+
+        for (size_type i = 0; i < size_; ++i)
+        {
+            ::new (static_cast<void*>(data_new + i))
+                word_type(data_[i]);
+        }
+
+        for (size_type i = size_; i < capacity_new; ++i)
+        {
+            ::new (static_cast<void*>(data_new + i))
+                word_type;
+        }
+
+        if (is_allocated())
+        {
+            allocator_traits_type::deallocate(
+                this->allocator(), data_, capacity_);
+        }
+
+        data_ = data_new;
+        capacity_ = capacity_new;
+    }
+
+    void reduce() noexcept
+    {
+        while (!empty() && back() == 0)
+        {
+            --size_;
+        }
+
+        if (empty())
+        {
+            is_negative_ = false;
+        }
+    }
+private:
+
+    void destroy() noexcept
+    {
+        if (is_allocated())
+        {
+            allocator_traits_type::deallocate(
+                this->allocator(), data_, capacity_);
+        }
+
+        data_ = local_;
+        capacity_ = 2;
+        size_ = 0;
+        is_negative_ = false;
+    }
+
+    void copy_from(const basic_bigint& other)
+    {
+        resize(other.size_);
+
+        std::copy_n(other.data_, other.size_, data_);
+
+        is_negative_ = other.is_negative_;
+    }
+
+    void move_from(basic_bigint& other) noexcept
+    {
+        if (other.is_allocated())
+        {
+            data_ = other.data_;
+            capacity_ = other.capacity_;
+
+            other.data_ = other.local_;
+            other.capacity_ = 2;
+        }
+        else
+        {
+            std::memcpy(local_, other.local_, sizeof(local_));
+        }
+
+        size_ = other.size_;
+        is_negative_ = other.is_negative_;
+
+        other.size_ = 0;
+        other.is_negative_ = false;
+    }
+
+    void steal_from(basic_bigint& other) noexcept
+    {
+        if (other.is_allocated())
+        {
+            data_ = other.data_;
+            capacity_ = other.capacity_;
+
+            other.data_ = other.local_;
+            other.capacity_ = 2;
+        }
+        else
+        {
+            std::memcpy(local_, other.local_, sizeof(local_));
+        }
+
+        size_ = other.size_;
+        is_negative_ = other.is_negative_;
+
+        other.size_ = 0;
+        other.is_negative_ = false;
+    }
+
+    void swap_storage(basic_bigint& other) noexcept
+    {
+        using std::swap;
+
+        if (is_allocated())
+        {
+            if (other.is_allocated())
+            {
+                swap(data_, other.data_);
+            }
+            else
+            {
+                std::memcpy(local_, other.local_, sizeof(local_));
+
+                other.data_ = data_;
+                data_ = local_;
+            }
+        }
+        else
+        {
+            if (other.is_allocated())
+            {
+                std::memcpy(other.local_, local_, sizeof(local_));
+
+                data_ = other.data_;
+                other.data_ = other.local_;
+            }
+            else
+            {
+                word_type temp[2];
+
+                std::memcpy(temp, local_, sizeof(local_));
+                std::memcpy(local_, other.local_, sizeof(local_));
+                std::memcpy(other.local_, temp, sizeof(local_));
+            }
+        }
+
+        swap(size_, other.size_);
+        swap(capacity_, other.capacity_);
+        swap(is_negative_, other.is_negative_);
+    }
+
+    void add_magnitude(word_type y)
+    {
+        dword_type carry = y;
+        size_type i = 0;
+
+        while (i < size_ && carry != 0)
+        {
+            dword_type x = dword_type(data_[i]) + carry;
+            data_[i] = static_cast<word_type>(x);
+            carry = x >> 64;
+            ++i;
+        }
+
+        if (carry != 0)
+        {
+            resize(size_ + 1);
+            back() = static_cast<word_type>(carry);
+        }
     }
 };
 
@@ -2414,10 +2103,18 @@ to_bignum_result<CharT> to_bigint(const CharT* data, std::size_t length,
         if (JSONCONS_LIKELY(c >= '0' && c <= '9'))
         {
             v *= 10u;
+            /*std::cout << "After multiply: "
+          << "i=" << i
+          << ", size=" << v.size()
+          << "\n";*/
             word_type d = static_cast<word_type>(c - '0');
             if (d != 0)
             {
                 v += d;
+ /*std::cout << "After add: "
+              << "i=" << i
+              << ", size=" << v.size()
+              << "\n";*/            
             }
         }
         else
