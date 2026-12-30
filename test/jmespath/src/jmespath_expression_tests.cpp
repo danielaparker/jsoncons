@@ -282,6 +282,21 @@ TEST_CASE("jmespath pipe binds more loosely than or, and, not and comparisons")
     CHECK(jmespath::search(doc, "(a || b) | c") == json(5));
 }
 
+TEST_CASE("jmespath pipe inside a function argument")
+{
+    auto doc = json::parse(R"({"a":10,"b":{"a":1},"c":[1,2,3],"d":{"b":{"a":5},"a":6}})");
+
+    // The arguments after the pipe see the same current node as the first one
+    CHECK(jmespath::search(doc, "not_null(b | missing, a)") == json(10));
+    CHECK(jmespath::search(doc, "not_null(c | missing, b | missing, a)") == json(10));
+    CHECK(jmespath::search(doc, "merge(b | {x: a}, {y: a})") == json::parse(R"({"x":1,"y":10})"));
+    CHECK(jmespath::search(doc, "contains(c | [1:], b.a)") == json(false));
+
+    // A pipe outside the function still sets the current node of every argument
+    CHECK(jmespath::search(doc, "d | not_null(b | missing, a)") == json(6));
+    CHECK(jmespath::search(doc, "not_null(b | not_null(a | missing, missing), a)") == json(10));
+}
+
 TEST_CASE("jmespath pipe inside parentheses")
 {
     auto doc = json::parse(R"({"a":{"c":5},"b":{"c":7},"x":1})");
