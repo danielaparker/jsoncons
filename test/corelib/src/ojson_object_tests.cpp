@@ -438,6 +438,37 @@ TEST_CASE("test_ojson_merge_or_update_move")
     }
 }
 
+TEST_CASE("ojson large object construction test")
+{
+    // A large object with duplicate keys interleaved: the first
+    // occurrence wins and insertion order is preserved.
+    std::ostringstream ss;
+    ss << "{";
+    for (int i = 0; i < 5000; ++i)
+    {
+        if (i) ss << ",";
+        ss << "\"k" << (i % 2000) << "\":" << i;
+    }
+    ss << "}";
+    ojson doc = ojson::parse(ss.str());
+    REQUIRE(2000 == doc.size());
+    CHECK(doc["k0"].as<int>() == 0);
+    CHECK(doc["k1999"].as<int>() == 1999);
+    CHECK(doc.object_range().begin()->key() == "k0");
+
+    // Range insert into a large object keeps existing members and
+    // appends only new keys, in order.
+    std::vector<std::pair<std::string,int>> extra;
+    for (int i = 1500; i < 3500; ++i)
+    {
+        extra.emplace_back("k" + std::to_string(i), i);
+    }
+    doc.insert(extra.begin(), extra.end());
+    REQUIRE(3500 == doc.size());
+    CHECK(doc["k1500"].as<int>() == 1500);
+    CHECK(doc["k3499"].as<int>() == 3499);
+}
+
 #if defined(JSONCONS_HAS_STATEFUL_ALLOCATOR) && JSONCONS_HAS_STATEFUL_ALLOCATOR == 1
 
 #include <common/mock_stateful_allocator.hpp>
