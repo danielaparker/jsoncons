@@ -672,6 +672,15 @@ TEST_CASE("https://github.com/rgroshanrg/bigint SampleTest.cpp")
         CHECK((n - one) / d == q - one);
         CHECK((n - one) % d == d - one);
     }
+    SECTION("remainder zero when the divisor is scaled twice")
+    {
+        const jsoncons::bigint d("55340232221128654847"); // 3 * 2^64 - 1
+
+        CHECK(d / d == 1);
+        CHECK(d % d == 0);
+        CHECK((d << 11) % d == 0);
+        CHECK(((d << 11) + 5) % d == 5);
+    }
     SECTION("compare")
     {
         CHECK((a > b));

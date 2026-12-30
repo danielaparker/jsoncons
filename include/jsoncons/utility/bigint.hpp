@@ -1514,6 +1514,7 @@ private:
 
     void unnormalize(basic_bigint& rem, int x, bool secondDone) const
     {
+        rem.reduce(); // division requires an operand without leading zero words
         if (secondDone)
         {
             rem /= max_word;
@@ -1521,10 +1522,6 @@ private:
         if ( x > 0 )
         {
             rem >>= x;
-        }
-        else
-        {
-            rem.reduce();
         }
     }
  
