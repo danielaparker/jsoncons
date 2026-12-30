@@ -161,6 +161,10 @@ master (1.11.0 preview)
 
   - Git PR #873: bson: reject a null character in an element name or regex
 
+  - Git PR #874: toon: read back the strings, keys and field names that the encoder writes
+
+  - Git Issue #870: Fixed issue with tests failing since 1.10.0 on Gentoo i686 32 bit, cf PR #871  
+
 - Changes:
 
   - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has
