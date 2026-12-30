@@ -660,6 +660,18 @@ TEST_CASE("https://github.com/rgroshanrg/bigint SampleTest.cpp")
         //std::cout << expected << "\n";
         //std::cout << c << "\n";
     }
+    SECTION("divide when leading words are equal")
+    {
+        const jsoncons::bigint one(1);
+        const jsoncons::bigint n = (one << 192) + one;
+        const jsoncons::bigint d = (one << 64) + one;
+        const jsoncons::bigint q = (one << 128) - (one << 64) + one;
+
+        CHECK(n / d == q);
+        CHECK(n % d == 0);
+        CHECK((n - one) / d == q - one);
+        CHECK((n - one) % d == d - one);
+    }
     SECTION("compare")
     {
         CHECK((a > b));
