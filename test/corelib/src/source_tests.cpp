@@ -3,6 +3,7 @@
 
 #include <jsoncons/json.hpp>
 #include <jsoncons/source.hpp>
+#include <jsoncons/sink.hpp>
 #include <sstream>
 #include <vector>
 #include <utility>
@@ -278,8 +279,11 @@ TEST_CASE("stream_source with non-propagating allocator tests")
 
         source_type source2(alloc);
         source2 = std::move(source);
-        CHECK_FALSE(nullptr == source.buffer());
-        CHECK_FALSE(0 == source.chunk_size());
+        // The moved-from source is left empty, as with the propagating
+        // allocator path; it no longer shares the stream or the chunk.
+        CHECK(nullptr == source.buffer());
+        CHECK(0 == source.chunk_size());
+        CHECK(source.peek().eof);
 
         CHECK(1 == source2.position());
     }
@@ -772,4 +776,211 @@ TEST_CASE("bytes_source read from empty input")
     uint8_t b = 0;
     CHECK(0 == source.read(&b, 1));
     CHECK(source.eof());
+}
+
+TEST_CASE("stream_source move semantics tests (issue 878)")
+{
+    SECTION("allocator-extended move constructor, equal allocator")
+    {
+        using source_type = jsoncons::stream_source<char, propagating_allocator<char>>;
+        std::istringstream is("hello world hello world");
+        propagating_allocator<char> alloc(1);
+        source_type source(is, 8, alloc);
+        source_type source2(std::move(source), alloc);
+        CHECK('h' == source2.peek().value);
+        CHECK(nullptr == source.buffer());
+        CHECK(0 == source.chunk_size());
+        CHECK(0 == source.remaining());
+        CHECK(0 == source.position());
+        CHECK(source.peek().eof);
+        char buffer[8];
+        CHECK(0 == source.read(buffer, 8));
+    }
+
+    SECTION("allocator-extended move constructor, unequal allocator")
+    {
+        using source_type = jsoncons::stream_source<char, propagating_allocator<char>>;
+        std::istringstream is("0123456789abcdef");
+        source_type source(is, 16, propagating_allocator<char>(1));
+        char b{};
+        CHECK(1 == source.read(&b, 1));
+        source_type source2(std::move(source), propagating_allocator<char>(2));
+        CHECK(nullptr == source.buffer());
+        CHECK(0 == source.chunk_size());
+        CHECK(source.peek().eof);
+        char buffer[16]{};
+        CHECK(15 == source2.read(buffer, 15));
+        CHECK(std::string(buffer, 15) == "123456789abcdef");
+    }
+
+    SECTION("move assignment, non-propagating allocator, empty source")
+    {
+        using source_type = jsoncons::stream_source<char, non_propagating_allocator<char>>;
+        std::istringstream is("0123456789abcdef");
+        source_type destination(is, 16, non_propagating_allocator<char>(1));
+        char b{};
+        CHECK(1 == destination.read(&b, 1));
+        {
+            source_type source(non_propagating_allocator<char>(2));
+            destination = std::move(source);
+            CHECK(nullptr == source.buffer());
+            CHECK(source.peek().eof);
+        }
+        CHECK(destination.peek().eof);
+        char buffer[8];
+        CHECK(0 == destination.read(buffer, 8));
+    }
+
+    SECTION("move assignment, non-propagating allocator, unread bytes kept")
+    {
+        using source_type = jsoncons::stream_source<char, non_propagating_allocator<char>>;
+        std::istringstream is1("0123456789abcdef");
+        std::istringstream is2("ABCDEFGHIJKLMNOP");
+        source_type destination(is1, 16, non_propagating_allocator<char>(1));
+        source_type source(is2, 16, non_propagating_allocator<char>(2));
+        char b{};
+        CHECK(1 == destination.read(&b, 1));
+        CHECK(1 == source.read(&b, 1));
+        destination = std::move(source);
+        CHECK(nullptr == source.buffer());
+        CHECK(0 == source.chunk_size());
+        CHECK(source.peek().eof);
+        char buffer[16]{};
+        CHECK(15 == destination.read(buffer, 15));
+        CHECK(std::string(buffer, 15) == "BCDEFGHIJKLMNOP");
+        CHECK(16 == destination.position());
+    }
+
+    SECTION("move assignment, propagating allocator")
+    {
+        using source_type = jsoncons::stream_source<char, propagating_allocator<char>>;
+        std::istringstream is1("0123456789abcdef");
+        std::istringstream is2("ABCDEFGHIJKLMNOP");
+        source_type destination(is1, 16, propagating_allocator<char>(1));
+        source_type source(is2, 16, propagating_allocator<char>(2));
+        char b{};
+        CHECK(1 == destination.read(&b, 1));
+        CHECK(1 == source.read(&b, 1));
+        destination = std::move(source);
+        CHECK(nullptr == source.buffer());
+        CHECK(0 == source.chunk_size());
+        CHECK(source.peek().eof);
+        char buffer[16]{};
+        CHECK(15 == destination.read(buffer, 15));
+        CHECK(std::string(buffer, 15) == "BCDEFGHIJKLMNOP");
+    }
+
+    SECTION("self move assignment")
+    {
+        using source_type = jsoncons::stream_source<char, non_propagating_allocator<char>>;
+        std::istringstream is("0123456789abcdef");
+        source_type source(is, 16, non_propagating_allocator<char>(1));
+        char b{};
+        CHECK(1 == source.read(&b, 1));
+        source_type& alias = source;
+        source = std::move(alias);
+        char buffer[16]{};
+        CHECK(15 == source.read(buffer, 15));
+        CHECK(std::string(buffer, 15) == "123456789abcdef");
+    }
+}
+
+TEST_CASE("stream_sink move semantics tests (issue 878)")
+{
+    SECTION("move constructor, receiver destroyed before donor")
+    {
+        std::ostringstream os;
+        jsoncons::stream_sink<char> donor(os, 32);
+        donor.append("hello", 5);
+        {
+            jsoncons::stream_sink<char> receiver(std::move(donor));
+            receiver.append("!", 1);
+        }
+        CHECK(os.str() == "hello!");
+        // The moved-from donor must not write again or touch freed memory.
+        donor.append("x", 1);
+        donor.push_back('y');
+        donor.flush();
+        CHECK(os.str() == "hello!");
+    }
+
+    SECTION("move assignment flushes the destination first")
+    {
+        std::ostringstream os1;
+        std::ostringstream os2;
+        jsoncons::stream_sink<char> donor(os2, 32);
+        donor.append("hello", 5);
+        {
+            jsoncons::stream_sink<char> receiver(os1, 32);
+            receiver.append("old", 3);
+            receiver = std::move(donor);
+            receiver.append("!", 1);
+        }
+        CHECK(os1.str() == "old");
+        CHECK(os2.str() == "hello!");
+        donor.flush();
+        CHECK(os2.str() == "hello!");
+    }
+
+    SECTION("self move assignment")
+    {
+        std::ostringstream os;
+        jsoncons::stream_sink<char> sink(os, 32);
+        sink.append("abc", 3);
+        jsoncons::stream_sink<char>& alias = sink;
+        sink = std::move(alias);
+        sink.append("d", 1);
+        sink.flush();
+        CHECK(os.str() == "abcd");
+    }
+}
+
+TEST_CASE("binary_stream_sink move semantics tests (issue 878)")
+{
+    const uint8_t hello[5] = {'h', 'e', 'l', 'l', 'o'};
+
+    SECTION("move constructor, receiver destroyed before donor")
+    {
+        std::ostringstream os;
+        jsoncons::binary_stream_sink donor(os, 32);
+        donor.append(hello, 5);
+        {
+            jsoncons::binary_stream_sink receiver(std::move(donor));
+            receiver.push_back('!');
+        }
+        CHECK(os.str() == "hello!");
+        donor.push_back('x');
+        donor.flush();
+        CHECK(os.str() == "hello!");
+    }
+
+    SECTION("move assignment flushes the destination first")
+    {
+        std::ostringstream os1;
+        std::ostringstream os2;
+        jsoncons::binary_stream_sink donor(os2, 32);
+        donor.append(hello, 5);
+        {
+            jsoncons::binary_stream_sink receiver(os1, 32);
+            receiver.append(hello, 3);
+            receiver = std::move(donor);
+            receiver.push_back('!');
+        }
+        CHECK(os1.str() == "hel");
+        CHECK(os2.str() == "hello!");
+        donor.flush();
+        CHECK(os2.str() == "hello!");
+    }
+
+    SECTION("self move assignment")
+    {
+        std::ostringstream os;
+        jsoncons::binary_stream_sink sink(os, 32);
+        sink.append(hello, 3);
+        jsoncons::binary_stream_sink& alias = sink;
+        sink = std::move(alias);
+        sink.push_back('d');
+        sink.flush();
+        CHECK(os.str() == "held");
+    }
 }

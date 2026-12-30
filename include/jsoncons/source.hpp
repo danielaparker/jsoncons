@@ -100,63 +100,23 @@ private:
     std::size_t chunk_size_{0};
     value_type* data_end_{nullptr};
     std::size_t remaining_{0};
-public:
 
-    const Allocator& get_allocator() const
+    // Leave a moved-from source in a valid empty state: no chunk, no
+    // stream, and at end-of-file, so peek()/read()/destruction are safe.
+    void reset_to_empty() noexcept
     {
-        return alloc_;
+        chunk_ = nullptr;
+        chunk_size_ = 0;
+        data_end_ = nullptr;
+        remaining_ = 0;
+        position_ = 0;
+        stream_ptr_ = &null_is_;
+        sbuf_ = null_is_.rdbuf();
+        null_is_.clear(null_is_.rdstate() | std::ios::eofbit);
     }
 
-    stream_source(const Allocator& alloc = Allocator())
-        : alloc_(alloc), stream_ptr_(&null_is_), sbuf_(null_is_.rdbuf())
+    void take_stream_from(stream_source& other) noexcept
     {
-    }
-
-    // Noncopyable 
-    stream_source(const stream_source&) = delete;
-
-    stream_source(stream_source&& other) noexcept
-        : alloc_(other.alloc_), stream_ptr_(&null_is_), sbuf_(null_is_.rdbuf())
-    {
-        chunk_ = other.chunk_;
-        data_end_ = other.data_end_;
-        chunk_size_ = other.chunk_size_;
-        remaining_ = other.remaining_;
-        other.chunk_ = nullptr;
-        other.data_end_ = nullptr;
-        other.chunk_size_ = 0;
-        other.remaining_ = 0;
-
-        if (other.stream_ptr_ != &other.null_is_)
-        {
-            stream_ptr_ = other.stream_ptr_;
-            sbuf_ = other.sbuf_;
-            position_ = other.position_;
-            other.stream_ptr_ = &other.null_is_;
-            other.sbuf_ = other.null_is_.rdbuf();
-            other.position_ = 0;
-        }
-    }
-
-    stream_source(stream_source&& other, const Allocator& alloc) noexcept
-        : alloc_(alloc), stream_ptr_(&null_is_), sbuf_(null_is_.rdbuf()),
-          chunk_size_(other.chunk_size_), remaining_(other.remaining_)
-    {
-        if (alloc == other.get_allocator())
-        {
-            chunk_ = other.chunk_;
-            data_end_ = other.data_end_;
-            remaining_ = other.remaining_;
-            other.chunk_ = nullptr;
-            other.data_end_ = nullptr;
-            other.remaining_ = 0;
-        }
-        else if (other.chunk_ != nullptr)
-        {
-            chunk_ = std::allocator_traits<char_allocator_type>::allocate(alloc_, chunk_size_);
-            data_end_ = chunk_ + (other.data_end_ - other.chunk_);
-            std::memcpy(data_end_, other.data_end_, sizeof(value_type)*other.remaining_);
-        }
         if (other.stream_ptr_ != &other.null_is_)
         {
             stream_ptr_ = other.stream_ptr_;
@@ -169,6 +129,94 @@ public:
             sbuf_ = null_is_.rdbuf();
             position_ = 0;
         }
+    }
+
+    void deallocate_chunk() noexcept
+    {
+        if (chunk_ != nullptr)
+        {
+            std::allocator_traits<char_allocator_type>::deallocate(alloc_, chunk_, chunk_size_);
+            chunk_ = nullptr;
+        }
+    }
+public:
+
+    const Allocator& get_allocator() const
+    {
+        return alloc_;
+    }
+
+    stream_source(const Allocator& alloc = Allocator())
+        : alloc_(alloc), stream_ptr_(&null_is_), sbuf_(null_is_.rdbuf())
+    {
+        null_is_.clear(null_is_.rdstate() | std::ios::eofbit);
+    }
+
+    // Noncopyable 
+    stream_source(const stream_source&) = delete;
+
+    stream_source(stream_source&& other) noexcept
+        : alloc_(other.alloc_), stream_ptr_(&null_is_), sbuf_(null_is_.rdbuf())
+    {
+        chunk_ = other.chunk_;
+        data_end_ = other.data_end_;
+        chunk_size_ = other.chunk_size_;
+        remaining_ = other.remaining_;
+        if (chunk_ == nullptr)
+        {
+            chunk_size_ = 0;
+            data_end_ = nullptr;
+            remaining_ = 0;
+        }
+        take_stream_from(other);
+        other.reset_to_empty();
+    }
+
+    stream_source(stream_source&& other, const Allocator& alloc)
+        : alloc_(alloc), stream_ptr_(&null_is_), sbuf_(null_is_.rdbuf()),
+          chunk_size_(other.chunk_size_), remaining_(other.remaining_)
+    {
+        if (alloc == other.get_allocator())
+        {
+            chunk_ = other.chunk_;
+            data_end_ = other.data_end_;
+            if (chunk_ == nullptr)
+            {
+                chunk_size_ = 0;
+                data_end_ = nullptr;
+                remaining_ = 0;
+            }
+        }
+        else if (other.chunk_ != nullptr)
+        {
+            // Allocate and copy before touching `other`, so a throwing
+            // allocation leaves the source unchanged.
+            chunk_ = std::allocator_traits<char_allocator_type>::allocate(alloc_, chunk_size_);
+            if (chunk_ != nullptr)
+            {
+                data_end_ = chunk_ + (other.data_end_ - other.chunk_);
+                if (remaining_ > 0)
+                {
+                    std::memcpy(data_end_, other.data_end_, sizeof(value_type)*remaining_);
+                }
+            }
+            else
+            {
+                chunk_size_ = 0;
+                data_end_ = nullptr;
+                remaining_ = 0;
+            }
+            other.deallocate_chunk();
+        }
+        else
+        {
+            chunk_ = nullptr;
+            chunk_size_ = 0;
+            data_end_ = nullptr;
+            remaining_ = 0;
+        }
+        take_stream_from(other);
+        other.reset_to_empty();
     }
 
     stream_source(std::basic_istream<char_type>& is,
@@ -191,10 +239,7 @@ public:
 
     ~stream_source() noexcept
     {
-        if (chunk_)
-        {
-            std::allocator_traits<char_allocator_type>::deallocate(alloc_, chunk_, chunk_size_);
-        }
+        deallocate_chunk();
     }
 
     stream_source& operator=(const stream_source&) = delete;
@@ -202,50 +247,64 @@ public:
     void move_assignment(std::true_type, // propagate_on_container_move_assignment
         stream_source&& other) noexcept
     {
-        auto alloc = other.alloc_;
-        other.alloc_ = alloc_;
-        alloc_ = alloc;
-        std::swap(chunk_, other.chunk_);
-        std::swap(chunk_size_, other.chunk_size_);
-        std::swap(data_end_, other.data_end_);
-        std::swap(remaining_, other.remaining_);
-        if (other.stream_ptr_ != &other.null_is_)
+        if (this == &other)
         {
-            stream_ptr_ = other.stream_ptr_;
-            sbuf_ = other.sbuf_;
-            position_ = other.position_;
+            return;
         }
-        else
+        // Free the destination chunk with the destination allocator
+        // before adopting the source allocator and chunk.
+        deallocate_chunk();
+        alloc_ = other.alloc_;
+        chunk_ = other.chunk_;
+        chunk_size_ = other.chunk_size_;
+        data_end_ = other.data_end_;
+        remaining_ = other.remaining_;
+        if (chunk_ == nullptr)
         {
-            stream_ptr_ = &null_is_;
-            sbuf_ = null_is_.rdbuf();
-            position_ = 0;
+            chunk_size_ = 0;
+            data_end_ = nullptr;
+            remaining_ = 0;
         }
+        take_stream_from(other);
+        other.reset_to_empty();
     }
 
     void move_assignment(std::false_type, // not propagate_on_container_move_assignment
-        stream_source&& other) noexcept
+        stream_source&& other)
     {
-        chunk_size_ = other.chunk_size_;
-        chunk_ = std::allocator_traits<char_allocator_type>::allocate(alloc_, chunk_size_);
-        data_end_ = chunk_ + (other.data_end_ - other.chunk_);
-        remaining_ = other.remaining_;
-        std::memcpy(chunk_, other.chunk_, sizeof(value_type)*other.remaining_);
-        if (other.stream_ptr_ != &other.null_is_)
+        if (this == &other)
         {
-            stream_ptr_ = other.stream_ptr_;
-            sbuf_ = other.sbuf_;
-            position_ = other.position_;
+            return;
         }
-        else
+        // The allocators do not propagate, so copy the unread bytes into
+        // storage owned by the destination allocator. Allocate and copy
+        // first, so a throwing allocation leaves both objects unchanged.
+        value_type* new_chunk = nullptr;
+        value_type* new_data_end = nullptr;
+        if (other.chunk_ != nullptr)
         {
-            stream_ptr_ = &null_is_;
-            sbuf_ = null_is_.rdbuf();
-            position_ = 0;
+            new_chunk = std::allocator_traits<char_allocator_type>::allocate(alloc_, other.chunk_size_);
+            if (new_chunk != nullptr)
+            {
+                new_data_end = new_chunk + (other.data_end_ - other.chunk_);
+                if (other.remaining_ > 0)
+                {
+                    std::memcpy(new_data_end, other.data_end_,
+                                sizeof(value_type)*other.remaining_);
+                }
+            }
         }
+        deallocate_chunk();
+        chunk_ = new_chunk;
+        chunk_size_ = (new_chunk != nullptr) ? other.chunk_size_ : 0;
+        data_end_ = new_data_end;
+        remaining_ = (new_chunk != nullptr) ? other.remaining_ : 0;
+        take_stream_from(other);
+        other.deallocate_chunk();
+        other.reset_to_empty();
     }
 
-    stream_source& operator=(stream_source&& other) noexcept
+    stream_source& operator=(stream_source&& other)
     {
         move_assignment(typename std::allocator_traits<char_allocator_type>::propagate_on_container_move_assignment(),
             std::move(other));
@@ -440,6 +499,10 @@ private:
 
     std::size_t fill_buffer(value_type* chunk, std::size_t chunk_size)
     {
+        if (chunk == nullptr || chunk_size == 0)
+        {
+            return 0;
+        }
         if (stream_ptr_->eof())
         {
             return 0;
