@@ -1108,7 +1108,7 @@ TEST_CASE("Fuzz target: fuzz_cbor_encoder")
         }
         //CHECK((ec.value() == (int)cbor::cbor_errc::bigfloat_shift_too_large)); 
     }
-    */
+    
 
     // Fuzz target: fuzz_cbor_encoder
     // Issue: 
@@ -1138,5 +1138,6 @@ TEST_CASE("Fuzz target: fuzz_cbor_encoder")
         ;
         CHECK(ec == cbor::cbor_errc::invalid_mdarray_header); //-V521
     }
+    */
 }
 

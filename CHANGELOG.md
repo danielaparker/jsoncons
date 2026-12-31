@@ -165,9 +165,11 @@ master (1.11.0 preview)
 
   - Git Issue #870: Fixed issue with tests failing since 1.10.0 on Gentoo i686 32 bit, cf PR #871  
 
-  - Git Issue #876: jmespath: keep a pipe in a function argument from changing the next argument
+  - Git PR #876: jmespath: keep a pipe in a function argument from changing the next argument
 
-  - Git Issue #881: uri: end the authority at the first '/', '?' or '#'- #881
+  - Git PR #881: uri: end the authority at the first '/', '?' or '#'- #881
+
+  - Git PR #882: Fix move semantics in stream_source, stream_sink, and binary_stream_sink
 
 - Changes:
 
