@@ -11,7 +11,7 @@
 #include <system_error> 
 #include <type_traits> // std::enable_if
 
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/basic_json.hpp>
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/json_exception.hpp>

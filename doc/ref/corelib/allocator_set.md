@@ -1,7 +1,8 @@
 ### jsoncons::allocator_set
 
 ```cpp
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/allocator_set.hpp>           (until 1.11.0)
+#include <jsoncons/utility/allocator_set.hpp>   (since 1.11.0)
 
 template< 
     typename Alloc,typename TempAlloc

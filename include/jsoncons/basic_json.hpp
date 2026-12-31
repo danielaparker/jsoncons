@@ -25,7 +25,7 @@
 #include <utility> // std::move
 #include <vector>
 
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/config/version.hpp>
 #include <jsoncons/conv_error.hpp>

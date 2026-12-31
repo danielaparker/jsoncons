@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_ALLOCATOR_SET_HPP
-#define JSONCONS_ALLOCATOR_SET_HPP
+#ifndef JSONCONS_UTILITY_ALLOCATOR_SET_HPP
+#define JSONCONS_UTILITY_ALLOCATOR_SET_HPP
 
 #include <memory>
 
@@ -91,4 +91,4 @@ allocator_set<std::allocator<char>,TempAlloc> make_alloc_set(temp_alloc_arg_t, c
 
 } // namespace jsoncons
 
-#endif // JSONCONS_ALLOCATOR_SET_HPP
+#endif // JSONCONS_UTILITY_ALLOCATOR_SET_HPP

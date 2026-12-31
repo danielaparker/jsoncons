@@ -10,7 +10,7 @@
 #include <istream> // std::basic_istream
 #include <type_traits> // std::enable_if
 
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/utility/more_type_traits.hpp>
 #include <jsoncons/basic_json.hpp>

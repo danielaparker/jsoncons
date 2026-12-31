@@ -12,7 +12,7 @@
 #include <type_traits>
 
 #include <jsoncons/nonstd/compiler_support.hpp>
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/conv_error.hpp>
 #include <jsoncons/json_cursor.hpp>
 #include <jsoncons/basic_json.hpp>

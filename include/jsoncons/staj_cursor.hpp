@@ -17,7 +17,7 @@
 #include <type_traits>
 
 #include <jsoncons/config/jsoncons_config.hpp>
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/json_parser.hpp>
 #include <jsoncons/json_type.hpp>
 #include <jsoncons/json_visitor.hpp>
