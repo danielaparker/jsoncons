@@ -21,6 +21,7 @@
 #include <jsoncons/ser_common.hpp>
 #include <jsoncons/sink.hpp>
 #include <jsoncons/utility/bigint.hpp>
+#include <jsoncons/utility/binary.hpp>
 #include <jsoncons/utility/conversion.hpp>
 #include <jsoncons/utility/function_objects.hpp>
 
@@ -102,6 +103,7 @@ public:
     virtual void receive(span<const uint8_t> data) = 0;
     virtual void receive(span<const int16_t> data) = 0;
     virtual void receive(span<const uint16_t> data) = 0;
+    virtual void receive(half_arg_t, span<const uint16_t> data) = 0;
     virtual void receive(span<const int32_t> data) = 0;
     virtual void receive(span<const uint32_t> data) = 0;
     virtual void receive(span<const int64_t> data) = 0;
@@ -149,6 +151,30 @@ class typed_array_receiver_impl final
             v_.push_back(static_cast<value_type>(item));
         }
     }
+
+    void receive_impl(half_arg_t, span<const uint16_t> data)
+    {
+        receive_impl_(
+            typename std::integral_constant<bool, std::is_same<value_type,float>::value || std::is_same<value_type,double>::value>::type(),
+            half_arg,
+            data);
+    }
+
+    void receive_impl_(std::true_type, half_arg_t, span<const uint16_t> data)
+    {
+        using value_type = typename T::value_type;
+        v_.resize(data.size());
+
+        for (auto item : data)
+        {
+            v_.push_back(static_cast<value_type>(binary::decode_half(item)));
+        }
+    }
+
+    void receive_impl_(std::false_type, half_arg_t, span<const uint16_t>)
+    {
+        v_.clear();
+    }
 public:
     explicit typed_array_receiver_impl(T& v)
         : v_(v)
@@ -173,6 +199,11 @@ public:
     void receive(span<const uint16_t> data) override
     {
         receive_impl(data);
+    }
+
+    void receive(half_arg_t, span<const uint16_t> data) override
+    {
+        receive_impl(half_arg, data);
     }
 
     void receive(span<const int32_t> data) override
