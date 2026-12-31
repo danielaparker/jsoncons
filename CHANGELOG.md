@@ -165,6 +165,10 @@ master (1.11.0 preview)
 
   - Git Issue #870: Fixed issue with tests failing since 1.10.0 on Gentoo i686 32 bit, cf PR #871  
 
+  - Git Issue #876: jmespath: keep a pipe in a function argument from changing the next argument
+
+  - Git Issue #881: uri: end the authority at the first '/', '?' or '#'- #881
+
 - Changes:
 
   - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has
