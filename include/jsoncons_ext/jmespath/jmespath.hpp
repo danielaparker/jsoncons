@@ -2675,6 +2675,8 @@ namespace detail {
                         JSONCONS_ASSERT(!stack.empty());
                         arg_stack.push_back(std::move(stack.back()));
                         stack.pop_back();
+                        // A pipe in this argument must not change the current node of the next one.
+                        root_ptr = std::addressof(doc);
                         break;
                     }
                     case token_kind::function:
