@@ -18,7 +18,7 @@
 #include <utility> // std::move
 #include <vector>
 
-#include <jsoncons/allocator_holder.hpp>
+#include <jsoncons/utility/allocator_holder.hpp>
 #include <jsoncons/json_type.hpp>
 
 namespace jsoncons {

@@ -179,12 +179,12 @@ public:
         return parser_.is_typed_array();
     }
 
-    typed_array_tags array_tag() const final
+    typed_array_tags array_tag() const
     {
         return parser_.array_tag();
     }
 
-    jsoncons::span<uint8_t> array_buffer() final
+    jsoncons::span<uint8_t> array_buffer()
     {
         return parser_.array_buffer();
     }

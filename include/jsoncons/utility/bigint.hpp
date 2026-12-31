@@ -27,7 +27,7 @@
 #include <jsoncons/utility/more_type_traits.hpp>
 #include <jsoncons/utility/bignum_error.hpp>
 #include <jsoncons/utility/number_writers.hpp>
-#include <jsoncons/allocator_holder.hpp>
+#include <jsoncons/utility/allocator_holder.hpp>
 
 namespace jsoncons {
 

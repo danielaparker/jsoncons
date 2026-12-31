@@ -22,7 +22,7 @@
 #include <vector>
 
 #include <jsoncons/nonstd/compiler_support.hpp>
-#include <jsoncons/allocator_holder.hpp>
+#include <jsoncons/utility/allocator_holder.hpp>
 #include <jsoncons/json_array.hpp>
 #include <jsoncons/json_exception.hpp>
 

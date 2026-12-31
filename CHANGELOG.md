@@ -186,6 +186,8 @@ master (1.11.0 preview)
 
   - `semantic_tag::bigfloat` has been removed
 
+  - `array_tags()` has been made non-virtual in `basic_cbor_cursor` and removed from `basic_staj_cursor`.
+
 - Enhancements:
 
   - New cbor::ondemand API contributed by ky438 via PR #754 

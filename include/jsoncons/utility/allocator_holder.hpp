@@ -4,8 +4,8 @@
 
 // See https://github.com/danielaparker/jsoncons for latest version
 
-#ifndef JSONCONS_ALLOCATOR_HOLDER_HPP
-#define JSONCONS_ALLOCATOR_HOLDER_HPP
+#ifndef JSONCONS_UTILITY_ALLOCATOR_HOLDER_HPP
+#define JSONCONS_UTILITY_ALLOCATOR_HOLDER_HPP
 
 namespace jsoncons {
 
@@ -86,4 +86,4 @@ public:
 
 } // namespace jsoncons
 
-#endif // JSONCONS_ALLOCATOR_HOLDER_HPP
+#endif // JSONCONS_UTILITY_ALLOCATOR_HOLDER_HPP
