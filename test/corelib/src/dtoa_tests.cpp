@@ -75,6 +75,7 @@ TEST_CASE("test grisu3")
 
     check_dtoa(0, {"0.0"});
     check_dtoa(-0, {"0.0"});
+    check_dtoa(-0.0, {"-0.0"});
     check_dtoa(1, {"1.0"});
     check_dtoa(0.1, {"0.1"});
 

@@ -71,6 +71,10 @@ TEST_CASE("test_double_to_string")
     s = float_to_string<char>(x, std::numeric_limits<double>::digits10);
     CHECK(s == std::string("0.0"));
 
+    x = -0.0;
+    s = float_to_string<char>(x, std::numeric_limits<double>::digits10);
+    CHECK(s == std::string("-0.0"));
+
     x = 1;
     s = float_to_string<char>(x, std::numeric_limits<double>::digits10);
     CHECK(s == std::string("1.0"));
