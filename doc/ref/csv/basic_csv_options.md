@@ -29,7 +29,7 @@ line_delimiter|Not used. When reading, the parser accepts `\n`, `\r` and `\r\n`.
 field_delimiter|A character that indicates the end of a field.|Character to separate values.|**','**
 subfield_delimiter|A character that indicates the end of a single value in a multi-valued field.|Character to write between items in an array value.|No multivalued fields
 quote_char|A character to quote fields.|A character to quote fields.|**'"'**
-quote_escape_char|A character to escape quote characters occuring inside quoted fields. |Character to escape quote characters occurring inside quoted fields.|double quote character (quote character is doubled) 
+quote_escape_char|A character to escape quote characters, and itself, inside quoted fields. |Character to escape quote characters, and itself, inside quoted fields.|double quote character (quote character is doubled) 
 quote_style| |Indicates what [quote_style](quote_style_kind.md) to use when quoting fields. |**minimal**
 column_names|Use these column names when reading the file.|Write these column names to the header line.
 header_lines|Number of header lines in the CSV text.|**1** if assume_header is true, otherwise **0**

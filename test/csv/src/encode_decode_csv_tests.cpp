@@ -377,3 +377,54 @@ TEST_CASE("encode_csv allocator_set overloads")
 }
 
 #endif
+
+TEST_CASE("csv quote_escape_char that differs from quote_char")
+{
+    auto options = csv::csv_options{}
+        .quote_escape_char('\\');
+
+    SECTION("escape character inside quotes")
+    {
+        auto j = jsoncons::ojson::parse(R"([["a\\","\\","\\\\"],["C:\\new, old","x\\\"y","\"\\"]])");
+        std::string expected = R"("a\\","\\","\\\\"
+"C:\\new, old","x\\\"y","\"\\"
+)";
+
+        for (auto style : {csv::quote_style_kind::all, csv::quote_style_kind::nonnumeric})
+        {
+            auto write_options = csv::csv_options{options}.quote_style(style);
+            std::string buf;
+            csv::encode_csv(j, buf, write_options);
+            CHECK(buf == expected);
+            CHECK(csv::decode_csv<jsoncons::ojson>(buf, options) == j);
+        }
+    }
+
+    SECTION("unquoted values keep the escape character as it is")
+    {
+        auto j = jsoncons::ojson::parse(R"([["a\\b","\\","x\\,y"]])");
+        std::string buf;
+        csv::encode_csv(j, buf, options);
+        CHECK(buf == "a\\b,\\,\"x\\\\,y\"\n");
+        CHECK(csv::decode_csv<jsoncons::ojson>(buf, options) == j);
+    }
+
+    SECTION("column names")
+    {
+        auto j = jsoncons::ojson::parse(R"([{"a,\\":1,"\\\"b":2,"c\\d":3}])");
+        std::string buf;
+        csv::encode_csv(j, buf, options);
+        CHECK(buf == "\"a,\\\\\",\"\\\\\\\"b\",c\\d\n1,2,3\n");
+        auto read_options = csv::csv_options{options}.assume_header(true);
+        CHECK(csv::decode_csv<jsoncons::ojson>(buf, read_options) == j);
+    }
+
+    SECTION("other characters after the escape character are still an error")
+    {
+        std::error_code ec;
+        jsoncons::json_decoder<jsoncons::ojson> decoder;
+        csv::csv_string_reader reader(std::string("\"a\\b\"\n"), decoder, options);
+        reader.read(ec);
+        CHECK(ec == csv::csv_errc::invalid_escaped_char);
+    }
+}
