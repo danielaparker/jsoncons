@@ -192,7 +192,7 @@ master (1.11.0 preview)
 
 - Enhancements:
 
-  - New cbor::ondemand API contributed by ky438 via PR #754 
+  - New cbor::ondemand API initially contributed by ky438 via PR #754 
 
   - New cbor decode option **bigfloat_precision**, defaults to 34.
 
