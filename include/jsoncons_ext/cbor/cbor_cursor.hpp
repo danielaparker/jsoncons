@@ -356,6 +356,88 @@ private:
             }
         }
     }
+protected:
+void read_typed_array_impl(typed_array_receiver& receiver) override
+    {
+        if (is_typed_array())
+        {
+            switch (array_tag())
+            {
+                case typed_array_tags::int8:
+                {
+                    receiver.receive(
+                        typed_array_cast<const int8_t>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::uint8:
+                {
+                    receiver.receive(
+                        typed_array_cast<const uint8_t>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::int16:
+                {
+                    receiver.receive(
+                        typed_array_cast<const int16_t>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::uint16:
+                {
+                    receiver.receive(
+                        typed_array_cast<const uint16_t>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::int32:
+                {
+                    receiver.receive(
+                        typed_array_cast<const int32_t>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::uint32:
+                {
+                    receiver.receive(
+                        typed_array_cast<const uint32_t>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::int64:
+                {
+                    receiver.receive(
+                        typed_array_cast<const int64_t>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::uint64:
+                {
+                    receiver.receive(
+                        typed_array_cast<const uint64_t>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::float32:
+                {
+                    receiver.receive(
+                        typed_array_cast<const float>(
+                            array_buffer()));
+                    break;
+                }
+                case typed_array_tags::float64:
+                {
+                    receiver.receive(
+                        typed_array_cast<const double>(
+                            array_buffer()));
+                    break;
+                }
+            }
+
+            to_end_array();
+        }
+    }
 };
 
 using cbor_stream_cursor = basic_cbor_cursor<jsoncons::binary_stream_source>;

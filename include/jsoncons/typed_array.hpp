@@ -263,6 +263,119 @@ jsoncons::expected<std::size_t,std::errc> calculate_mdarray_size(jsoncons::span<
     return n;
 }
 
+class typed_array_receiver
+{
+public:
+    virtual ~typed_array_receiver() = default;
+
+    virtual void receive(span<const int8_t> data) = 0;
+    virtual void receive(span<const uint8_t> data) = 0;
+    virtual void receive(span<const int16_t> data) = 0;
+    virtual void receive(span<const uint16_t> data) = 0;
+    virtual void receive(span<const int32_t> data) = 0;
+    virtual void receive(span<const uint32_t> data) = 0;
+    virtual void receive(span<const int64_t> data) = 0;
+    virtual void receive(span<const uint64_t> data) = 0;
+    virtual void receive(span<const float> data) = 0;
+    virtual void receive(span<const double> data) = 0;
+};
+
+template <typename T>
+class typed_array_receiver_impl final
+    : public typed_array_receiver
+{
+    using value_type = typename T::value_type;
+
+    T& v_;
+
+    template <typename U>
+    void receive_impl(span<const U> data)
+    {
+        receive_impl_(
+            typename std::is_same<value_type,U>::type{},
+            data);
+    }
+
+    template <typename U>
+    void receive_impl_(std::true_type, span<const U> data)
+    {
+        v_.resize(data.size());
+
+        if (!data.empty())
+        {
+            std::memcpy(v_.data(), data.data(),
+                        data.size()*sizeof(U));
+        }
+    }
+
+    template <typename U>
+    void receive_impl_(std::false_type, span<const U> data)
+    {
+        v_.clear();
+        v_.reserve(data.size());
+
+        for (auto item : data)
+        {
+            v_.push_back(static_cast<value_type>(item));
+        }
+    }
+public:
+    explicit typed_array_receiver_impl(T& v)
+        : v_(v)
+    {
+    }
+
+    void receive(span<const int8_t> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const uint8_t> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const int16_t> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const uint16_t> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const int32_t> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const uint32_t> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const int64_t> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const uint64_t> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const float> data) override
+    {
+        receive_impl(data);
+    }
+
+    void receive(span<const double> data) override
+    {
+        receive_impl(data);
+    }
+};
+
 } // namespace jsoncons
 
 #endif // JSONCONS_TYPED_ARRAY_HPP

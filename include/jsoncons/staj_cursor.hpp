@@ -619,6 +619,17 @@ public:
     }
 
     template <typename T>
+    typename std::enable_if<
+        ext_traits::is_back_insertable<T>::value,
+        void
+    >::type
+    read_typed_array(T& v)
+    {
+        typed_array_receiver_impl<T> receiver(v);
+        read_typed_array_impl(receiver);
+    }
+
+    /*template <typename T>
     typename std::enable_if<ext_traits::is_back_insertable<T>::value,void>::type
     read_typed_array(T& v)
     {
@@ -839,6 +850,12 @@ public:
             }
             to_end_array();
         }
+    }*/
+protected:
+    virtual void read_typed_array_impl(
+        typed_array_receiver& /*receiver*/)
+    {
+        // Default unsupported-operation handling.
     }
 };
 
