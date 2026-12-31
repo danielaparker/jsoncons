@@ -419,6 +419,13 @@ void read_typed_array_impl(typed_array_receiver& receiver) override
                             array_buffer()));
                     break;
                 }
+                case typed_array_tags::half_float: // Legacy behaviour, needs to be changed to write to a floating point dest
+                {
+                    receiver.receive(
+                        typed_array_cast<uint16_t>(
+                            array_buffer()));
+                    break;
+                }
                 case typed_array_tags::float32:
                 {
                     receiver.receive(

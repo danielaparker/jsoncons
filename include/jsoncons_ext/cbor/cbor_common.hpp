@@ -247,6 +247,7 @@ size_t min_length_for_stringref(uint64_t index)
 namespace jsoncons {
 
 // Moved from jsoncons/typed_array.hpp
+// Legacy - needs to be replaced by or aliased to typed_array_type
 enum class typed_array_tags
 {
     uint8 = 1,
