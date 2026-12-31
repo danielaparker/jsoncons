@@ -468,7 +468,8 @@ namespace jsoncons {
           return is_absolute() && !encoded_authority().empty();
         }
 
-        uri base() const noexcept 
+        // Throws if the parts don't form a uri, e.g. an authority with no host
+        uri base() const 
         { 
             return uri{uri_encoded_part, scheme(), encoded_userinfo(), host(), port(), encoded_path(), 
                 jsoncons::string_view{}, jsoncons::string_view{}};
@@ -896,12 +897,18 @@ namespace jsoncons {
                                 ++i;
                                 break;
                             case '/':
+                            case '?':
+                            case '#':
+                                if (!validate_host(string_view{str.data() + start, i-start}))
+                                {
+                                    ec = uri_errc::invalid_character_in_host;
+                                    return uri{};
+                                }
                                 userinfo_part = std::make_pair(start,start);
                                 host_part = std::make_pair(start,i);
                                 port_part = std::make_pair(i,i);
                                 state = parse_state::expect_path;
                                 start = i;
-                                ++i;
                                 break;
                             default:
                                 ++i;
@@ -923,6 +930,8 @@ namespace jsoncons {
                                 ++i;
                                 break;
                             case '/':
+                            case '?':
+                            case '#':
                             {
                                 if (!validate_host(string_view{str.data() + start, colon_pos-start}))
                                 {
@@ -939,7 +948,6 @@ namespace jsoncons {
                                 port_part = std::make_pair(colon_pos+1,i);
                                 state = parse_state::expect_path;
                                 start = i;
-                                ++i;
                                 break;
                             }
                             default:
@@ -961,6 +969,19 @@ namespace jsoncons {
                                 start = i+1;
                                 ++i;
                                 break;
+                            case '/':
+                            case '?':
+                            case '#':
+                                if (!validate_host(string_view{str.data() + start, i-start}))
+                                {
+                                    ec = uri_errc::invalid_character_in_host;
+                                    return uri{};
+                                }
+                                host_part = std::make_pair(start,i);
+                                port_part = std::make_pair(i,i);
+                                state = parse_state::expect_path;
+                                start = i;
+                                break;
                             default:
                                 ++i;
                                 break;
@@ -970,6 +991,8 @@ namespace jsoncons {
                         switch (c)
                         {
                             case '/':
+                            case '?':
+                            case '#':
                                 if (!validate_port(string_view{str.data() + start, i-start}))
                                 {
                                     ec = uri_errc::invalid_port;
@@ -978,7 +1001,6 @@ namespace jsoncons {
                                 port_part = std::make_pair(start,i);
                                 state = parse_state::expect_path;
                                 start = i;
-                                ++i;
                                 break;
                             default:
                                 ++i;

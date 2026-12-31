@@ -824,3 +824,75 @@ TEST_CASE("uri IP-literal host tests")
         CHECK(uri.resolve(jsoncons::uri{"c"}).string() == "http://example.com:8080/a/c");
     }
 }
+
+TEST_CASE("uri authority termination tests")
+{
+    SECTION("a query ends the authority")
+    {
+        jsoncons::uri uri{"http://example.com?q=1"};
+
+        CHECK(uri.host() == jsoncons::string_view("example.com"));
+        CHECK(uri.encoded_path() == jsoncons::string_view(""));
+        CHECK(uri.encoded_query() == jsoncons::string_view("q=1"));
+    }
+    SECTION("a fragment ends the authority")
+    {
+        jsoncons::uri uri{"http://example.com#f"};
+
+        CHECK(uri.host() == jsoncons::string_view("example.com"));
+        CHECK(uri.encoded_fragment() == jsoncons::string_view("f"));
+    }
+    SECTION("a query ends a port")
+    {
+        std::error_code ec;
+        jsoncons::uri uri = jsoncons::uri::parse("http://example.com:8080?q=1", ec);
+
+        REQUIRE(!ec);
+        CHECK(uri.host() == jsoncons::string_view("example.com"));
+        CHECK(uri.port() == jsoncons::string_view("8080"));
+        CHECK(uri.encoded_query() == jsoncons::string_view("q=1"));
+    }
+    SECTION("a fragment ends a port")
+    {
+        std::error_code ec;
+        jsoncons::uri uri = jsoncons::uri::parse("http://example.com:8080#f", ec);
+
+        REQUIRE(!ec);
+        CHECK(uri.port() == jsoncons::string_view("8080"));
+        CHECK(uri.encoded_fragment() == jsoncons::string_view("f"));
+    }
+    SECTION("a path ends a host preceded by userinfo")
+    {
+        jsoncons::uri uri{"http://user@example.com/schemas/root.json"};
+
+        CHECK(uri.encoded_authority() == jsoncons::string_view("user@example.com"));
+        CHECK(uri.userinfo() == jsoncons::string_view("user"));
+        CHECK(uri.host() == jsoncons::string_view("example.com"));
+        CHECK(uri.encoded_path() == jsoncons::string_view("/schemas/root.json"));
+        CHECK(uri.resolve(jsoncons::uri{"child.json"}).string() == "http://user@example.com/schemas/child.json");
+    }
+    SECTION("a query and a fragment end a host preceded by userinfo")
+    {
+        jsoncons::uri uri{"http://user:pw@example.com?q=1#f"};
+
+        CHECK(uri.userinfo() == jsoncons::string_view("user:pw"));
+        CHECK(uri.host() == jsoncons::string_view("example.com"));
+        CHECK(uri.encoded_query() == jsoncons::string_view("q=1"));
+        CHECK(uri.encoded_fragment() == jsoncons::string_view("f"));
+    }
+    SECTION("a space in a host is rejected when a path follows")
+    {
+        std::error_code ec;
+        jsoncons::uri::parse("http://ex ample.com/a", ec);
+
+        CHECK(ec == jsoncons::uri_errc::invalid_character_in_host);
+    }
+    SECTION("base() reports an authority without a host instead of terminating")
+    {
+        std::error_code ec;
+        jsoncons::uri uri = jsoncons::uri::parse("http://user@", ec);
+
+        REQUIRE(!ec);
+        CHECK_THROWS(uri.base());
+    }
+}
