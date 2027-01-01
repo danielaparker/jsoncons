@@ -1377,7 +1377,8 @@ public:
 
         for ( size_type k = n; k > l; k-- )
         {
-            word_type q = DDquotient(rem[k], rem[k-1], d);
+            // If the leading words are equal, the quotient of the leading words does not fit in a word
+            word_type q = rem[k] < d ? DDquotient(rem[k], rem[k-1], d) : max_word;
             subtractmul( rem.data_ + (k - l - 1), denom.data_, l + 1, q );
             quot[k - l - 1] = q;
         }
@@ -1513,6 +1514,7 @@ private:
 
     void unnormalize(basic_bigint& rem, int x, bool secondDone) const
     {
+        rem.reduce(); // division requires an operand without leading zero words
         if (secondDone)
         {
             rem /= max_word;
@@ -1520,10 +1522,6 @@ private:
         if ( x > 0 )
         {
             rem >>= x;
-        }
-        else
-        {
-            rem.reduce();
         }
     }
  
