@@ -167,7 +167,9 @@ master (1.11.0 preview)
 
   - Git PR #876: jmespath: keep a pipe in a function argument from changing the next argument
 
-  - Git PR #881: uri: end the authority at the first '/', '?' or '#'- #881
+  - Git PR #880: bigint: fix two errors in divide
+
+  - Git PR #881: uri: end the authority at the first '/', '?' or '#'
 
   - Git PR #882: Fix move semantics in stream_source, stream_sink, and binary_stream_sink
 
@@ -315,6 +317,15 @@ Release 1.9.0
   JSONCONS_ALL_MEMBER_NAME_TRAITS, and JSONCONS_N_MEMBER_NAME_TRAITS now 
   generate decode traits that support decode without an intermediate 
   `basic_json` value.
+
+  - Add accessor `back()` to `basic_json` to access the last element in a 
+  json array, or the value part of the last member of a json object.
+
+  - Prior to 1.11.0, destruction of a `basic_json` value used an explicit 
+stack of pending work to flatten deeply nested arrays and objects.  This 
+could result in termination on allocation failure.  Destruction now uses 
+an iterative, bottom-up traversal that requires no dynamic memory 
+allocation.  
 
 Release 1.8.1
 -------------
