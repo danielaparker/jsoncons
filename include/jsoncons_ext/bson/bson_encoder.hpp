@@ -58,7 +58,7 @@ private:
         std::size_t index_{0};
 
         stack_item(jsoncons::bson::container_type type, std::size_t offset) noexcept
-           : type_(type), offset_(offset)
+           : type_(type), offset_(offset), name_offset_(offset)
         {
         }
 
@@ -77,6 +77,11 @@ private:
             name_offset_ = offset;
         }
 
+        std::size_t index() const
+        {
+            return index_;
+        }
+
         std::size_t next_index()
         {
             return index_++;
@@ -93,12 +98,15 @@ private:
         }
     };
 
+    using stack_item_allocator_type = typename std::allocator_traits<allocator_type>:: template rebind_alloc<stack_item>;
+    using byte_allocator_type = typename std::allocator_traits<allocator_type>:: template rebind_alloc<uint8_t>;
+
     sink_type sink_;
     std::size_t max_nesting_depth_;
     allocator_type alloc_;
 
-    std::vector<stack_item> stack_;
-    std::vector<uint8_t> buffer_;
+    std::vector<stack_item, stack_item_allocator_type> stack_;
+    std::vector<uint8_t, byte_allocator_type> buffer_;
 public:
 
     // Noncopyable and nonmoveable
@@ -118,7 +126,9 @@ public:
                                 const Allocator& alloc = Allocator())
        : sink_(std::forward<Sink>(sink)),
          max_nesting_depth_(static_cast<std::size_t>(options.max_nesting_depth())),
-         alloc_(alloc)
+         alloc_(alloc),
+         stack_(alloc),
+         buffer_(alloc)
     {
     }
 
@@ -167,8 +177,17 @@ private:
             before_value(jsoncons::bson::bson_type::document_type);
         }
 
-        stack_.emplace_back(jsoncons::bson::container_type::document, buffer_.size());
-        buffer_.insert(buffer_.end(), sizeof(int32_t), 0);
+        const std::size_t offset = buffer_.size();
+        JSONCONS_TRY
+        {
+            buffer_.insert(buffer_.end(), sizeof(int32_t), 0);
+            stack_.emplace_back(jsoncons::bson::container_type::document, offset);
+        }
+        JSONCONS_CATCH(...)
+        {
+            buffer_.resize(offset);
+            JSONCONS_RETHROW;
+        }
 
         JSONCONS_VISITOR_RETURN;
     }
@@ -213,8 +232,17 @@ private:
             }
             before_value(jsoncons::bson::bson_type::array_type);
         }
-        stack_.emplace_back(jsoncons::bson::container_type::array, buffer_.size());
-        buffer_.insert(buffer_.end(), sizeof(int32_t), 0);
+        const std::size_t offset = buffer_.size();
+        JSONCONS_TRY
+        {
+            buffer_.insert(buffer_.end(), sizeof(int32_t), 0);
+            stack_.emplace_back(jsoncons::bson::container_type::array, offset);
+        }
+        JSONCONS_CATCH(...)
+        {
+            buffer_.resize(offset);
+            JSONCONS_RETHROW;
+        }
         JSONCONS_VISITOR_RETURN;
     }
 
@@ -244,18 +272,32 @@ private:
 
     JSONCONS_VISITOR_RETURN_TYPE visit_key(const string_view_type& name, const ser_context&, std::error_code& ec) final
     {
+        if (stack_.empty())
+        {
+            ec = bson_errc::expected_bson_document;
+            JSONCONS_VISITOR_RETURN;
+        }
         if (JSONCONS_UNLIKELY(name.find(char_type()) != string_view_type::npos))
         {
             ec = bson_errc::invalid_cstring;
             JSONCONS_VISITOR_RETURN;
         }
-        stack_.back().member_offset(buffer_.size());
-        buffer_.push_back(0x00); // reserve space for code
-        for (auto c : name)
+        const std::size_t member_offset = buffer_.size();
+        JSONCONS_TRY
         {
-            buffer_.push_back(c);
+            buffer_.push_back(0x00); // reserve space for code
+            for (auto c : name)
+            {
+                buffer_.push_back(c);
+            }
+            buffer_.push_back(0x00);
         }
-        buffer_.push_back(0x00);
+        JSONCONS_CATCH(...)
+        {
+            buffer_.resize(member_offset);
+            JSONCONS_RETHROW;
+        }
+        stack_.back().member_offset(member_offset);
         JSONCONS_VISITOR_RETURN;
     }
 
@@ -590,10 +632,20 @@ private:
         }
         else
         {
-            buffer_.push_back(code);
-            std::string name = std::to_string(stack_.back().next_index());
-            buffer_.insert(buffer_.end(), name.begin(), name.end());
-            buffer_.push_back(0x00);
+            const std::size_t saved_size = buffer_.size();
+            std::string name = std::to_string(stack_.back().index());
+            JSONCONS_TRY
+            {
+                buffer_.push_back(code);
+                buffer_.insert(buffer_.end(), name.begin(), name.end());
+                buffer_.push_back(0x00);
+            }
+            JSONCONS_CATCH(...)
+            {
+                buffer_.resize(saved_size);
+                JSONCONS_RETHROW;
+            }
+            stack_.back().next_index();
         }
     }
 };

@@ -253,10 +253,22 @@ private:
     void read_next(std::error_code& ec)
     {
         parser_.restart();
-        while (!parser_.stopped())
+        JSONCONS_TRY
         {
-            parser_.parse(cursor_visitor_, ec);
-            if (JSONCONS_UNLIKELY(ec)) {return;}
+            while (!parser_.stopped())
+            {
+                parser_.parse(cursor_visitor_, ec);
+                if (JSONCONS_UNLIKELY(ec))
+                {
+                    cursor_visitor_.reset();
+                    return;
+                }
+            }
+        }
+        JSONCONS_CATCH(...)
+        {
+            cursor_visitor_.reset();
+            JSONCONS_RETHROW;
         }
     }
 

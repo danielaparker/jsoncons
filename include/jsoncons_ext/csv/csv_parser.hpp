@@ -281,11 +281,17 @@ namespace detail {
 
         void initialize(const std::vector<string_type, string_allocator_type>& column_names)
         {
+            std::vector<string_type, string_allocator_type> names(column_names_.get_allocator());
+            names.reserve(column_names.size());
+            std::vector<parse_event_vector_type, parse_event_vector_allocator_type> events(cached_events_.get_allocator());
+            events.reserve(column_names.size());
             for (const auto& name : column_names)
             {
-                column_names_.push_back(name);
-                cached_events_.emplace_back(alloc_);
+                names.push_back(name);
+                events.emplace_back(alloc_);
             }
+            column_names_.swap(names);
+            cached_events_.swap(events);
             name_index_ = 0;
             level_ = 0;
             level2_ = 0;
@@ -1880,17 +1886,17 @@ private:
     void end_value(basic_json_visitor<CharT>& visitor, 
         bool infer_types, std::error_code&  ec)
     {
-        if (enable_str_to_inf_ && buffer_ == inf_to_str_)
+        if (enable_str_to_inf_ && string_view_type(buffer_.data(), buffer_.size()) == string_view_type(inf_to_str_.data(), inf_to_str_.size()))
         {
             visitor.double_value(std::numeric_limits<double>::infinity(), semantic_tag::none, *this, ec);
             more_ = !cursor_mode_;
         }
-        else if (enable_str_to_neginf_ && buffer_ == neginf_to_str_)
+        else if (enable_str_to_neginf_ && string_view_type(buffer_.data(), buffer_.size()) == string_view_type(neginf_to_str_.data(), neginf_to_str_.size()))
         {
             visitor.double_value(-std::numeric_limits<double>::infinity(), semantic_tag::none, *this, ec);
             more_ = !cursor_mode_;
         }
-        else if (enable_str_to_nan_ && buffer_ == nan_to_str_)
+        else if (enable_str_to_nan_ && string_view_type(buffer_.data(), buffer_.size()) == string_view_type(nan_to_str_.data(), nan_to_str_.size()))
         {
             visitor.double_value(std::numeric_limits<double>::quiet_NaN(), semantic_tag::none, *this, ec);
             more_ = !cursor_mode_;
