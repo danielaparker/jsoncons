@@ -233,6 +233,7 @@ private:
     void escape_string(const CharT* s,
                        std::size_t length,
                        CharT quote_char, CharT quote_escape_char,
+                       bool quoted,
                        string_type& sink)
     {
         const CharT* begin = s;
@@ -240,10 +241,11 @@ private:
         for (const CharT* it = begin; it != end; ++it)
         {
             CharT c = *it;
-            if (c == quote_char)
+            // Inside quotes the escape character has to be escaped too, unquoted values are read as they are
+            if (c == quote_char || (quoted && c == quote_escape_char))
             {
                 sink.push_back(quote_escape_char); 
-                sink.push_back(quote_char);
+                sink.push_back(c);
             }
             else
             {
@@ -1339,7 +1341,7 @@ private:
         }
         string_type buf{alloc_};
         buf.push_back(quote_char_);
-        escape_string(name.data(), name.length(), quote_char_, quote_escape_char_, buf);
+        escape_string(name.data(), name.length(), quote_char_, quote_escape_char_, true, buf);
         buf.push_back(quote_char_);
         sink_.append(buf.data(), buf.length());
     }
@@ -1359,7 +1361,7 @@ private:
             quote = true;
             str.push_back(quote_char_);
         }
-        escape_string(s, length, quote_char_, quote_escape_char_, str);
+        escape_string(s, length, quote_char_, quote_escape_char_, quote, str);
         if (quote)
         {
             str.push_back(quote_char_);
