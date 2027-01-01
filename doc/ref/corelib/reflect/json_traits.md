@@ -149,7 +149,8 @@ struct json_traits<Json, ns::OptionalExample>
     template <typename Alloc, typename TempAlloc>
     static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const ns::OptionalExample& val)
     {
-        Json j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg);
+        // For jsoncons versions prior to 1.11.0, use aset.get_allocator().
+        Json j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg);
         j.try_emplace("text", val.text);
         if (val.optional)
         {
@@ -265,7 +266,8 @@ struct json_traits<Json, ns::book<Alloc>>
             return result_type(jsoncons::unexpect, conv_errc::not_map, "ns::book");
         }
 
-        auto val = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator());
+        // For jsoncons versions prior to 1.11.0, use aset.get_allocator().
+        auto val = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator());
 
         {
             auto it = j.find("author");
@@ -313,7 +315,8 @@ struct json_traits<Json, ns::book<Alloc>>
     template <typename Alloc, typename TempAlloc>
     static Json to_json(const allocator_set<Alloc, TempAlloc>& aset, const value_type& val)
     {
-        auto j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg);
+        // For jsoncons versions prior to 1.11.0, use aset.get_allocator().
+        auto j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg);
         j.try_emplace("author", val.author);
         j.try_emplace("title", val.title);
         j.try_emplace("price", val.price);

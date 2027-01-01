@@ -10,7 +10,7 @@
 #include <istream>
 #include <type_traits>
 
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/basic_json.hpp>
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/json_exception.hpp>
@@ -176,9 +176,9 @@ try_decode_csv(const allocator_set<Alloc,TempAlloc>& aset,
 
     std::error_code ec;   
 
-    json_decoder<T,TempAlloc> decoder(aset.get_allocator(), aset.get_temp_allocator());
+    json_decoder<T,TempAlloc> decoder(aset.result_allocator(), aset.temp_allocator());
 
-    basic_csv_reader<char_type,jsoncons::chars_source<char_type>,TempAlloc> reader(s,decoder,options,aset.get_temp_allocator());
+    basic_csv_reader<char_type,jsoncons::chars_source<char_type>,TempAlloc> reader(s,decoder,options,aset.temp_allocator());
     reader.read(ec);
     if (JSONCONS_UNLIKELY(ec))
     {
@@ -205,7 +205,7 @@ try_decode_csv(const allocator_set<Alloc,TempAlloc>& aset,
     std::error_code ec;   
 
     basic_csv_cursor<char_type,chars_source<char_type>,TempAlloc> cursor(
-        std::allocator_arg, aset.get_temp_allocator(), s, options, ec);
+        std::allocator_arg, aset.temp_allocator(), s, options, ec);
     if (JSONCONS_UNLIKELY(ec))
     {
         return result_type{jsoncons::unexpect, ec, cursor.line(), cursor.column()};
@@ -228,10 +228,10 @@ try_decode_csv(const allocator_set<Alloc,TempAlloc>& aset,
 
     std::error_code ec;   
 
-    json_decoder<T,TempAlloc> decoder(aset.get_allocator(), aset.get_temp_allocator());
+    json_decoder<T,TempAlloc> decoder(aset.result_allocator(), aset.temp_allocator());
 
-    basic_csv_reader<char_type,stream_source_type,TempAlloc> reader(stream_source_type(is,aset.get_temp_allocator()),
-        decoder, options, aset.get_temp_allocator());
+    basic_csv_reader<char_type,stream_source_type,TempAlloc> reader(stream_source_type(is,aset.temp_allocator()),
+        decoder, options, aset.temp_allocator());
     reader.read(ec);
     if (JSONCONS_UNLIKELY(ec))
     {
@@ -255,7 +255,7 @@ try_decode_csv(const allocator_set<Alloc,TempAlloc>& aset,
 
     std::error_code ec;   
     basic_csv_cursor<CharT,stream_source<CharT>,TempAlloc> cursor(
-        std::allocator_arg, aset.get_temp_allocator(), is, options, ec);
+        std::allocator_arg, aset.temp_allocator(), is, options, ec);
     if (JSONCONS_UNLIKELY(ec))
     {
         return result_type{jsoncons::unexpect, ec, cursor.line(), cursor.column()};

@@ -25,6 +25,7 @@
 #include <jsoncons/utility/binary.hpp>
 #include <jsoncons/utility/small_stack.hpp>
 #include <jsoncons/utility/more_type_traits.hpp>
+#include <jsoncons/utility/container_utils.hpp>
 
 // Zero-copy access to CBOR data in its encoded form. Reading checks
 // structural well-formedness once; the resulting items cannot fail.
@@ -63,6 +64,8 @@ public:
     }
 };
 
+constexpr std::size_t read_options::default_max_nesting_depth;
+
 struct utf8_validation
 {
     bool operator()(const uint8_t* p, uint64_t length) const noexcept
@@ -79,13 +82,6 @@ struct no_utf8_validation
     }
 };
 
-inline
-std::size_t tag_size(uint8_t initial) noexcept
-{
-    unsigned ai = initial & 0x1F;
-    return ai < 24 ? 1 : 1 + (1u << (ai - 24));
-}
-
 enum class access_errc
 {
     success = 0,
@@ -93,7 +89,8 @@ enum class access_errc
     result_out_of_range,
     type_mismatch,
     non_contiguous,
-    key_not_found, 
+    key_not_found,
+    invalid_utf8, 
 };
 
 class access_error_category_impl
@@ -120,6 +117,8 @@ public:
                 return "The CBOR value's type is incompatible with the requested type";
             case access_errc::non_contiguous:
                 return "A zero-copy view cannot be returned";
+            case access_errc::invalid_utf8:
+                return "The text string contains invalid UTF-8";
             default:
                 return "Unknown access error";
         }
@@ -270,68 +269,94 @@ public:
     }
 };
 
+inline bool check_msb_clear(
+    jsoncons::span<const uint8_t> bytes,
+    std::size_t element_size,
+    std::size_t& next_msb) noexcept
+{
+    while (next_msb < bytes.size())
+    {
+        if ((bytes[next_msb] & 0x80) != 0)
+        {
+            return false;
+        }
+
+        // Avoid overflow when advancing to the next element.
+        if (bytes.size() - next_msb <= element_size)
+        {
+            next_msb = element_size - (bytes.size() - next_msb);
+            return true;
+        }
+
+        next_msb += element_size;
+    }
+
+    next_msb -= bytes.size();
+    return true;
+}
+
 inline
 cbor_errc read_unsigned_integer(uint8_t info, const uint8_t*& pos, const uint8_t* end, uint64_t& value)
 {
-        if (info < 24)
+    if (info < 24)
+    {
+        value = info;
+        return cbor_errc{};
+    }
+
+    const uint8_t* p = pos;
+    switch (info)
+    {
+        case 0x18: // Unsigned integer (one-byte uint8_t follows)
         {
-            value = info;
+            if (static_cast<std::size_t>(end - p) < 1)
+            {
+                return  cbor_errc::length_too_large;
+            }
+            value = *p;
+            pos = ++p;
             return cbor_errc{};
         }
-
-        const uint8_t* p = pos;
-        switch (info)
+        case 0x19: // Unsigned integer (two-byte uint16_t follows)
         {
-            case 0x18: // Unsigned integer (one-byte uint8_t follows)
+            const std::size_t length = 2;
+            if (static_cast<std::size_t>(end - p) < length)
             {
-                if (static_cast<std::size_t>(end - p) < 1)
-                {
-                    return  cbor_errc::length_too_large;
-                }
-                value = *p;
-                pos = ++p;
-                return cbor_errc{};
+                return  cbor_errc::length_too_large;
             }
-            case 0x19: // Unsigned integer (two-byte uint16_t follows)
-            {
-                const std::size_t length = 2;
-                if (static_cast<std::size_t>(end - p) < length)
-                {
-                    return  cbor_errc::length_too_large;
-                }
-                value = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
-                p += length;
-                pos = p;
-                return cbor_errc{};
-            }
-            case 0x1a: // Unsigned integer (four-byte uint32_t follows)
-            {
-                const std::size_t length = 4;
-                if (static_cast<std::size_t>(end - p) < length)
-                {
-                    return  cbor_errc::length_too_large;
-                }
-                value = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
-                p += length;
-                pos = p;
-                return cbor_errc{};
-            }
-            case 0x1b: // Unsigned integer (eight-byte uint64_t follows)
-            {
-                const std::size_t length = 8;
-                if (static_cast<std::size_t>(end - p) < length)
-                {
-                    return  cbor_errc::length_too_large;
-                }
-                value = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
-                p += length;
-                pos = p;
-                return cbor_errc{};
-            }
-            default:
-                return info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
+            value = binary::big_to_native<uint16_t>(p, sizeof(uint16_t));
+            p += length;
+            pos = p;
+            return cbor_errc{};
         }
+        case 0x1a: // Unsigned integer (four-byte uint32_t follows)
+        {
+            const std::size_t length = 4;
+            if (static_cast<std::size_t>(end - p) < length)
+            {
+                return  cbor_errc::length_too_large;
+            }
+            value = binary::big_to_native<uint32_t>(p, sizeof(uint32_t));
+            p += length;
+            pos = p;
+            return cbor_errc{};
+        }
+        case 0x1b: // Unsigned integer (eight-byte uint64_t follows)
+        {
+            const std::size_t length = 8;
+            if (static_cast<std::size_t>(end - p) < length)
+            {
+                return  cbor_errc::length_too_large;
+            }
+            value = binary::big_to_native<uint64_t>(p, sizeof(uint64_t));
+            p += length;
+            pos = p;
+            return cbor_errc{};
+        }
+        default:
+            return info == jsoncons::cbor::detail::additional_info::indefinite_length ? cbor_errc::unknown_type : cbor_errc::reserved_additional_info;
     }
+}
 
 // Iterates an item's leading tag numbers.
 class tag_iterator
@@ -388,13 +413,13 @@ private:
 
     void advance() noexcept
     {
-        if (pos_ == nullptr || pos_ >= stop_ || get_major_type(*pos_) != cbor_major_type::tag)
+        if (pos_ == nullptr || pos_ >= stop_ || decode_major_type(*pos_) != cbor_major_type::tag)
         {
             pos_ = nullptr;
             return;
         }
 
-        const uint8_t info = get_additional_info(*pos_++);
+        const uint8_t info = decode_additional_info(*pos_++);
         cbor_errc ec = read_unsigned_integer(info, pos_, stop_, value_);
         if (ec != cbor_errc{})
         {
@@ -416,7 +441,7 @@ public:
     bool empty() const noexcept { return first_ == stop_; }
     uint64_t front() const noexcept {return empty() ? no_tag : *begin();}
 
-private:
+//private:
     friend class cbor_item;
     tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
@@ -431,10 +456,10 @@ class reverse_tag_iterator
     {
         const uint8_t* last = nullptr;
 
-        for (auto p = begin; p < end && get_major_type(*p) == cbor_major_type::tag; )
+        for (auto p = begin; p < end && decode_major_type(*p) == cbor_major_type::tag; )
         {
             last = p;
-            std::size_t size = tag_size(*p);
+            std::size_t size = head_size(decode_additional_info(*p));
             if ((std::size_t(end - p)) < size)
             {
                 break;
@@ -452,7 +477,7 @@ class reverse_tag_iterator
             return 0;
         }
 
-        uint8_t info = get_additional_info(*p);
+        uint8_t info = decode_additional_info(*p);
         ++p;
         uint64_t value{0};
         read_unsigned_integer(info, p, end, value);
@@ -495,11 +520,14 @@ public:
         return tmp;
     }
 
-    friend bool operator==(
-        const reverse_tag_iterator& a,
-        const reverse_tag_iterator& b) noexcept
+    friend bool operator==(const reverse_tag_iterator& a, const reverse_tag_iterator& b) noexcept
     {
         return a.current_ == b.current_;
+    }
+
+    friend bool operator!=(const reverse_tag_iterator& a, const reverse_tag_iterator& b) noexcept
+    {
+        return a.current_ != b.current_;
     }
 };
 
@@ -516,12 +544,21 @@ public:
     bool empty() const noexcept { return first_ == stop_; }
     uint64_t front() const noexcept {return empty() ? no_tag : *begin();}
 
-private:
+//private:
     friend class cbor_item;
     reverse_tag_view(const uint8_t* first, const uint8_t* stop) noexcept : first_(first), stop_(stop) {}
 };
 
-namespace ondemand_detail {
+struct identity_transform
+{
+    template <typename T>
+    constexpr T operator()(T value) const noexcept
+    {
+        return value;
+    }
+};
+
+namespace detail {
 
     JSONCONS_INLINE_CONSTEXPR cbor_type simple_types[32] =
     {
@@ -594,10 +631,9 @@ namespace ondemand_detail {
 
     struct item_head
     {
-        cbor::cbor_major_type major_type{};
-        uint8_t additional_info{0};
-        cbor_type type{};
-        uint64_t value{0};
+        cbor::cbor_major_type major_type;
+        uint8_t additional_info;
+        uint64_t value;
 
         item_head() noexcept = default;
 
@@ -624,6 +660,8 @@ namespace ondemand_detail {
         }
     };
 
+    static_assert(std::is_trivial<item_head>::value,
+        "item_head must be trivial");
     static_assert(std::is_trivially_copyable<item_head>::value,
         "item_head must be trivially copyable");
     static_assert(std::is_trivially_copy_constructible<item_head>::value,
@@ -632,6 +670,8 @@ namespace ondemand_detail {
         "item_head must be trivially copy assignable");
     static_assert(std::is_trivially_destructible<item_head>::value,
         "item_head must be trivially destructible");
+
+// Read functions
 
     inline
     expected<item_head,cbor_errc> read_head(const uint8_t*& p, const uint8_t* end)
@@ -644,8 +684,8 @@ namespace ondemand_detail {
         }
 
         const uint8_t initial = *p++;
-        cbor::cbor_major_type major_type = static_cast<cbor::cbor_major_type>(initial >> 5);
-        uint8_t additional_info = initial & 0x1f;
+        cbor::cbor_major_type major_type = cbor::decode_major_type(initial);
+        uint8_t additional_info = cbor::decode_additional_info(initial);
         uint64_t value = 0;
 
         if (additional_info == cbor::detail::additional_info::indefinite_length)
@@ -686,9 +726,9 @@ namespace ondemand_detail {
         }
 
         uint64_t tag{cbor::no_tag};
-        while (p < end && get_major_type(*p) == cbor_major_type::tag)
+        while (p < end && decode_major_type(*p) == cbor_major_type::tag)
         {
-            uint8_t info = get_additional_info(*p++);
+            uint8_t info = decode_additional_info(*p++);
             cbor_errc ec = read_unsigned_integer(info, p, end, tag);
             if (ec != cbor_errc{})
             {
@@ -696,31 +736,7 @@ namespace ondemand_detail {
             }
         }
 
-        auto head_result = read_head(p, end);
-        if (!head_result)
-        {
-            return head_result;
-        }
-
-        item_head& head(*head_result);
-
-        // set cbor_type
-        if (head.major_type == cbor_major_type::simple)
-        {
-            head.type = simple_types[head.additional_info];
-        }
-        else
-        {
-            head.type = static_cast<cbor_type>(
-                static_cast<uint8_t>(head.major_type) << 5);
-
-            if (tag != cbor::no_tag)
-            {
-                head.type = classify_tag(tag, head.type);
-            }
-        }
-
-        return head_result;
+        return read_head(p, end);
     }
 
     template <typename Validation>
@@ -809,149 +825,198 @@ namespace ondemand_detail {
     constexpr uint64_t indefinite_map_key_marker = UINT64_MAX - 1;
     constexpr uint64_t indefinite_map_value_marker = UINT64_MAX - 2;
 
-    // Definite counts are capped just past what the remaining input could
-    // hold, as every item takes at least one byte. A capped container still
-    // fails at its first malformed item, or with EOF if there is none, and
-    // no count collides with a marker.
-    inline uint64_t remaining_items(const item_head& head, std::size_t available) noexcept
+    // Cap definite-length counts just beyond what the remaining input can
+    // accommodate, since each item requires at least one byte and each map
+    // entry requires at least two. This prevents count overflow and collisions
+    // with indefinite-length markers while preserving error reporting at the
+    // first malformed item or unexpected EOF.
+    inline uint64_t remaining_items(
+        const item_head& head,
+        std::size_t available) noexcept
     {
-        const bool is_map = head.major_type == cbor::cbor_major_type::map;
+        const bool is_map =
+            head.major_type == cbor::cbor_major_type::map;
+
         if (head.indefinite())
         {
-            return is_map ? indefinite_map_key_marker : indefinite_array_marker;
+            return is_map
+                ? indefinite_map_key_marker
+                : indefinite_array_marker;
         }
+
         const uint64_t limit = static_cast<uint64_t>(available);
-        return is_map ? 2 * (std::min)(head.value, limit / 2 + 1)
-                      : (std::min)(head.value, limit + 1);
+
+        if (is_map)
+        {
+            return 2 * (std::min)(head.value, limit / 2 + 1);
+        }
+
+        return (std::min)(head.value, limit + 1);
     }
 
-    // Skips the array or map whose head has just been read. Iterative, so
-    // depth is bounded by max_nesting_depth rather than the call stack. The
-    // innermost level's count is `current`; enclosing levels are pushed on
-    // `open`, above a root level of zero.
-    template <typename Validation>
-    cbor_errc skip_container(const uint8_t*& p, const uint8_t* end, item_head head,
-        std::size_t max_nesting_depth, Validation validation)
-    {
-        const std::size_t depth_limit = max_nesting_depth > 0 ? static_cast<std::size_t>(max_nesting_depth) : 0;
+    // Skips the remainder of an item whose head has just been read.
+    // Traverses containers iteratively, with nesting bounded by
+    // max_nesting_depth rather than the call stack. The innermost
+    // container's state is held in `current`; enclosing states are
+    // saved on `open`, above a root state of zero.
 
+    template <typename Validation>
+    cbor_errc skip_value(const uint8_t*& p,
+                             const uint8_t* end,
+                             item_head head,
+                             std::size_t max_nesting_depth,
+                             Validation validation)
+    {
         small_stack<uint64_t, 32> open;
         uint64_t current = 0;
 
         for (;;)
         {
-            // Open the container in `head`.
-            if (JSONCONS_UNLIKELY(open.size() >= depth_limit))
+            if (head.is_container())
             {
-                return cbor_errc::max_nesting_depth_exceeded;
-            }
-            const uint64_t remaining = remaining_items(head, static_cast<std::size_t>(end - p));
-            if (remaining != 0)
-            {
-                open.push(current);
-                current = remaining;
-            }
-
-            // Walk items in place until the next container head.
-            for (;;)
-            {
-                // Close finished levels, then count off the next item.
-                if (current != 0 && current < indefinite_map_value_marker)
+                if (JSONCONS_UNLIKELY(
+                        open.size() >= max_nesting_depth))
                 {
-                    --current;
-                }
-                else if (current == 0)
-                {
-                    if (open.empty())
-                    {
-                        return cbor_errc{};
-                    }
-                    current = open.pop();
-                    continue;
-                }
-                else if (current == indefinite_map_value_marker)
-                {
-                    current = indefinite_map_key_marker;
-                }
-                else // at an element or entry boundary, where a break may close the level
-                {
-                    if (p >= end)
-                    {
-                        return cbor_errc::unexpected_eof;
-                    }
-                    if (*p == 0xff)
-                    {
-                        ++p;
-                        current = open.pop();
-                        continue;
-                    }
-                    if (current == indefinite_map_key_marker)
-                    {
-                        current = indefinite_map_value_marker;
-                    }
+                    return cbor_errc::max_nesting_depth_exceeded;
                 }
 
-                auto head_result = read_value_head(p, end);
-                if (!head_result)
+                const uint64_t remaining =
+                    remaining_items(
+                        head, static_cast<std::size_t>(end - p));
+
+                if (remaining != 0)
                 {
-                    return head_result.error();
+                    open.push(current);
+                    current = remaining;
                 }
-                head = *head_result;
-                if (head.is_container())
-                {
-                    break;
-                }
-                auto ec = skip_scalar_or_string(head, p, end, validation);
+            }
+            else
+            {
+                auto ec = skip_scalar_or_string(
+                    head, p, end, validation);
+
                 if (ec != cbor_errc{})
                 {
                     return ec;
                 }
             }
-        }
-    }
 
-    // Returns the end of a checked item whose head has just been read.
-    // Definite-length containers need no stack: their counts add up to one
-    // count of items left. Indefinite-length containers use skip_container.
-    inline const uint8_t* skip_checked(const uint8_t* p, const uint8_t* end, item_head head)
-    {
-        const uint8_t* const content = p;
-        const item_head first = head;
-        cbor_errc ec{};
-        uint64_t left = 0;
-        for (;;)
-        {
-            if (head.is_container())
+            // Find the next item, unwinding completed containers.
+            for (;;)
             {
-                if (head.indefinite())
+                if (current == 0)
                 {
-                    p = content;
-                    ec = skip_container(p, end, first, (std::numeric_limits<int>::max)(), no_utf8_validation{});
-                    assert(ec == cbor_errc{});
-                    (void)ec;
-                    return p;
+                    if (open.empty())
+                    {
+                        return cbor_errc{};
+                    }
+
+                    current = open.pop();
+                    continue;
                 }
-                left += head.major_type == cbor::cbor_major_type::map ? 2 * head.value : head.value;
+
+                if (current < indefinite_map_value_marker)
+                {
+                    --current;
+                    break;
+                }
+
+                if (current == indefinite_map_value_marker)
+                {
+                    current = indefinite_map_key_marker;
+                    break;
+                }
+
+                // Indefinite array element or map key.
+                if (p == end)
+                {
+                    return cbor_errc::unexpected_eof;
+                }
+
+                if (*p == 0xff)
+                {
+                    ++p;
+                    current = open.pop();
+                    continue;
+                }
+
+                if (current == indefinite_map_key_marker)
+                {
+                    current = indefinite_map_value_marker;
+                }
+
+                break;
             }
-            else
-            {
-                ec = skip_scalar_or_string(head, p, end, no_utf8_validation{});
-                assert(ec == cbor_errc{});
-            }
-            if (left == 0)
-            {
-                return p;
-            }
-            --left;
+
             auto head_result = read_value_head(p, end);
-            assert(head_result);
+            if (!head_result)
+            {
+                return head_result.error();
+            }
+
             head = *head_result;
         }
     }
 
+// Returns the end of a previously validated item whose head has just
+// been read. Definite-length containers are traversed without a stack
+// by accumulating their item counts. Indefinite-length containers are
+// skipped in place using skip_value, without restarting the traversal.
+
+inline const uint8_t* skip_checked(
+    const uint8_t* p,
+    const uint8_t* end,
+    item_head head)
+{
+    uint64_t left = 0;
+
+    for (;;)
+    {
+        if (head.is_container())
+        {
+            if (head.indefinite())
+            {
+                auto ec = skip_value(
+                    p, end, head,
+                    (std::numeric_limits<std::size_t>::max)(),
+                    no_utf8_validation{});
+
+                assert(ec == cbor_errc{});
+                (void)ec;
+            }
+            else
+            {
+                left +=
+                    head.major_type == cbor::cbor_major_type::map
+                    ? 2 * head.value
+                    : head.value;
+            }
+        }
+        else
+        {
+            auto ec = skip_scalar_or_string(
+                head, p, end, no_utf8_validation{});
+
+            assert(ec == cbor_errc{});
+            (void)ec;
+        }
+
+        if (left == 0)
+        {
+            return p;
+        }
+
+        --left;
+
+        auto head_result = read_value_head(p, end);
+        assert(head_result);
+        head = *head_result;
+    }
+}
+
     struct item_access;
 
-} // namespace ondemand_detail
+} // namespace detail
 
 // A zero-copy view of one complete, structurally well-formed CBOR item:
 // its leading tags, head and content. Obtained only from read_sequence, read_item
@@ -966,6 +1031,7 @@ class cbor_item
     uint64_t value_;
     const uint8_t* content_{nullptr};   // first byte after the untagged head
 public:
+    friend expected<void, access_error > validate_utf8(const cbor_item& item) noexcept;
 
     // Helper types
     struct full_integer;
@@ -1034,12 +1100,14 @@ public:
 
     typed_array_type element_type() const noexcept
     {
-        if (reverse_tags().empty())
+        const auto tags = reverse_tags();
+        if (tags.empty())
         {
             return typed_array_type{};
         }
-        uint64_t tag = *(reverse_tags().begin());
-        return to_typed_array_type(tag);
+        const uint64_t tag = tags.front();
+
+        return typed_array_element_type(tag);
     }
 
     // The head's argument (RFC 8949 3): an integer's value, a string's
@@ -1053,13 +1121,6 @@ public:
     bool indefinite() const noexcept
     {
         return additional_info_ == cbor::detail::additional_info::indefinite_length;
-    }
-
-    // Size of an encoded head, from its additional information.
-    inline std::size_t head_size() const noexcept
-    {
-        return additional_info_ < 24 || indefinite()
-            ? 1 : 1 + (std::size_t(1) << (additional_info_ - 24));
     }
 
     class child_iterator;
@@ -1128,11 +1189,11 @@ public:
     // copy_typed_array
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
-        ext_traits::is_fixed_width_signed_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type = 0>
+        ext_traits::is_fixed_width_unsigned_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
-        ext_traits::is_fixed_width_unsigned_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type = 0>
+        ext_traits::is_fixed_width_signed_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
     template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
@@ -1145,9 +1206,9 @@ public:
         sizeof(typename ResizableArray::value_type) == sizeof(uint64_t)*2, int>::type = 0>
     access_result<void> copy_typed_array(ResizableArray& dest) const;
 
-    // Floating point
+    // copy_array
 
-    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
         ext_traits::has_nothrow_clear<BackInsertable>::value &&
         std::is_floating_point<typename BackInsertable::value_type>::value && 
         sizeof(typename BackInsertable::value_type) == sizeof(double), int>::type = 0>
@@ -1185,6 +1246,24 @@ public:
         sizeof(int64_t) < sizeof(typename BackInsertable::value_type), int>::type = 0>
     access_result<void> copy_array(BackInsertable& dest) const;
 
+    template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+        ext_traits::has_nothrow_clear<BackInsertable>::value &&
+        std::is_same<typename BackInsertable::value_type,bool>::value, int>::type = 0>
+    access_result<void> copy_array(BackInsertable& dest) const;
+
+    template <typename BackEmplaceable,typename std::enable_if<ext_traits::is_back_emplaceable<BackEmplaceable>::value &&
+        ext_traits::has_nothrow_clear<BackEmplaceable>::value &&
+        ext_traits::has_mutable_back<BackEmplaceable>::value &&
+        ext_traits::is_string_like<typename BackEmplaceable::value_type>::value &&
+        ext_traits::is_narrow_char<typename BackEmplaceable::value_type::value_type>::value, int>::type = 0>
+    access_result<void> copy_array(BackEmplaceable& dest) const;
+
+    template <typename BackEmplaceable,typename std::enable_if<ext_traits::is_back_emplaceable<BackEmplaceable>::value &&
+        ext_traits::has_nothrow_clear<BackEmplaceable>::value &&
+        ext_traits::has_mutable_back<BackEmplaceable>::value &&
+        ext_traits::is_byte_string_like<typename BackEmplaceable::value_type>::value, int>::type = 0>
+    access_result<void> copy_array(BackEmplaceable& dest) const;
+
     access_result<decimal_fraction> get_decimal_fraction() const noexcept;
 
     access_result<decimal_fraction_full_exp> get_decimal_fraction_full_exp() const noexcept;
@@ -1198,7 +1277,7 @@ public:
     access_result<multi_array> get_multi_array() const noexcept;
 
 private:
-    friend struct ondemand_detail::item_access;
+    friend struct detail::item_access;
 
     cbor_item() noexcept = default;
 
@@ -1218,8 +1297,12 @@ private:
     std::size_t content_size() const noexcept;
     void copy_content(uint8_t* out) const noexcept;
 
-    template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
-    access_result<void> copy_typed_array_(uint64_t tag, ResizableArray& dest) const;
+    template <typename T, typename ResizableArray, typename Transform, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
+    access_result<void> copy_typed_array_widen(uint64_t tag, ResizableArray& dest, Transform transform) const;
+    template <typename ResizableArray, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type = 0>
+    access_result<void> copy_typed_array_same_width(uint64_t tag, ResizableArray& dest) const;
+
+    access_result<void> check_typed_array_msb_clear(uint64_t tag) const;
 };
 
 static_assert(std::is_trivially_copyable<cbor_item>::value,
@@ -1274,20 +1357,44 @@ struct cbor_item::multi_array
     cbor_item elements;
 };
 
-namespace ondemand_detail {
+namespace detail {
 
     struct item_access
     {
         static cbor_item make(const uint8_t* data, std::size_t size, 
-            cbor::cbor_major_type major_type, uint8_t additional_info, cbor_type type, uint64_t value,
+            cbor::cbor_major_type major_type, uint8_t additional_info, uint64_t value,
             const uint8_t* content) noexcept
         {
+            cbor_type type;
+            // set cbor_type
+            if (major_type == cbor_major_type::simple)
+            {
+                type = simple_types[additional_info];
+            }
+            else
+            {
+                type = static_cast<cbor_type>(static_cast<uint8_t>(major_type) << 5);
+
+                uint64_t tag = cbor::no_tag;
+                tag_view tags(data, content-head_size(additional_info));
+                for (auto t : tags)
+                {
+                    tag = t;
+                }
+                if (tag != cbor::no_tag)
+                {
+                    type = classify_tag(tag, type);
+                }
+            }
+
             return cbor_item(data, size, 
                 major_type, additional_info, type, value, content);
         }
     };
 
-} // namespace ondemand_detail
+} // namespace detail
+
+// read functions
 
 struct cbor_sequence
 {
@@ -1298,64 +1405,66 @@ struct cbor_sequence
 // Scans the first item in `input`, checking its structure, and returns it
 // with the bytes that follow. Errors report where reading stopped.
 // Allocates only when nesting exceeds 32 open containers.
-inline expected<cbor_sequence, read_error> read_sequence(span<const uint8_t> input,
-    read_options options = read_options{})
+
+inline expected<cbor_sequence, read_error>
+read_sequence(span<const uint8_t> input,
+              read_options options = read_options{})
 {
+    using result_type =
+        expected<cbor_sequence, read_error>;
+
     if (input.empty())
     {
-        return expected<cbor_sequence, read_error>(unexpect, cbor_errc::unexpected_eof, 0);
+        return result_type(
+            unexpect, cbor_errc::unexpected_eof, 0);
     }
+
     const uint8_t* p = input.data();
     const uint8_t* end = p + input.size();
-    cbor_errc ec{};
 
-    auto head_result = ondemand_detail::read_value_head(p, end);
-    const uint8_t* content = p;
+    auto head_result = detail::read_value_head(p, end);
 
-    if (head_result)
+    if (!head_result)
     {
-        ondemand_detail::item_head& head(*head_result);
-        if (head.is_container())
-        {
-            if (options.validate_utf8())
-            {
-                ec = ondemand_detail::skip_container(p, end, head, options.max_nesting_depth(), 
-                    utf8_validation{});
-            }
-            else
-            {
-                ec = ondemand_detail::skip_container(p, end, head, options.max_nesting_depth(), 
-                    no_utf8_validation{});
-            }
-        }
-        else
-        {
-            if (options.validate_utf8())
-            {
-                ec = ondemand_detail::skip_scalar_or_string(head, p, end, utf8_validation{});
-            }
-            else
-            {
-                ec = ondemand_detail::skip_scalar_or_string(head, p, end, no_utf8_validation{});
-            }
-        }
-        if (ec != cbor_errc{})
-        {
-            return expected<cbor_sequence, read_error>(unexpect,
-                ec, static_cast<std::size_t>(p - input.data()));
-        }
-        return cbor_sequence{
-            ondemand_detail::item_access::make(
-                input.data(), static_cast<std::size_t>(p - input.data()), 
-                head.major_type, head.additional_info, head.type, head.value, content),
-                span<const uint8_t>(p, static_cast<std::size_t>(end - p))};
+        return result_type(
+            unexpect,
+            head_result.error(),
+            static_cast<std::size_t>(p - input.data()));
     }
-    else
+
+    const detail::item_head& head = *head_result;
+    const uint8_t* const content = p;
+
+    const cbor_errc ec = options.validate_utf8()
+        ? detail::skip_value(
+            p, end, head,
+            options.max_nesting_depth(),
+            utf8_validation{})
+        : detail::skip_value(
+            p, end, head,
+            options.max_nesting_depth(),
+            no_utf8_validation{});
+
+    if (ec != cbor_errc{})
     {
-        return expected<cbor_sequence, read_error>(unexpect,
-            head_result.error(), static_cast<std::size_t>(p - input.data()));
+        return result_type(
+            unexpect,
+            ec,
+            static_cast<std::size_t>(p - input.data()));
     }
+
+    return cbor_sequence{
+        detail::item_access::make(
+            input.data(),
+            static_cast<std::size_t>(p - input.data()),
+            head.major_type,
+            head.additional_info,
+            head.value,
+            content),
+        span<const uint8_t>(p, static_cast<std::size_t>(end - p))
+    };
 }
+
 
 // Like read_sequence, but `input` must hold exactly one item: trailing bytes are
 // cbor_errc::trailing_data.
@@ -1384,13 +1493,13 @@ expected<cbor_item, read_error> read_item(const Container&&, read_options = read
 inline tag_view cbor_item::tags() const noexcept
 {
     // Leading tags occupy [start of encoding, start of untagged head).
-    return tag_view(data_, content_ - head_size());
+    return tag_view(data_, content_ - cbor::head_size(additional_info_));
 }
 
 inline reverse_tag_view cbor_item::reverse_tags() const noexcept
 {
     // Leading tags occupy [start of encoding, start of untagged head).
-    return reverse_tag_view(data_, content_ - head_size());
+    return reverse_tag_view(data_, content_ - cbor::head_size(additional_info_));
 }
 
 // Iterates an item's children, measuring each once. The last child of a
@@ -1401,7 +1510,7 @@ class cbor_item::child_iterator
     const uint8_t* next_{nullptr};   // current child's end, the next child's begin
     const uint8_t* end_{nullptr};    // the parent's end
     uint64_t remaining_{0};    // raw children left; indefinite ends at a break
-    ondemand_detail::item_head head_;
+    detail::item_head head_;
     const uint8_t* content_{nullptr};
 public:
     using value_type = cbor_item;
@@ -1417,9 +1526,9 @@ public:
     cbor_item operator*() const noexcept
     {
         assert(pos_ != nullptr);
-        return ondemand_detail::item_access::make(
+        return detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+            head_.major_type, head_.additional_info, head_.value, content_);
     }
 
     child_iterator& operator++()
@@ -1457,7 +1566,7 @@ private:
     void advance()
     {
         pos_ = next_;
-        if (remaining_ == ondemand_detail::indefinite_array_marker)
+        if (remaining_ == detail::indefinite_array_marker)
         {
             if (*pos_ == 0xff)
             {
@@ -1476,11 +1585,11 @@ private:
         }
 
         const uint8_t* p = pos_;
-        auto head_result = ondemand_detail::read_value_head(p, end_);
+        auto head_result = detail::read_value_head(p, end_);
         assert(head_result);
         head_ = *head_result;
         content_ = p;
-        next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
+        next_ = remaining_ == 0 ? end_ : detail::skip_checked(p, end_, head_);
     }
 };
 
@@ -1517,7 +1626,7 @@ public:
     bool empty() const noexcept
     {
         return first_ == nullptr ||
-            (remaining_ == ondemand_detail::indefinite_array_marker
+            (remaining_ == detail::indefinite_array_marker
                 ? *first_ == 0xff : remaining_ == 0);
     }
 
@@ -1538,7 +1647,7 @@ public:
     const uint8_t* next_{nullptr};   // current child's end, the next child's begin
     const uint8_t* end_{nullptr};    // the parent's end
     uint64_t remaining_{0};    // raw children left; indefinite ends at a break
-    ondemand_detail::item_head head_;
+    detail::item_head head_;
     const uint8_t* content_{nullptr};
     cbor_item key_;
 
@@ -1557,9 +1666,9 @@ public:
     reference operator*() const noexcept
     {
         assert(pos_ != nullptr);
-        return reference{key_, ondemand_detail::item_access::make(
+        return reference{key_, detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_)};
+            head_.major_type, head_.additional_info, head_.value, content_)};
     }
 
     map_iterator& operator++()
@@ -1567,9 +1676,9 @@ public:
         advance();
         if (pos_ != nullptr)
         {
-            key_ = ondemand_detail::item_access::make(
+            key_ = detail::item_access::make(
                 pos_, static_cast<std::size_t>(next_ - pos_),
-                head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+                head_.major_type, head_.additional_info, head_.value, content_);
             advance();
         }
         return *this;
@@ -1581,9 +1690,9 @@ public:
         advance();
         if (pos_ != nullptr)
         {
-            key_ = ondemand_detail::item_access::make(
+            key_ = detail::item_access::make(
                 pos_, static_cast<std::size_t>(next_ - pos_),
-                head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+                head_.major_type, head_.additional_info, head_.value, content_);
             advance();
         }
         return temp;
@@ -1606,16 +1715,16 @@ private:
         : pos_(nullptr), next_(first), end_(end), remaining_(remaining), content_(nullptr)
     {
         advance();
-        key_ = ondemand_detail::item_access::make(
+        key_ = detail::item_access::make(
             pos_, static_cast<std::size_t>(next_ - pos_),
-            head_.major_type, head_.additional_info, head_.type, head_.value, content_);
+            head_.major_type, head_.additional_info, head_.value, content_);
         advance();
     }
 
     void advance()
     {
         pos_ = next_;
-        if (remaining_ == ondemand_detail::indefinite_array_marker)
+        if (remaining_ == detail::indefinite_array_marker)
         {
             if (*pos_ == 0xff)
             {
@@ -1634,11 +1743,11 @@ private:
         }
 
         const uint8_t* p = pos_;
-        auto head_result = ondemand_detail::read_value_head(p, end_);
+        auto head_result = detail::read_value_head(p, end_);
         assert(head_result);
         head_ = *head_result;
         content_ = p;
-        next_ = remaining_ == 0 ? end_ : ondemand_detail::skip_checked(p, end_, head_);
+        next_ = remaining_ == 0 ? end_ : detail::skip_checked(p, end_, head_);
     }
 };
 
@@ -1666,7 +1775,7 @@ public:
     bool empty() const noexcept
     {
         return first_ == nullptr ||
-            (remaining_ == ondemand_detail::indefinite_array_marker
+            (remaining_ == detail::indefinite_array_marker
                 ? *first_ == 0xff : remaining_ == 0);
     }
 
@@ -1724,7 +1833,7 @@ inline cbor_item::child_view cbor_item::children() const noexcept
     {
         if (indefinite())
         {
-            return child_view(content_, end, ondemand_detail::indefinite_array_marker);
+            return child_view(content_, end, detail::indefinite_array_marker);
         }
         const bool is_map = major_type_ == cbor::cbor_major_type::map;
         return child_view(content_, end, is_map ? 2 * value_ : value_);
@@ -1733,7 +1842,7 @@ inline cbor_item::child_view cbor_item::children() const noexcept
     {
         if (indefinite())
         {
-            return child_view(content_, end, ondemand_detail::indefinite_array_marker);
+            return child_view(content_, end, detail::indefinite_array_marker);
         }
     }
     return child_view(nullptr, nullptr, 0);
@@ -1746,7 +1855,7 @@ inline cbor_item::map_view cbor_item::as_map() const noexcept
     {
         if (indefinite())
         {
-            return map_view(content_, end, ondemand_detail::indefinite_array_marker);
+            return map_view(content_, end, detail::indefinite_array_marker);
         }
         const bool is_map = major_type_ == cbor::cbor_major_type::map;
         return map_view(content_, end, is_map ? 2 * value_ : value_);
@@ -1923,21 +2032,28 @@ access_result<jsoncons::span<const uint8_t>> cbor_item::get_byte_string() const 
     return result_type{jsoncons::in_place, content_, static_cast<std::size_t>(value_)};
 }
 
-// End here
-
-template <typename StringLike,typename std::enable_if<ext_traits::is_string_like<StringLike>::value && ext_traits::is_narrow_char<typename StringLike::value_type>::value, int>::type>
-access_result<void> cbor_item::copy_string(StringLike& dest) const
+template <typename StringLike,
+    typename std::enable_if<
+        ext_traits::is_string_like<StringLike>::value &&
+        ext_traits::is_narrow_char<
+            typename StringLike::value_type>::value, int>::type>
+access_result<void>
+cbor_item::copy_string(StringLike& dest) const
 {
     using char_type = typename StringLike::value_type;
+    using size_type = typename StringLike::size_type;
     using result_type = access_result<void>;
+
     if (major_type_ != cbor::cbor_major_type::text_string)
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
     }
 
     if (indefinite())
     {
         std::size_t length = 0;
+
         for (const cbor_item chunk : children())
         {
             auto r = chunk.get_string();
@@ -1945,26 +2061,37 @@ access_result<void> cbor_item::copy_string(StringLike& dest) const
             {
                 return result_type(jsoncons::unexpect, r.error());
             }
-            length += (*r).size();
+            length += r->size();
         }
-        dest.resize(length);
+
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(length)))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
+
+        dest.resize(static_cast<size_type>(length));
+
         if (length > 0)
         {
+            char_type* p = &dest[0];
             std::size_t pos = 0;
+
             for (const cbor_item chunk : children())
             {
                 auto r = chunk.get_string();
-                if (!r)
-                {
-                    return result_type(jsoncons::unexpect, r.error());
-                }
+                assert(r);
+
                 auto sv = *r;
                 if (!sv.empty())
                 {
-                    std::memcpy(reinterpret_cast<void*>(&(dest[0]) + pos), reinterpret_cast<const char_type*>(sv.data()), sv.size());
+                    std::memcpy(p + pos, sv.data(), sv.size());
                     pos += sv.size();
                 }
             }
+
+            assert(pos == length);
         }
     }
     else
@@ -1974,13 +2101,24 @@ access_result<void> cbor_item::copy_string(StringLike& dest) const
         {
             return result_type(jsoncons::unexpect, r.error());
         }
+
         auto sv = *r;
-        dest.resize(sv.size());
+
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(sv.size())))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
+
+        dest.resize(static_cast<size_type>(sv.size()));
+
         if (!sv.empty())
         {
-            std::memcpy(reinterpret_cast<void*>(&(dest[0])), reinterpret_cast<const char_type*>(sv.data()), sv.size());
+            std::memcpy(&dest[0], sv.data(), sv.size());
         }
     }
+
     return result_type{};
 }
 
@@ -1988,6 +2126,7 @@ template <typename ByteStringLike,typename std::enable_if<!ext_traits::is_string
 access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
 {
     using byte_type = typename ByteStringLike::value_type;
+    using size_type = typename ByteStringLike::size_type;
     using result_type = access_result<void>;
     if (major_type_ != cbor::cbor_major_type::byte_string)
     {
@@ -2005,6 +2144,12 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
                 return result_type(jsoncons::unexpect, r.error());
             }
             length += (*r).size();
+        }
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(length)))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
         }
         dest.resize(length);
         if (length > 0)
@@ -2031,6 +2176,12 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
             return result_type(jsoncons::unexpect, r.error());
         }
         auto bsv = *r;
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(bsv.size())))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
         dest.resize(bsv.size());
         if (!bsv.empty())
         {
@@ -2039,6 +2190,99 @@ access_result<void> cbor_item::copy_byte_string(ByteStringLike& dest) const
     }
 
     return result_type{};
+}
+
+template <typename ResizableArray,
+          typename std::enable_if<
+              ext_traits::is_resizable_array<ResizableArray>::value &&
+              ext_traits::is_fixed_width_unsigned_integer_up_to_64<
+                  typename ResizableArray::value_type>::value,
+              int>::type>
+access_result<void>
+cbor_item::copy_typed_array(ResizableArray& dest) const
+{
+    using value_type = typename ResizableArray::value_type;
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
+    }
+
+    const auto tags = reverse_tags();
+    if (tags.empty())
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
+    }
+    const uint64_t tag = tags.front();
+    const typed_array_type element_type = typed_array_element_type(tag);
+    const std::size_t element_size = typed_array_element_size(tag);
+
+    if (is_signed_integer(element_type) &&
+        element_size <= sizeof(value_type))
+    {
+        auto r = check_typed_array_msb_clear(tag);
+        if (!r)
+        {
+            return r;
+        }
+
+        if (element_size == sizeof(value_type))
+        {
+            return copy_typed_array_same_width(tag, dest);
+        }
+
+        switch (element_type)
+        {
+            case typed_array_type::int8:
+                return copy_typed_array_widen<int8_t>(
+                    tag, dest, identity_transform{});
+            case typed_array_type::int16:
+                return copy_typed_array_widen<int16_t>(
+                    tag, dest, identity_transform{});
+            case typed_array_type::int32:
+                return copy_typed_array_widen<int32_t>(
+                    tag, dest, identity_transform{});
+            default:
+                break;
+        }
+    }
+    if (!is_unsigned_integer(element_type))
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
+    }
+
+    if (element_size == sizeof(value_type))
+    {
+        return copy_typed_array_same_width(tag, dest);
+    }
+
+    if (element_size < sizeof(value_type))
+    {
+        switch (element_type)
+        {
+            case typed_array_type::uint8:
+                return copy_typed_array_widen<uint8_t>(
+                    tag, dest, identity_transform{});
+
+            case typed_array_type::uint16:
+                return copy_typed_array_widen<uint16_t>(
+                    tag, dest, identity_transform{});
+
+            case typed_array_type::uint32:
+                return copy_typed_array_widen<uint32_t>(
+                    tag, dest, identity_transform{});
+
+            default:
+                break;
+        }
+    }
+
+    return result_type(jsoncons::unexpect,
+                       access_errc::type_mismatch, content_);
 }
 
 template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value  &&
@@ -2053,57 +2297,84 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
         return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+
+    if (tags.empty())
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
+
+    const uint64_t tag = tags.front();
+    const typed_array_type element_type = typed_array_element_type(tag);
+    const std::size_t element_size = typed_array_element_size(tag);
+
+    if (is_unsigned_integer(element_type))
+    {
+        if (element_size < sizeof(value_type))
+        {
+            switch (element_type)
+            {
+                case typed_array_type::uint8:
+                    return copy_typed_array_widen<uint8_t>(
+                        tag, dest, identity_transform{});
+                case typed_array_type::uint16:
+                    return copy_typed_array_widen<uint16_t>(
+                        tag, dest, identity_transform{});
+                case typed_array_type::uint32:
+                    return copy_typed_array_widen<uint32_t>(
+                        tag, dest, identity_transform{});
+                default:
+                    break;
+            }
+        }
+        else if (element_size == sizeof(value_type))
+        {
+            auto r = check_typed_array_msb_clear(tag);
+            if (!r)
+            {
+                return r;
+            }
+            return copy_typed_array_same_width(tag, dest);
+        }
+
+        return result_type{jsoncons::unexpect,
+                           access_errc::type_mismatch, content_};
+    }
+
     if (!is_signed_integer(element_type))
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return result_type{jsoncons::unexpect,
+                           access_errc::type_mismatch, content_};
     }
-    if (element_size(element_type) != sizeof(value_type))
+    if (element_size == sizeof(value_type))
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return copy_typed_array_same_width(tag, dest);
     }
-    return copy_typed_array_(tag, dest);
+    if (element_size < sizeof(value_type))
+    {
+        switch (element_type)
+        {
+            case typed_array_type::int8:
+                return copy_typed_array_widen<int8_t>(
+                    tag, dest, identity_transform{});
+
+            case typed_array_type::int16:
+                return copy_typed_array_widen<int16_t>(
+                    tag, dest, identity_transform{});
+
+            case typed_array_type::int32:
+                return copy_typed_array_widen<int32_t>(
+                    tag, dest, identity_transform{});
+
+            default:
+                break;
+        }
+    }
+    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
 }
 
-template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value&&
-        ext_traits::is_fixed_width_unsigned_integer_up_to_64<typename ResizableArray::value_type>::value, int>::type>
-access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
-{
-    using value_type = typename ResizableArray::value_type;
-    using result_type = access_result<void>;
-
-    if (JSONCONS_UNLIKELY(type() != cbor_type::typed_array))
-    {
-        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
-    }
-
-    if (reverse_tags().empty())
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
-    if (element_type == typed_array_type{})
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    if (!is_unsigned_integer(element_type) && (element_type != typed_array_type::float16))
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    if (element_size(element_type) != sizeof(value_type))
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    return copy_typed_array_(tag, dest);
-}
-
-template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
+template <typename ResizableArray, typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value &&
     std::is_floating_point<typename ResizableArray::value_type>::value && 
     sizeof(typename ResizableArray::value_type) <= sizeof(uint64_t), int>::type>
 access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
@@ -2117,22 +2388,50 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
     {
         return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
+    const auto tags = reverse_tags();
 
-    if (reverse_tags().empty())
+    if (tags.empty())
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
+    }
+
+    const uint64_t tag = tags.front();
+    const typed_array_type element_type = typed_array_element_type(tag);
+
+    if (element_type == typed_array_type::float16)
+    {
+        return copy_typed_array_widen<uint16_t>(tag,dest,
+            [](uint16_t bits) noexcept
+            {
+                return binary::decode_half(bits);
+            });
+    }
+    else if (element_type == typed_array_type::float32 || element_type == typed_array_type::float64)
+    {
+        if (typed_array_element_size(tag) == sizeof(value_type))
+        {
+            return copy_typed_array_same_width(tag,dest);
+        }
+        else if (element_type == typed_array_type::float32)
+        {
+            return copy_typed_array_widen<uint32_t>(tag,dest,
+                [](uint32_t bits) noexcept
+                {
+                    float value;
+                    std::memcpy(&value, &bits, sizeof(value));
+                    return value;
+                });
+        }
+        else
+        {
+            return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        }
+    }
+    else
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
-    if (!(element_type == typed_array_type::float32 || element_type == typed_array_type::float64))
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    if (element_size(element_type) != sizeof(value_type))
-    {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
-    }
-    return copy_typed_array_(tag, dest);
 }
 
 template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value && 
@@ -2148,27 +2447,221 @@ access_result<void> cbor_item::copy_typed_array(ResizableArray& dest) const
         return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
     }
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+
+    if (tags.empty())
     {
-        return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
-    typed_array_type element_type = to_typed_array_type(tag);
+
+    const uint64_t tag = tags.front();
+    const typed_array_type element_type = typed_array_element_type(tag);
     if (element_type != typed_array_type::float128)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    if (element_size(element_type) != sizeof(value_type))
+    if (typed_array_element_size(tag) != sizeof(value_type))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    return copy_typed_array_(tag, dest);
+    return copy_typed_array_same_width(tag, dest);
+}
+
+inline access_result<void>
+cbor_item::check_typed_array_msb_clear(uint64_t tag) const
+{
+    using result_type = access_result<void>;
+
+    const std::size_t element_size = typed_array_element_size(tag);
+    const auto e = typed_array_endian(tag);
+
+    assert(element_size != 0);
+
+    std::size_t next_msb =
+        e == endian::little ? element_size - 1 : 0;
+
+    if (indefinite())
+    {
+        std::size_t byte_length = 0;
+        bool in_range = true;
+
+        for (auto child : children())
+        {
+            auto bytes = child.get_byte_string();
+            assert(bytes);
+
+            byte_length += bytes->size();
+
+            if (in_range)
+            {
+                in_range = check_msb_clear(
+                    *bytes, element_size, next_msb);
+            }
+        }
+
+        if (JSONCONS_UNLIKELY(byte_length % element_size != 0))
+        {
+            return result_type{jsoncons::unexpect,
+                               access_errc::type_mismatch, content_};
+        }
+
+        if (JSONCONS_UNLIKELY(!in_range))
+        {
+            return result_type{jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_};
+        }
+    }
+    else
+    {
+        auto bytes = get_byte_string();
+        assert(bytes);
+
+        if (JSONCONS_UNLIKELY(bytes->size() % element_size != 0))
+        {
+            return result_type{jsoncons::unexpect,
+                               access_errc::type_mismatch, content_};
+        }
+
+        if (JSONCONS_UNLIKELY(!check_msb_clear(
+                *bytes, element_size, next_msb)))
+        {
+            return result_type{jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_};
+        }
+    }
+
+    return result_type{};
+}
+
+template <typename T, typename ResizableArray, typename Transform,
+          typename std::enable_if<
+              ext_traits::is_resizable_array<ResizableArray>::value,
+              int>::type>
+access_result<void>
+cbor_item::copy_typed_array_widen(uint64_t tag,
+    ResizableArray& dest,
+    Transform transform) const
+{
+    using value_type = typename ResizableArray::value_type;
+    using size_type = typename ResizableArray::size_type;
+    using result_type = access_result<void>;
+
+    static_assert(sizeof(value_type) >= sizeof(T),
+                  "Destination element type is too small");
+
+    const jsoncons::endian e = typed_array_endian(tag);
+
+    std::size_t byte_length = 0;
+    jsoncons::span<const uint8_t> bstr;
+
+    if (indefinite())
+    {
+        for (const cbor_item chunk : children())
+        {
+            auto r = chunk.get_byte_string();
+            if (!r)
+            {
+                return result_type(jsoncons::unexpect, r.error());
+            }
+            byte_length += r->size();
+        }
+    }
+    else
+    {
+        auto r = get_byte_string();
+        if (!r)
+        {
+            return result_type(jsoncons::unexpect, r.error());
+        }
+
+        bstr = *r;
+        byte_length = bstr.size();
+    }
+
+    if (byte_length % sizeof(T) != 0)
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::type_mismatch,
+                           content_);
+    }
+
+    const std::size_t size = byte_length / sizeof(T);
+
+    if (JSONCONS_UNLIKELY(!length_fits<size_type>(size)))
+    {
+        return result_type(jsoncons::unexpect,
+                           access_errc::result_out_of_range,
+                           content_);
+    }
+    dest.resize(size);
+
+    if (size == 0)
+    {
+        return result_type{};
+    }
+
+    const unsigned char* source;
+
+    if (indefinite())
+    {
+        // Use the trailing bytes of the destination as working storage.
+        const std::size_t offset =
+            (sizeof(value_type) - sizeof(T)) * size;
+
+        auto work =
+            reinterpret_cast<unsigned char*>(dest.data()) + offset;
+
+        std::size_t pos = 0;
+
+        for (const cbor_item chunk : children())
+        {
+            auto r = chunk.get_byte_string();
+            assert(r.has_value());
+
+            if (!r->empty())
+            {
+                std::memcpy(work + pos, r->data(), r->size());
+                pos += r->size();
+            }
+        }
+
+        assert(pos == byte_length);
+
+        source = work;
+    }
+    else
+    {
+        source = reinterpret_cast<const unsigned char*>(bstr.data());
+    }
+
+    // Decode the elements directly into the destination.
+    for (std::size_t i = 0; i < size; ++i)
+    {
+        T bits;
+
+        std::memcpy(&bits,
+                    source + i * sizeof(T),
+                    sizeof(T));
+
+        if (e != jsoncons::endian::native)
+        {
+            bits = binary::byte_swap<T>(bits);
+        }
+
+        dest[i] = static_cast<value_type>(transform(bits));
+    }
+
+    return result_type{};
 }
 
 template <typename ResizableArray,typename std::enable_if<ext_traits::is_resizable_array<ResizableArray>::value, int>::type>
-access_result<void> cbor_item::copy_typed_array_(uint64_t tag, ResizableArray& dest) const
+access_result<void> cbor_item::copy_typed_array_same_width(uint64_t tag, ResizableArray& dest) const
 {
     using value_type = typename ResizableArray::value_type;
+    using size_type = typename ResizableArray::size_type;
     using result_type = access_result<void>;
 
     jsoncons::endian e = typed_array_endian(tag);
@@ -2190,6 +2683,12 @@ access_result<void> cbor_item::copy_typed_array_(uint64_t tag, ResizableArray& d
             return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
         }
         std::size_t size = byte_length/sizeof(value_type); 
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(size)))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
         dest.resize(size);
         if (size > 0)
         {
@@ -2228,6 +2727,12 @@ access_result<void> cbor_item::copy_typed_array_(uint64_t tag, ResizableArray& d
             return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
         }
         std::size_t size = byte_length/sizeof(value_type); 
+        if (JSONCONS_UNLIKELY(!length_fits<size_type>(size)))
+        {
+            return result_type(jsoncons::unexpect,
+                               access_errc::result_out_of_range,
+                               content_);
+        }
         dest.resize(size);
         memcpy(reinterpret_cast<char*>(dest.data()), (*r).data(), byte_length);
         if (e != jsoncons::endian::native)
@@ -2241,8 +2746,6 @@ access_result<void> cbor_item::copy_typed_array_(uint64_t tag, ResizableArray& d
 
     return result_type{};
 }
-
-// Floating point
 
 template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
     ext_traits::has_nothrow_clear<BackInsertable>::value &&
@@ -2258,6 +2761,10 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
     }
 
     dest.clear();
+    if (!indefinite() && length_fits<typename BackInsertable::size_type>(argument()))
+    {
+        reserve_if_supported(dest, static_cast<typename BackInsertable::size_type>(argument()));
+    }
     for (auto child : children())
     {
         auto result = child.get_double();
@@ -2422,6 +2929,101 @@ access_result<void> cbor_item::copy_array(BackInsertable& dest) const
     return result_type{};
 }
 
+template <typename BackInsertable,typename std::enable_if<ext_traits::is_back_insertable<BackInsertable>::value &&
+    ext_traits::has_nothrow_clear<BackInsertable>::value &&
+    std::is_same<typename BackInsertable::value_type,bool>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackInsertable& dest) const
+{
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
+    }
+
+    dest.clear();
+    if (!indefinite() && length_fits<typename BackInsertable::size_type>(argument()))
+    {
+        reserve_if_supported(dest, static_cast<typename BackInsertable::size_type>(argument()));
+    }
+    for (auto child : children())
+    {
+        auto result = child.get_bool();
+        if (!result)
+        {
+            return result_type{jsoncons::unexpect, result.error()};
+        }
+        dest.push_back(*result);
+    }
+
+    return result_type{};
+}
+
+template <typename BackEmplaceable,typename std::enable_if<ext_traits::is_back_emplaceable<BackEmplaceable>::value &&
+    ext_traits::has_nothrow_clear<BackEmplaceable>::value &&
+    ext_traits::has_mutable_back<BackEmplaceable>::value &&
+    ext_traits::is_string_like<typename BackEmplaceable::value_type>::value &&
+    jsoncons::ext_traits::is_narrow_char<typename BackEmplaceable::value_type::value_type>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackEmplaceable& dest) const
+{
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
+    }
+
+    dest.clear();
+    if (!indefinite() && length_fits<typename BackEmplaceable::size_type>(argument()))
+    {
+        reserve_if_supported(dest, static_cast<typename BackEmplaceable::size_type>(argument()));
+    }
+
+    for (auto child : children())
+    {
+        dest.emplace_back();
+        auto r = child.copy_string(dest.back());
+        if (!r)
+        {
+            return r;
+        }
+    }
+
+    return result_type{};
+}
+
+template <typename BackEmplaceable,typename std::enable_if<ext_traits::is_back_emplaceable<BackEmplaceable>::value &&
+    ext_traits::has_nothrow_clear<BackEmplaceable>::value &&
+    ext_traits::has_mutable_back<BackEmplaceable>::value &&
+    ext_traits::is_byte_string_like<typename BackEmplaceable::value_type>::value, int>::type>
+access_result<void> cbor_item::copy_array(BackEmplaceable& dest) const
+{
+    using result_type = access_result<void>;
+
+    if (JSONCONS_UNLIKELY(major_type() != cbor_major_type::array))
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, content_};
+    }
+
+    dest.clear();
+    if (!indefinite() && length_fits<typename BackEmplaceable::size_type>(argument()))
+    {
+        reserve_if_supported(dest, static_cast<typename BackEmplaceable::size_type>(argument()));
+    }
+
+    for (auto child : children())
+    {
+        dest.emplace_back();
+        auto r = child.copy_byte_string(dest.back());
+        if (!r)
+        {
+            return r;
+        }
+    }
+
+    return result_type{};
+}
+
 template <typename StringViewLike,typename std::enable_if<ext_traits::is_string_view_like<StringViewLike>::value
     && std::is_same<typename StringViewLike::value_type,char>::value, int>::type>
 access_result<cbor_item> cbor_item::map_view::at(StringViewLike key) const
@@ -2577,11 +3179,13 @@ access_result<cbor_item::decimal_fraction> cbor_item::get_decimal_fraction() con
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
+
     if (tag != 4)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2606,11 +3210,13 @@ access_result<cbor_item::decimal_fraction> cbor_item::get_decimal_fraction() con
         {
             if (child.major_type() == cbor_major_type::byte_string)
             {
-                if (child.reverse_tags().empty())
+                const auto child_tags = child.reverse_tags();
+                if (child_tags.empty())
                 {
-                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, child.content_);
                 }
-                uint64_t child_tag = *(child.reverse_tags().begin());
+                const uint64_t child_tag = child_tags.front();
+
                 if (!(child_tag == 2 || child_tag == 3))
                 {
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2636,12 +3242,13 @@ access_result<cbor_item::decimal_fraction_full_exp> cbor_item::get_decimal_fract
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
+
     if (tag != 4)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2666,11 +3273,13 @@ access_result<cbor_item::decimal_fraction_full_exp> cbor_item::get_decimal_fract
         {
             if (child.major_type() == cbor_major_type::byte_string)
             {
-                if (child.reverse_tags().empty())
+                const auto child_tags = child.reverse_tags();
+                if (child_tags.empty())
                 {
-                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, child.content_);
                 }
-                uint64_t child_tag = *(child.reverse_tags().begin());
+                const uint64_t child_tag = child_tags.front();
+
                 if (!(child_tag == 2 || child_tag == 3))
                 {
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2696,11 +3305,12 @@ access_result<cbor_item::bigfloat> cbor_item::get_bigfloat() const noexcept
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
     if (tag != 5)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2725,11 +3335,12 @@ access_result<cbor_item::bigfloat> cbor_item::get_bigfloat() const noexcept
         {
             if (child.major_type() == cbor_major_type::byte_string)
             {
-                if (child.reverse_tags().empty())
+                const auto child_tags = child.reverse_tags();
+                if (child_tags.empty())
                 {
-                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, child.content_);
                 }
-                uint64_t child_tag = *(child.reverse_tags().begin());
+                const uint64_t child_tag = child_tags.front();
                 if (!(child_tag == 2 || child_tag == 3))
                 {
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2755,11 +3366,12 @@ access_result<cbor_item::bigfloat_full_exp> cbor_item::get_bigfloat_full_exp() c
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
     if (tag != 5)
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2784,11 +3396,12 @@ access_result<cbor_item::bigfloat_full_exp> cbor_item::get_bigfloat_full_exp() c
         {
             if (child.major_type() == cbor_major_type::byte_string)
             {
-                if (child.reverse_tags().empty())
+                const auto child_tags = child.reverse_tags();
+                if (child_tags.empty())
                 {
-                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
+                    return result_type(jsoncons::unexpect, access_errc::type_mismatch, child.content_);
                 }
-                uint64_t child_tag = *(child.reverse_tags().begin());
+                const uint64_t child_tag = child_tags.front();
                 if (!(child_tag == 2 || child_tag == 3))
                 {
                     return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2826,11 +3439,12 @@ access_result<cbor_item::bignum> cbor_item::get_bignum() const noexcept
     using value_type = cbor_item::bignum;
     using result_type = access_result<value_type>;
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
     if (!(tag == 2 || tag == 3))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2847,11 +3461,12 @@ access_result<cbor_item::multi_array> cbor_item::get_multi_array() const noexcep
     using value_type = cbor_item::multi_array;
     using result_type = access_result<value_type>;
 
-    if (reverse_tags().empty())
+    const auto tags = reverse_tags();
+    if (tags.empty())
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
     }
-    uint64_t tag = *(reverse_tags().begin());
+    const uint64_t tag = tags.front();
     if (!(tag == 0x28 || tag == 0x0410))
     {
         return result_type(jsoncons::unexpect, access_errc::type_mismatch, content_);
@@ -2883,6 +3498,40 @@ access_result<cbor_item::multi_array> cbor_item::get_multi_array() const noexcep
     }
 
     return result_type(jsoncons::unexpect, access_errc::invalid_cbor_tag_content, content_);
+}
+
+inline
+expected<void, access_error > validate_utf8(const cbor_item& item) noexcept
+{
+    using result_type = expected<void, access_error >;
+    if (item.major_type() != cbor_major_type::text_string)
+    {
+        return result_type{jsoncons::unexpect, access_errc::type_mismatch, item.content_};
+    }
+
+    if (item.indefinite())
+    {
+        for (const cbor_item chunk : item.children())
+        {
+            const char* s = reinterpret_cast<const char*>(chunk.content_);
+            std::size_t length = static_cast<std::size_t>(chunk.value_);
+            if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc{})
+            {
+                return result_type{unexpect, access_errc::invalid_utf8, item.content_};
+            }
+        }
+    }
+    else
+    {
+        const char* s = reinterpret_cast<const char*>(item.content_);
+        std::size_t length = static_cast<std::size_t>(item.value_);
+        if (unicode_traits::validate(s, length).ec != unicode_traits::unicode_errc{})
+        {
+            return result_type{unexpect, access_errc::invalid_utf8, nullptr};
+        }
+    }
+
+    return result_type{};
 }
 
 } // namespace ondemand

@@ -18,7 +18,7 @@
 #include <utility> // std::move
 #include <vector>
 
-#include <jsoncons/allocator_holder.hpp>
+#include <jsoncons/utility/allocator_holder.hpp>
 #include <jsoncons/json_type.hpp>
 
 namespace jsoncons {
@@ -28,12 +28,14 @@ namespace jsoncons {
     template <typename Json,template <typename,typename> class SequenceContainer = std::vector>
     class json_array : public allocator_holder<typename Json::allocator_type>
     {
+        friend Json;
     public:
         using allocator_type = typename Json::allocator_type;
         using value_type = Json;
     private:
         using value_allocator_type = typename std::allocator_traits<allocator_type>:: template rebind_alloc<value_type>;                   
         using value_container_type = SequenceContainer<value_type,value_allocator_type>;
+        Json* destruction_parent_ = nullptr;
         value_container_type data_;
     public:
         using iterator = typename value_container_type::iterator;
@@ -101,10 +103,7 @@ namespace jsoncons {
               data_(init,value_allocator_type(alloc))
         {
         }
-        ~json_array() noexcept
-        {
-            flatten_and_destroy();
-        }
+        ~json_array() = default;
 
         reference back()
         {
@@ -244,44 +243,14 @@ namespace jsoncons {
         }
     private:
 
-        void flatten_and_destroy() noexcept
+        Json* destruction_parent() const noexcept
         {
-            while (!data_.empty())
-            {
-                value_type current = std::move(data_.back());
-                data_.pop_back();
-                switch (current.storage_kind())
-                {
-                    case json_storage_kind::array:
-                    {
-                        for (auto&& item : current.array_range())
-                        {
-                            if ((item.storage_kind() == json_storage_kind::array || item.storage_kind() == json_storage_kind::object)
-                                && !item.empty()) // non-empty object or array
-                            {
-                                data_.push_back(std::move(item));
-                            }
-                        }
-                        current.clear();                           
-                        break;
-                    }
-                    case json_storage_kind::object:
-                    {
-                        for (auto&& kv : current.object_range())
-                        {
-                            if ((kv.value().storage_kind() == json_storage_kind::array || kv.value().storage_kind() == json_storage_kind::object)
-                                && !kv.value().empty()) // non-empty object or array
-                            {
-                                data_.push_back(std::move(kv.value()));
-                            }
-                        }
-                        current.clear();                           
-                        break;
-                    }
-                    default:
-                        break;
-                }
-            }
+            return destruction_parent_;
+        }
+
+        void set_destruction_parent(Json* parent) noexcept
+        {
+            destruction_parent_ = parent;
         }
     };
 

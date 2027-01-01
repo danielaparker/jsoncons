@@ -11,7 +11,7 @@
 #include <system_error> 
 #include <type_traits> 
 
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/basic_json.hpp>
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/json_exception.hpp>
@@ -29,7 +29,7 @@ namespace msgpack {
 
     template <typename T,typename BytesLike>
     typename std::enable_if<ext_traits::is_basic_json<T>::value &&
-    ext_traits::is_byte_string_like<BytesLike>::value,write_result>::type 
+    ext_traits::is_byte_string_container<BytesLike>::value,write_result>::type 
     try_encode_msgpack(const T& j, 
         BytesLike& cont, 
         const msgpack_encode_options& options = msgpack_encode_options())
@@ -42,7 +42,7 @@ namespace msgpack {
 
     template <typename T,typename BytesLike>
     typename std::enable_if<!ext_traits::is_basic_json<T>::value &&
-    ext_traits::is_byte_string_like<BytesLike>::value,write_result>::type 
+    ext_traits::is_byte_string_container<BytesLike>::value,write_result>::type 
     try_encode_msgpack(const T& val, 
         BytesLike& cont, 
         const msgpack_encode_options& options = msgpack_encode_options())
@@ -77,25 +77,25 @@ namespace msgpack {
 
     template <typename T,typename BytesLike,typename Alloc,typename TempAlloc >
     typename std::enable_if<ext_traits::is_basic_json<T>::value &&
-    ext_traits::is_byte_string_like<BytesLike>::value,write_result>::type 
+    ext_traits::is_byte_string_container<BytesLike>::value,write_result>::type 
     try_encode_msgpack(const allocator_set<Alloc,TempAlloc>& aset, const T& j, 
         BytesLike& cont, 
         const msgpack_encode_options& options = msgpack_encode_options())
     {
         using char_type = typename T::char_type;
-        basic_msgpack_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.get_temp_allocator());
+        basic_msgpack_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.temp_allocator());
         auto adaptor = make_json_visitor_adaptor<basic_json_visitor<char_type>>(encoder);
         return j.try_dump(adaptor);
     }
 
     template <typename T,typename BytesLike,typename Alloc,typename TempAlloc >
     typename std::enable_if<!ext_traits::is_basic_json<T>::value &&
-    ext_traits::is_byte_string_like<BytesLike>::value,write_result>::type 
+    ext_traits::is_byte_string_container<BytesLike>::value,write_result>::type 
     try_encode_msgpack(const allocator_set<Alloc,TempAlloc>& aset, 
         const T& val, BytesLike& cont, 
         const msgpack_encode_options& options = msgpack_encode_options())
     {
-        basic_msgpack_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.get_temp_allocator());
+        basic_msgpack_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.temp_allocator());
         return reflect::encode_traits<T>::encode(aset, val, encoder);
     }
 
@@ -107,7 +107,7 @@ namespace msgpack {
         const msgpack_encode_options& options = msgpack_encode_options())
     {
         using char_type = typename T::char_type;
-        basic_msgpack_encoder<jsoncons::binary_stream_sink,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+        basic_msgpack_encoder<jsoncons::binary_stream_sink,TempAlloc> encoder(os, options, aset.temp_allocator());
         auto adaptor = make_json_visitor_adaptor<basic_json_visitor<char_type>>(encoder);
         return j.try_dump(adaptor);
     }
@@ -119,7 +119,7 @@ namespace msgpack {
                    std::ostream& os, 
                    const msgpack_encode_options& options = msgpack_encode_options())
     {
-        basic_msgpack_encoder<jsoncons::binary_stream_sink,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+        basic_msgpack_encoder<jsoncons::binary_stream_sink,TempAlloc> encoder(os, options, aset.temp_allocator());
         return reflect::encode_traits<T>::encode(aset, val, encoder);
     }
 

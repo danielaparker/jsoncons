@@ -15,7 +15,7 @@
 #include <utility> // std::move
 #include <vector>
 
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/config/jsoncons_config.hpp>
 #include <jsoncons/json_type.hpp>
 #include <jsoncons/semantic_tag.hpp>
@@ -56,7 +56,7 @@ namespace jsonpath {
             std::unique_ptr<static_resources_type>&& resources,
             const_path_expression_type&& const_expr, 
             path_expression_type&& expr)
-            : alloc_(aset.get_allocator()),
+            : alloc_(aset.result_allocator()),
               static_resources_(std::move(resources)), 
               const_expr_(std::move(const_expr)),
               expr_(std::move(expr))
@@ -204,11 +204,11 @@ namespace jsonpath {
         using const_evaluator_type = typename jsoncons::jsonpath::detail::jsonpath_evaluator<value_type, const_reference>;
 
         auto resources = jsoncons::make_unique<static_resources_type>(funcs,
-            aset.get_allocator());
-        const_evaluator_type const_evaluator{aset.get_allocator()};
+            aset.result_allocator());
+        const_evaluator_type const_evaluator{aset.result_allocator()};
         auto const_expr = const_evaluator.compile(*resources, path);
 
-        evaluator_type evaluator{aset.get_allocator()};
+        evaluator_type evaluator{aset.result_allocator()};
         auto expr = evaluator.compile(*resources, path);
 
         return jsonpath_expression<Json>(aset, 
@@ -228,10 +228,10 @@ namespace jsonpath {
         using const_evaluator_type = typename jsoncons::jsonpath::detail::jsonpath_evaluator<value_type, const_reference>;
 
         auto resources = jsoncons::make_unique<static_resources_type>(funcs);
-        const_evaluator_type const_evaluator{aset.get_allocator()};
+        const_evaluator_type const_evaluator{aset.result_allocator()};
         auto const_expr = const_evaluator.compile(*resources, path, ec);
 
-        evaluator_type evaluator{aset.get_allocator()};
+        evaluator_type evaluator{aset.result_allocator()};
         auto expr = evaluator.compile(*resources, path, ec);
 
         return jsonpath_expression<Json>(aset, 

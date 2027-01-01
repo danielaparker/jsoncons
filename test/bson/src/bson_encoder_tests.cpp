@@ -273,6 +273,55 @@ TEST_CASE("serialize object to bson")
     REQUIRE(result);
 }
 
+TEST_CASE("bson element names and regexes cannot contain a null character")
+{
+    SECTION("a null in a key would inject elements")
+    {
+        // "a\0\x01\x08isadmin", which a reader splits into a = true and isadmin = true
+        json j(json_object_arg);
+        j.try_emplace(std::string("a\0\x01\x08isadmin", 11), true);
+
+        std::vector<uint8_t> v;
+        auto result = bson::try_encode_bson(j, v);
+        REQUIRE_FALSE(result);
+        CHECK(result.error() == bson::bson_errc::invalid_cstring);
+    }
+
+    SECTION("a null in a regex would inject elements")
+    {
+        json j(json_object_arg);
+        j.try_emplace("a", json(string_view("/a\0b/i", 6), semantic_tag::regex));
+
+        std::vector<uint8_t> v;
+        auto result = bson::try_encode_bson(j, v);
+        REQUIRE_FALSE(result);
+        CHECK(result.error() == bson::bson_errc::invalid_cstring);
+    }
+
+    SECTION("a null in a string value is length delimited and round trips")
+    {
+        json j(json_object_arg);
+        j.try_emplace("a", std::string("x\0y", 3));
+
+        std::vector<uint8_t> v;
+        auto result = bson::try_encode_bson(j, v);
+        REQUIRE(result);
+        CHECK(bson::decode_bson<json>(v) == j);
+    }
+
+    SECTION("names and regexes without a null are unchanged")
+    {
+        json j(json_object_arg);
+        j.try_emplace("a", json(string_view("/ab/i"), semantic_tag::regex));
+        j.try_emplace("b", 1);
+
+        std::vector<uint8_t> v;
+        auto result = bson::try_encode_bson(j, v);
+        REQUIRE(result);
+        CHECK(bson::decode_bson<json>(v) == j);
+    }
+}
+
 struct bson_bytes_encoder_reset_test_fixture
 {
     std::vector<uint8_t> output1;

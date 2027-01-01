@@ -40,6 +40,10 @@ of CBOR multi-dimensional arrays ([RFC 8746](https://www.rfc-editor.org/info/rfc
     <td><a href="diagnostic_notation.md">diagnostic_notation</a></td>
     <td>Produces the CBOR diagnostic notation for an item.</td> 
   </tr>
+  <tr>
+    <td><a href="validate_utf8.md">validate_utf8</a></td>
+    <td>Validates the UTF-8 encoding of a CBOR text string.</td> 
+  </tr>
 </table>
 
 ### Example

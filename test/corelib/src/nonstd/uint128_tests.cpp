@@ -8,6 +8,8 @@
 
 namespace nonstd = jsoncons::nonstd;
 
+using uint128 = jsoncons::nonstd::uint128;
+
 namespace {
 
     bool product_is(uint64_t a_hi, uint64_t a_lo, uint64_t b_hi, uint64_t b_lo,
@@ -66,3 +68,44 @@ TEST_CASE("nonstd uint128 multiplication tests")
         CHECK(0x0000000000000001ULL == x.lo_);
     }
 }
+
+TEST_CASE("nonstd uint128 tests")
+{
+    SECTION("operator==")
+    {
+        CHECK(uint128(0) == 0);
+        CHECK(uint128(1) == 1);
+        CHECK_FALSE(uint128(0) == -1);
+        CHECK_FALSE(uint128(UINT64_MAX) == -1);
+        CHECK(uint128(UINT64_MAX) == UINT64_MAX);
+        CHECK_FALSE(-1 == uint128(UINT64_MAX));
+    }
+    SECTION("uint128 basic comparisons")
+    {
+        uint128 a(0);
+        uint128 b(1);
+        uint128 c(2);
+
+        CHECK(a < b);
+        CHECK(b < c);
+        CHECK(c > b);
+        CHECK(b > a);
+
+        CHECK(a <= b);
+        CHECK(b <= b);
+        CHECK(b <= c);
+
+        CHECK(c >= b);
+        CHECK(b >= b);
+        CHECK(b >= a);
+
+        CHECK_FALSE(b < b);
+        CHECK_FALSE(b > b);
+        CHECK_FALSE(b < a);
+        CHECK_FALSE(b > c);
+        CHECK_FALSE(b <= a);
+        CHECK_FALSE(b >= c);
+    }
+}
+
+

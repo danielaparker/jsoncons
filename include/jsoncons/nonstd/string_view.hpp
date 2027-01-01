@@ -544,7 +544,7 @@ namespace std {
     {
         std::size_t operator()(const jsoncons::nonstd::basic_string_view<CharT, Traits>& s) const noexcept
         {
-            return jsoncons::nonstd::a5hash(s.data(), s.size(), 0);
+            return jsoncons::nonstd::a5hash64(s.data(), s.size(), 0);
         }
     };
 } // namespace std

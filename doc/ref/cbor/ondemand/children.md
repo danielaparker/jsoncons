@@ -129,7 +129,7 @@ int main()
 0x03, 0x04  // Key: 3, Value: 4
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";
@@ -170,7 +170,7 @@ int main()
 0xff        // Break: end indefinite-length map
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";

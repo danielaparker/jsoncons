@@ -133,6 +133,46 @@ master (1.11.0 preview)
 
   - Git PR #858: cbor: read mantissa tags before switching on major type
 
+  - Git PR #859: jsonschema: detect infinite recursion through $dynamicRef and $recursiveRef
+
+  - Git PR #859: jsonschema: detect infinite recursion through $dynamicRef and $recursiveRef
+
+  - Git PR #861: toon: read numbers between -1 and 1 as decimals
+
+  - Git PR #862: jmespath: accept a projection as an operand of !, ||, && and comparisons
+
+  - Git PR #863: csv: keep empty strings when encoding single-column rows and multi-valued fields
+
+  - Git PR #864: toon: write nested arrays and objects as valid list items
+
+  - Git PR #865: bson: read min_key and max_key without a value, require string terminators
+
+  - Git PR #866: Convert half precision values to integers by their numeric value
+
+  - Git PR #867: msgpack: fix re-encoding of timestamps and fractional times before 1970
+
+  - Git PR #868: jsonschema: fix the email format check
+
+  - Git PR #869: jmespath: return null when a filter is applied to a value that is not an array
+
+  - Git PR #871: bigint: keep whole words in compare_half on 32-bit targets
+
+  - Git PR #872: bigdec: fix divide when the dividend has more decimal places than the result
+
+  - Git PR #873: bson: reject a null character in an element name or regex
+
+  - Git PR #874: toon: read back the strings, keys and field names that the encoder writes
+
+  - Git Issue #870: Fixed issue with tests failing since 1.10.0 on Gentoo i686 32 bit, cf PR #871  
+
+  - Git PR #876: jmespath: keep a pipe in a function argument from changing the next argument
+
+  - Git PR #880: bigint: fix two errors in divide
+
+  - Git PR #881: uri: end the authority at the first '/', '?' or '#'
+
+  - Git PR #882: Fix move semantics in stream_source, stream_sink, and binary_stream_sink
+
 - Changes:
 
   - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has
@@ -150,9 +190,17 @@ master (1.11.0 preview)
 
   - `semantic_tag::bigfloat` has been removed
 
+  - `array_tags()` has been made non-virtual in `basic_cbor_cursor` and removed from `basic_staj_cursor`.
+
+  - `array_buffer()` has been made non-virtual in `basic_cbor_cursor` and removed from `basic_staj_cursor`.
+
+  - The `allocator_set` accessors `get_allocator` and `get_temp_allocator` 
+  have been deprecated in favor of `result_allocator` and `temp_allocator`, 
+  respectively, and will be removed in a future version.
+
 - Enhancements:
 
-  - New cbor::ondemand API contributed by ky438 via PR #754 
+  - New cbor::ondemand API initially contributed by ky438 via PR #754 
 
   - New cbor decode option **bigfloat_precision**, defaults to 34.
 
@@ -273,6 +321,15 @@ Release 1.9.0
   JSONCONS_ALL_MEMBER_NAME_TRAITS, and JSONCONS_N_MEMBER_NAME_TRAITS now 
   generate decode traits that support decode without an intermediate 
   `basic_json` value.
+
+  - Add accessor `back()` to `basic_json` to access the last element in a 
+  json array, or the value part of the last member of a json object.
+
+  - Prior to 1.11.0, destruction of a `basic_json` value used an explicit 
+stack of pending work to flatten deeply nested arrays and objects.  This 
+could result in termination on allocation failure.  Destruction now uses 
+an iterative, bottom-up traversal that requires no dynamic memory 
+allocation.  
 
 Release 1.8.1
 -------------

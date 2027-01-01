@@ -13,6 +13,7 @@
 #include <initializer_list>
 #include <iterator> // std::iterator_traits
 #include <memory> // std::allocator
+#include <random>
 #include <string>
 #include <tuple>
 #include <type_traits> // std::enable_if
@@ -23,10 +24,10 @@
 
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/config/jsoncons_config.hpp>
-#include <jsoncons/allocator_holder.hpp>
-#include <jsoncons/json_array.hpp>
+#include <jsoncons/utility/allocator_holder.hpp>
 #include <jsoncons/json_exception.hpp>
 #include <jsoncons/key_value.hpp>
+#include <jsoncons/utility/bloom_filter.hpp>
 
 namespace jsoncons {
 
@@ -34,6 +35,7 @@ namespace jsoncons {
     template <typename KeyT,typename Json,template <typename,typename> class SequenceContainer = std::vector>
     class ordered_json_object : public allocator_holder<typename Json::allocator_type>
     {
+        friend Json;
     public:
         using allocator_type = typename Json::allocator_type;
         using char_type = typename Json::char_type;
@@ -41,10 +43,12 @@ namespace jsoncons {
         using string_view_type = typename Json::string_view_type;
         using key_value_type = key_value<KeyT,Json>;
     private:
-
+        static constexpr size_t bloom_bytes = 512;
+        using bloom_filter_type = bloom_filter<bloom_bytes>;
         using key_value_allocator_type = typename std::allocator_traits<allocator_type>:: template rebind_alloc<key_value_type>;
         using key_value_container_type = SequenceContainer<key_value_type,key_value_allocator_type>;
 
+        Json* destruction_parent_ = nullptr;
         key_value_container_type data_;
 
         struct Comp
@@ -59,11 +63,27 @@ namespace jsoncons {
             bool operator() (std::size_t i, string_view_type k) const { return data_.at(i).key() < k; }
             bool operator() (string_view_type k, std::size_t i) const { return k < data_.at(i).key(); }
         };
+
+        // A fresh seed for each bulk operation keeps crafted keys from
+        // forcing Bloom filter collisions with a known hash seed.
+        static uint64_t make_hash_seed()
+        {
+            static thread_local std::mt19937_64 rng = []()
+            {
+                std::random_device rd;
+                std::seed_seq seed{rd(), rd(), rd(), rd(),
+                                   rd(), rd(), rd(), rd()};
+                return std::mt19937_64(seed);
+            }();
+            return rng();
+        }
     public:
         using size_type = typename key_value_container_type::size_type;
         using iterator = typename key_value_container_type::iterator;
         using const_iterator = typename key_value_container_type::const_iterator;
         using value_type = typename key_value_container_type::value_type;
+        using reference = value_type&;
+        using const_reference = const value_type&;
 
         using allocator_holder<allocator_type>::get_allocator;
 
@@ -106,18 +126,17 @@ namespace jsoncons {
             if (count > 0)
             {
                 data_.reserve(count);
-                if (count <= bloom_bytes)
+                if (count <= bloom_filter_type::max_capacity)
                 {
-                    std::uint8_t bloom[bloom_bytes];
-                    std::memset(bloom, 0, bloom_bytes);
+                    bloom_filter_type filter{static_cast<uint32_t>(count)};
+                    const uint64_t seed = make_hash_seed();
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint32_t h = a5hash32(key.data(), key.size(), 0);
-                        if (JSONCONS_LIKELY(!bloom_may_contain(bloom, h)))
+                        uint64_t h = a5hash64(key.data(), key.size(), seed);
+                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                            bloom_set(bloom, h);
                         }
                         else
                         {
@@ -146,18 +165,17 @@ namespace jsoncons {
             if (count > 0)
             {
                 data_.reserve(count);
-                if (count <= bloom_bytes)
+                if (count <= bloom_filter_type::max_capacity)
                 {
-                    std::uint8_t bloom[bloom_bytes];
-                    std::memset(bloom, 0, bloom_bytes);
+                    bloom_filter_type filter{static_cast<uint32_t>(count)};
+                    const uint64_t seed = make_hash_seed();
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint32_t h = a5hash32(key.data(), key.size(), 0);
-                        if (JSONCONS_LIKELY(!bloom_may_contain(bloom, h)))
+                        uint64_t h = a5hash64(key.data(), key.size(), seed);
+                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                            bloom_set(bloom, h);
                         }
                         else
                         {
@@ -189,9 +207,16 @@ namespace jsoncons {
             }
         }
 
-        ~ordered_json_object() noexcept
+        ~ordered_json_object() = default;
+
+        reference back()
         {
-            flatten_and_destroy();
+            return data_.back();
+        }
+
+        const_reference back() const
+        {
+            return data_.back();
         }
 
         ordered_json_object& operator=(ordered_json_object&& val)
@@ -214,6 +239,11 @@ namespace jsoncons {
         bool empty() const
         {
             return data_.empty();
+        }
+
+        void pop_back()
+        {
+            data_.pop_back();
         }
 
         iterator begin()
@@ -343,25 +373,6 @@ namespace jsoncons {
             return 0;
         }
 
-        static constexpr size_t bloom_bytes = 512;
-        static constexpr uint32_t bloom_bits = bloom_bytes * 8; 
-        static constexpr uint32_t bloom_mask = bloom_bits - 1; 
-
-        static void bloom_set(uint8_t* bloom, uint32_t h) noexcept
-        {
-           const uint32_t a = h & bloom_mask;
-           const uint32_t b = (h >> 10) & bloom_mask;
-           bloom[a >> 3] |= uint8_t(1) << (a & 7);
-           bloom[b >> 3] |= uint8_t(1) << (b & 7);
-        }
-
-        static bool bloom_may_contain(const uint8_t* bloom, uint32_t h) noexcept
-        {
-           const uint32_t a = h & bloom_mask;
-           const uint32_t b = (h >> 10) & bloom_mask;
-           return (bloom[a >> 3] & (uint8_t(1) << (a & 7))) && (bloom[b >> 3] & (uint8_t(1) << (b & 7)));
-        }
-
         void uninitialized_init(index_key_value<Json>* items, std::size_t size)
         {
             if (size > 0)
@@ -369,17 +380,16 @@ namespace jsoncons {
                 index_key_value<Json>* last = items + size;
 
                 data_.reserve(size);
-                if (size <= bloom_bytes)
+                if (size <= bloom_filter_type::max_capacity)
                 {
-                    std::uint8_t bloom[bloom_bytes];
-                    std::memset(bloom, 0, bloom_bytes);
+                    bloom_filter_type filter{static_cast<uint32_t>(size)};
+                    const uint64_t seed = make_hash_seed();
                     for (auto* p = items; p < last; ++p)
                     {
-                        uint32_t h = a5hash32(p->name.data(), p->name.size(), 0);
-                        if (JSONCONS_LIKELY(!bloom_may_contain(bloom, h)))
+                        uint64_t h = a5hash64(p->name.data(), p->name.size(), seed);
+                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(std::move(p->name), std::move(p->value));
-                            bloom_set(bloom, h);
                         }
                         else
                         {
@@ -405,25 +415,23 @@ namespace jsoncons {
             if (count > 0)
             {
                 const size_type old_size = size();
-                data_.reserve(count);
                 data_.reserve(old_size+count);
-                if (old_size+count <= bloom_bytes)
+                if (old_size+count <= bloom_filter_type::max_capacity)
                 {
-                    std::uint8_t bloom[bloom_bytes];
-                    std::memset(bloom, 0, bloom_bytes);
+                    bloom_filter_type filter{static_cast<uint32_t>(old_size+count)};
+                    const uint64_t seed = make_hash_seed();
                     for (std::size_t i = 0; i < old_size; ++i)
                     {
-                        uint32_t h = a5hash32(data_[i].key().data(), data_[i].key().size(), 0);
-                        bloom_set(bloom, h);
+                        uint64_t h = a5hash64(data_[i].key().data(), data_[i].key().size(), seed);
+                        filter.set(h);
                     }
                     for (auto it = first; it != last; ++it)
                     {
                         const auto& key = get_key(*it);
-                        uint32_t h = a5hash32(key.data(), key.size(), 0);
-                        if (JSONCONS_LIKELY(!bloom_may_contain(bloom, h)))
+                        uint64_t h = a5hash64(key.data(), key.size(), seed);
+                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                         {
                             data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                            bloom_set(bloom, h);
                         }
                         else
                         {
@@ -792,28 +800,14 @@ namespace jsoncons {
             return found ? it : find(name);
         }
 
-        void flatten_and_destroy() noexcept
+        Json* destruction_parent() const noexcept
         {
-            if (!data_.empty())
-            {
-                json_array<Json> temp(get_allocator());
+            return destruction_parent_;
+        }
 
-                for (auto& kv : data_)
-                {
-                    switch (kv.value().storage_kind())
-                    {
-                        case json_storage_kind::array:
-                        case json_storage_kind::object:
-                            if (!kv.value().empty())
-                            {
-                                temp.emplace_back(std::move(kv.value()));
-                            }
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }
+        void set_destruction_parent(Json* parent) noexcept
+        {
+            destruction_parent_ = parent;
         }
     };
 

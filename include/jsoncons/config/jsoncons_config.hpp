@@ -38,7 +38,7 @@ using int128 = jsoncons::nonstd::int128;
 
 namespace jsoncons {
 
-using jsoncons::nonstd::a5hash;
+using jsoncons::nonstd::a5hash64;
 using jsoncons::nonstd::a5hash32;
 
 class assertion_error : public std::runtime_error

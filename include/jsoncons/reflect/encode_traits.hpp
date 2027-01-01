@@ -40,7 +40,7 @@ public:
         basic_json_visitor<CharT>& encoder)
     {
         auto j = json_traits<basic_json<CharT,ordered_policy,TempAlloc>,T>::to_json(
-            make_alloc_set(aset.get_temp_allocator(), aset.get_temp_allocator()), val);
+            make_alloc_set(aset.temp_allocator(), aset.temp_allocator()), val);
         return j.try_dump(encoder);
     }
 };
@@ -151,7 +151,7 @@ struct encode_traits<T,
     {
         std::error_code ec;
         using temp_alloc_type = typename std::allocator_traits<TempAlloc>:: template rebind_alloc<CharT>;
-        std::basic_string<CharT,std::char_traits<CharT>,temp_alloc_type> s(aset.get_temp_allocator());
+        std::basic_string<CharT,std::char_traits<CharT>,temp_alloc_type> s(aset.temp_allocator());
         unicode_traits::convert(val.data(), val.size(), s);
         encoder.string_value(basic_string_view<CharT>(s.data(), s.length()), semantic_tag::none, ser_context(), ec);
         if (JSONCONS_UNLIKELY(ec)) {return write_result{unexpect, ec};}
@@ -395,7 +395,7 @@ struct encode_traits<T,
         for (auto it = std::begin(val); it != std::end(val); ++it)
         {
             using temp_alloc_type = typename std::allocator_traits<TempAlloc>:: template rebind_alloc<CharT>;
-            std::basic_string<CharT,std::char_traits<CharT>,temp_alloc_type> s(aset.get_temp_allocator());
+            std::basic_string<CharT,std::char_traits<CharT>,temp_alloc_type> s(aset.temp_allocator());
             jsoncons::append_to_string((*it).first,s);
             encoder.key(basic_string_view<CharT>(s.data(), s.size()));
             auto r = encode_traits<mapped_type>::encode(aset, (*it).second, encoder);

@@ -10,7 +10,7 @@
 #include <istream> // std::basic_istream
 #include <type_traits> // std::enable_if
 
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/basic_json.hpp>
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/config/jsoncons_config.hpp>
@@ -167,9 +167,9 @@ try_decode_ubjson(const allocator_set<Alloc,TempAlloc>& aset,
     using result_type = read_result<value_type>;
 
     std::error_code ec;   
-    json_decoder<T,TempAlloc> decoder(aset.get_allocator(), aset.get_temp_allocator());
+    json_decoder<T,TempAlloc> decoder(aset.result_allocator(), aset.temp_allocator());
     auto adaptor = make_json_visitor_adaptor<json_visitor>(decoder);
-    basic_ubjson_reader<jsoncons::bytes_source,TempAlloc> reader(v, adaptor, options, aset.get_temp_allocator());
+    basic_ubjson_reader<jsoncons::bytes_source,TempAlloc> reader(v, adaptor, options, aset.temp_allocator());
     reader.read(ec);
     if (JSONCONS_UNLIKELY(ec))
     {
@@ -193,7 +193,7 @@ try_decode_ubjson(const allocator_set<Alloc,TempAlloc>& aset,
     using result_type = read_result<value_type>;
 
     std::error_code ec;   
-    basic_ubjson_cursor<bytes_source,TempAlloc> cursor(std::allocator_arg, aset.get_temp_allocator(), v, options, ec);
+    basic_ubjson_cursor<bytes_source,TempAlloc> cursor(std::allocator_arg, aset.temp_allocator(), v, options, ec);
     if (JSONCONS_UNLIKELY(ec))
     {
         return result_type{jsoncons::unexpect, ec, cursor.line(), cursor.column()};
@@ -214,10 +214,10 @@ try_decode_ubjson(const allocator_set<Alloc,TempAlloc>& aset,
     using stream_source_type = stream_source<uint8_t,byte_allocator_type>;
 
     std::error_code ec;   
-    json_decoder<T,TempAlloc> decoder(aset.get_allocator(), aset.get_temp_allocator());
+    json_decoder<T,TempAlloc> decoder(aset.result_allocator(), aset.temp_allocator());
     auto adaptor = make_json_visitor_adaptor<json_visitor>(decoder);
-    basic_ubjson_reader<stream_source_type,TempAlloc> reader(stream_source_type(is,aset.get_temp_allocator()), 
-        adaptor, options, aset.get_temp_allocator());
+    basic_ubjson_reader<stream_source_type,TempAlloc> reader(stream_source_type(is,aset.temp_allocator()), 
+        adaptor, options, aset.temp_allocator());
     reader.read(ec);
     if (JSONCONS_UNLIKELY(ec))
     {
@@ -240,7 +240,7 @@ try_decode_ubjson(const allocator_set<Alloc,TempAlloc>& aset,
     using result_type = read_result<value_type>;
 
     std::error_code ec;   
-    basic_ubjson_cursor<binary_stream_source,TempAlloc> cursor(std::allocator_arg, aset.get_temp_allocator(), is, options, ec);
+    basic_ubjson_cursor<binary_stream_source,TempAlloc> cursor(std::allocator_arg, aset.temp_allocator(), is, options, ec);
     if (JSONCONS_UNLIKELY(ec))
     {
         return result_type{jsoncons::unexpect, ec, cursor.line(), cursor.column()};

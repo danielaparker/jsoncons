@@ -463,7 +463,19 @@ public:
                 return val;
             }
             case staj_events::half_value:
-                return static_cast<IntegerType>(value_.half_value_);
+            {
+                if (std::is_same<IntegerType,uint16_t>::value) // the encoded half precision value
+                {
+                    return static_cast<IntegerType>(value_.half_value_);
+                }
+                IntegerType val{0};
+                if (!jsoncons::double_to_integer(binary::decode_half(value_.half_value_), val))
+                {
+                    ec = conv_errc::not_integer;
+                    return IntegerType();
+                }
+                return val;
+            }
             case staj_events::double_value:
             {
                 IntegerType val{0};

@@ -73,10 +73,11 @@ struct json_traits<Json, Eigen::Matrix<Scalar, RowsAtCompileTime, ColsAtCompileT
     template <typename Alloc, typename TempAlloc>
     static Json to_json(const allocator_set<Alloc, TempAlloc>& aset, const matrix_type& m)
     {
-        auto jval = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), jsoncons::json_array_arg);
+        // For jsoncons versions prior to 1.11.0, use aset.get_allocator().
+        auto jval = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), jsoncons::json_array_arg);
         for (Eigen::Index i = 0; i < m.rows(); ++i)
         {
-            auto row = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), jsoncons::json_array_arg);
+            auto row = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), jsoncons::json_array_arg);
             for (Eigen::Index j = 0; j < m.cols(); ++j)
             {
                 row.push_back(m(i, j));
@@ -150,10 +151,11 @@ struct json_traits<Json, Eigen::Matrix<Scalar, Eigen::Dynamic, Eigen::Dynamic>>
     template <typename Alloc, typename TempAlloc>
     static Json to_json(const allocator_set<Alloc, TempAlloc>& aset, const matrix_type& m)
     {
-        auto jval = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), jsoncons::json_array_arg);
+        // For jsoncons versions prior to 1.11.0, use aset.get_allocator().
+        auto jval = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), jsoncons::json_array_arg);
         for (Eigen::Index i = 0; i < m.rows(); ++i)
         {
-            auto row = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), jsoncons::json_array_arg);
+            auto row = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), jsoncons::json_array_arg);
             for (Eigen::Index j = 0; j < m.cols(); ++j)
             {
                 row.push_back(m(i, j));

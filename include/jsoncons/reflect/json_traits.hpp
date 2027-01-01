@@ -83,7 +83,7 @@ namespace reflect {
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            return json_type_traits<Json,T>::to_json(val, aset.get_allocator());
+            return json_type_traits<Json,T>::to_json(val, aset.result_allocator());
         }
     };
 
@@ -166,7 +166,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const char_type* s)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), s, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), s, semantic_tag::none);
         }
     };
 
@@ -183,7 +183,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const char_type* s)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), s, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), s, semantic_tag::none);
         }
     };
 
@@ -264,7 +264,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, T val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), val, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), val, semantic_tag::none);
         }
     };
 
@@ -349,7 +349,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const Json& j)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), j);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), j);
         }
     };
 
@@ -471,7 +471,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), val, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), val, semantic_tag::none);
         }
     };
 
@@ -497,7 +497,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
                 return result_type{jsoncons::unexpect, conv_errc::not_string};
             }
             auto sv = j.as_string_view();
-            T val = jsoncons::make_obj_using_allocator<T>(aset.get_allocator());
+            T val = jsoncons::make_obj_using_allocator<T>(aset.result_allocator());
             unicode_traits::convert(sv.data(), sv.size(), val);
             return result_type(std::move(val));
         }
@@ -506,9 +506,9 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
             using temp_alloc_type = typename std::allocator_traits<TempAlloc>:: template rebind_alloc<char_type>;
-            std::basic_string<char_type,std::char_traits<char_type>,temp_alloc_type> s(aset.get_temp_allocator());
+            std::basic_string<char_type,std::char_traits<char_type>,temp_alloc_type> s(aset.temp_allocator());
             unicode_traits::convert(val.data(), val.size(), s);
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), s, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), s, semantic_tag::none);
         }
     };
 
@@ -535,7 +535,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), val, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), val, semantic_tag::none);
         }
     };
 
@@ -578,7 +578,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
             {
                 return result_type(jsoncons::unexpect, conv_errc::not_vector);
             }
-            T result(jsoncons::make_obj_using_allocator<T>(aset.get_allocator()));
+            T result(jsoncons::make_obj_using_allocator<T>(aset.result_allocator()));
             visit_reserve_(typename std::integral_constant<bool, ext_traits::has_reserve<T>::value>::type(),result,j.size());
             for (const auto& item : j.array_range())
             {
@@ -619,7 +619,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
             else if (j.is_byte_string_view())
             {
                 auto bs = j.as_byte_string_view();
-                auto v = jsoncons::make_obj_using_allocator<T>(aset.get_allocator(), bs.begin(), bs.end()); 
+                auto v = jsoncons::make_obj_using_allocator<T>(aset.result_allocator(), bs.begin(), bs.end()); 
                 return result_type(std::move(v));
             }
             else if (j.is_string())
@@ -643,7 +643,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         static typename std::enable_if<!ext_traits::is_std_byte<typename Container::value_type>::value,Json>::type
         to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            auto j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg);
+            auto j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg);
             auto first = std::begin(val);
             auto last = std::end(val);
             std::size_t size = std::distance(first, last);
@@ -659,7 +659,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         static typename std::enable_if<ext_traits::is_std_byte<typename Container::value_type>::value,Json>::type
         to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), byte_string_arg, val, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), byte_string_arg, val, semantic_tag::none);
         }
 
         static void visit_reserve_(std::true_type, T& v, std::size_t size)
@@ -706,7 +706,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         {
             if (j.is_array())
             {
-                T result = jsoncons::make_obj_using_allocator<T>(aset.get_allocator());
+                T result = jsoncons::make_obj_using_allocator<T>(aset.result_allocator());
                 for (const auto& item : j.array_range())
                 {
                     auto res = item.template try_as<value_type>(aset);
@@ -728,7 +728,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            auto j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg);
+            auto j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg);
             auto first = std::begin(val);
             auto last = std::end(val);
             std::size_t size = std::distance(first, last);
@@ -776,7 +776,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         {
             if (j.is_array())
             {
-                T result = jsoncons::make_obj_using_allocator<T>(aset.get_allocator());
+                T result = jsoncons::make_obj_using_allocator<T>(aset.result_allocator());
 
                 auto it = j.array_range().rbegin();
                 auto end = j.array_range().rend();
@@ -801,7 +801,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            auto j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg);
+            auto j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg);
             auto first = std::begin(val);
             auto last = std::end(val);
             std::size_t size = std::distance(first, last);
@@ -863,7 +863,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const std::array<E, N>& val)
         {
-            auto j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg);
+            auto j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg);
             j.reserve(N);
             for (auto it = val.begin(); it != val.end(); ++it)
             {
@@ -910,10 +910,10 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
             {
                 return result_type(jsoncons::unexpect, conv_errc::not_map);
             }
-            auto val = jsoncons::make_obj_using_allocator<T>(aset.get_allocator());
+            auto val = jsoncons::make_obj_using_allocator<T>(aset.result_allocator());
             for (const auto& item : j.object_range())
             {
-                auto key = jsoncons::make_obj_using_allocator<key_type>(aset.get_allocator(), 
+                auto key = jsoncons::make_obj_using_allocator<key_type>(aset.result_allocator(), 
                     item.key().data(), item.key().size());
                 auto r2 = item.value().template try_as<mapped_type>(aset);
                 if (!r2)
@@ -929,11 +929,11 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            Json j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none);
+            Json j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none);
             j.reserve(val.size());
             for (const auto& item : val)
             {
-                j.try_emplace(jsoncons::make_obj_using_allocator<typename Json::key_type>(aset.get_allocator(), item.first.data(), item.first.length()), item.second);
+                j.try_emplace(jsoncons::make_obj_using_allocator<typename Json::key_type>(aset.result_allocator(), item.first.data(), item.first.length()), item.second);
             }
             return j;
         }
@@ -980,7 +980,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
                 return result_type(jsoncons::unexpect, conv_errc::not_map);
             }
 
-            auto val = jsoncons::make_obj_using_allocator<T>(aset.get_allocator());
+            auto val = jsoncons::make_obj_using_allocator<T>(aset.result_allocator());
             for (const auto& item : j.object_range())
             {
                 auto k = jsoncons::make_obj_using_allocator<Json>(j.get_allocator(), item.key());
@@ -1003,7 +1003,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val) 
         {
-            Json j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none);
+            Json j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none);
             j.reserve(val.size());
             for (const auto& item : val)
             {
@@ -1011,11 +1011,11 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
                 if (temp.is_string_view())
                 {
                     auto sv = temp.as_string_view();
-                    j.try_emplace(jsoncons::make_obj_using_allocator<typename Json::key_type>(aset.get_allocator(), sv.data(), sv.length()), item.second);
+                    j.try_emplace(jsoncons::make_obj_using_allocator<typename Json::key_type>(aset.result_allocator(), sv.data(), sv.length()), item.second);
                 }
                 else
                 {
-                    auto key = jsoncons::make_obj_using_allocator<typename Json::key_type>(aset.get_allocator());
+                    auto key = jsoncons::make_obj_using_allocator<typename Json::key_type>(aset.result_allocator());
                     temp.dump(key);
                     j.try_emplace(std::move(key), item.second);
                 }
@@ -1119,7 +1119,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const std::tuple<E...>& val)
         {
-            Json j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg, semantic_tag::none);
+            Json j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg, semantic_tag::none);
             j.reserve(sizeof...(E));
             helper::to_json(aset, val, j);
             return j;
@@ -1160,7 +1160,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const std::pair<T1, T2>& val)
         {
-            Json j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg, semantic_tag::none);
+            Json j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg, semantic_tag::none);
             j.reserve(2);
             j.push_back(val.first);
             j.push_back(val.second);
@@ -1189,7 +1189,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), byte_string_arg, val, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), byte_string_arg, val, semantic_tag::none);
         }
     };
 
@@ -1218,7 +1218,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
             {
                 return result_type(jsoncons::unexpect, r.error());
             }
-            return result_type(std::allocate_shared<ValueType>(aset.get_allocator(), std::move(r.value())));
+            return result_type(std::allocate_shared<ValueType>(aset.result_allocator(), std::move(r.value())));
         }
 
         template <typename Alloc, typename TempAlloc>
@@ -1226,7 +1226,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         {
             if (ptr.get() != nullptr) 
             {
-                return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), *ptr);
+                return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), *ptr);
             }
             else 
             {
@@ -1268,7 +1268,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         {
             if (ptr.get() != nullptr) 
             {
-                return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), *ptr, semantic_tag::none);
+                return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), *ptr, semantic_tag::none);
             }
             else 
             {
@@ -1307,7 +1307,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const T& val)
         {
-            return val.has_value() ? jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), *val) : Json::null();
+            return val.has_value() ? jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), *val) : Json::null();
         }
     };
 
@@ -1331,7 +1331,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const byte_string_view& val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), byte_string_arg, val, semantic_tag::none);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), byte_string_arg, val, semantic_tag::none);
         }
     };
 
@@ -1400,9 +1400,9 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const basic_bigint<Allocator>& val)
         {
             using temp_alloc_type = typename std::allocator_traits<TempAlloc>:: template rebind_alloc<char_type>;
-            std::basic_string<char_type,std::char_traits<char_type>,temp_alloc_type> s{aset.get_temp_allocator()};
+            std::basic_string<char_type,std::char_traits<char_type>,temp_alloc_type> s{aset.temp_allocator()};
             val.append_to_string(s);
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), s, semantic_tag::bigint);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), s, semantic_tag::bigint);
         }
     };
 
@@ -1456,7 +1456,7 @@ has_can_convert = ext_traits::is_detected<traits_can_convert_t, Json, T>;
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const std::valarray<T>& val)
         {
-            Json j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg, semantic_tag::none);
+            Json j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg, semantic_tag::none);
             auto first = std::begin(val);
             auto last = std::end(val);
             std::size_t size = std::distance(first,last);
@@ -1558,7 +1558,7 @@ namespace variant_detail
         template <typename Alloc, typename TempAlloc>
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const std::variant<VariantTypes...>& var)
         {
-            Json j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg, semantic_tag::none);
+            Json j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg, semantic_tag::none);
             variant_detail::variant_to_json_visitor<Json> visitor(j);
             std::visit(visitor, var);
             return j;
@@ -1833,7 +1833,7 @@ namespace variant_detail
         typename std::enable_if<std::is_same<PeriodT,std::ratio<1>>::value,Json>::type
         to_json_(const allocator_set<Alloc,TempAlloc>& aset, const duration_type& val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), val.count(), semantic_tag::epoch_second);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), val.count(), semantic_tag::epoch_second);
         }
 
         template <typename Alloc,typename TempAlloc,typename PeriodT=Period>
@@ -1841,7 +1841,7 @@ namespace variant_detail
         typename std::enable_if<std::is_same<PeriodT,std::milli>::value,Json>::type
         to_json_(const allocator_set<Alloc,TempAlloc>& aset, const duration_type& val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), val.count(), semantic_tag::epoch_milli);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), val.count(), semantic_tag::epoch_milli);
         }
 
         template <typename Alloc,typename TempAlloc,typename PeriodT=Period>
@@ -1849,7 +1849,7 @@ namespace variant_detail
         typename std::enable_if<std::is_same<PeriodT,std::nano>::value,Json>::type
         to_json_(const allocator_set<Alloc,TempAlloc>& aset, const duration_type& val)
         {
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), val.count(), semantic_tag::epoch_nano);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), val.count(), semantic_tag::epoch_nano);
         }
     };
 
@@ -1974,7 +1974,7 @@ namespace variant_detail
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const std::bitset<N>& val)
         {
             using temp_alloc_type = typename std::allocator_traits<TempAlloc>:: template rebind_alloc<uint8_t>;
-            std::vector<uint8_t,temp_alloc_type> bits(aset.get_temp_allocator());
+            std::vector<uint8_t,temp_alloc_type> bits(aset.temp_allocator());
 
             uint8_t byte = 0;
             uint8_t mask = 0x80;
@@ -2002,7 +2002,7 @@ namespace variant_detail
                 bits.push_back(byte);
             }
 
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), byte_string_arg, bits, semantic_tag::base16);
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), byte_string_arg, bits, semantic_tag::base16);
         }
     };
 

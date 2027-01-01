@@ -33,6 +33,8 @@ enum class bson_errc
     bad_regex,
     size_mismatch,
     expected_boolean,
+    expected_null_terminator,
+    invalid_cstring,
     unknown_type
 };
 
@@ -80,6 +82,10 @@ public:
                 return "Invalid regex string";
             case bson_errc::expected_boolean:
                 return "Expected a boolean value";
+            case bson_errc::expected_null_terminator:
+                return "Expected a null terminator at the end of a string";
+            case bson_errc::invalid_cstring:
+                return "Null character in an element name or regex";
             case bson_errc::size_mismatch:
                 return "Document or array size doesn't match bytes read";
             default:

@@ -99,9 +99,11 @@ If a parsing error is encountered, sets `ec`.
     bool is_typed_array() const final;                         (since 1.8.0)
 
     typed_array_tags array_tag() const final;                  (since 1.8.0)
+    typed_array_tags array_tag() const;                        (made non-virtual in 1.11.0)
 Returns a [tag](../corelib/typed_array_tags.md) that indicates the element type of the typed array.
 
     jsoncons::span<uint8_t> array_buffer() final;              (since 1.8.0)
+    jsoncons::span<uint8_t> array_buffer();                    (made non-virtual in 1.11.0)
 
     void to_end_array() final;                                 (since 1.8.0)
 

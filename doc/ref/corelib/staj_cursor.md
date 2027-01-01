@@ -55,10 +55,11 @@ If a parsing error is encountered, sets `ec`.
     virtual bool is_typed_array() const;                         (since 1.8.0)
 
     virtual typed_array_tags array_tag() const;                  (since 1.8.0)
+                                                                 (removed in 1.11.0)
 Returns a [tag](typed_array_tags.md) that indicates the element type of the typed array.
 
     virtual jsoncons::span<uint8_t> array_buffer();              (since 1.8.0)
-
+                                                                 (removed in 1.11.0)
     virtual void to_end_array();                                 (since 1.8.0)
 
     template <typename T>                                        (since 1.8.0)

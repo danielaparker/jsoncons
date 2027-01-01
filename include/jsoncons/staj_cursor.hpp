@@ -17,7 +17,7 @@
 #include <type_traits>
 
 #include <jsoncons/config/jsoncons_config.hpp>
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/json_parser.hpp>
 #include <jsoncons/json_type.hpp>
 #include <jsoncons/json_visitor.hpp>
@@ -604,241 +604,26 @@ public:
         return false;
     }
 
-    virtual typed_array_tags array_tag() const 
-    {
-        return typed_array_tags{};
-    }
-
-    virtual jsoncons::span<uint8_t> array_buffer() 
-    {
-        return jsoncons::span<uint8_t>{};
-    }
-
     virtual void to_end_array() 
     {
     }
 
     template <typename T>
-    typename std::enable_if<ext_traits::is_back_insertable<T>::value,void>::type
+    typename std::enable_if<
+        ext_traits::is_back_insertable<T>::value,
+        void
+    >::type
     read_typed_array(T& v)
     {
-        using value_type = typename T::value_type;
+        typed_array_receiver_impl<T> receiver(v);
+        read_typed_array_impl(receiver);
+    }
 
-        if (is_typed_array())
-        {
-            switch (array_tag())
-            {
-                case typed_array_tags::int8:
-                {
-                    auto ta = typed_array_cast<const int8_t>(array_buffer());
-                    if (std::is_same<value_type, int8_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::int16:
-                {
-                    auto ta = typed_array_cast<const int16_t>(array_buffer());
-                    if (std::is_same<value_type, int16_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::int32:
-                {
-                    auto ta = typed_array_cast<const int32_t>(array_buffer());
-                    if (std::is_same<value_type, int32_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::int64:
-                {
-                    auto ta = typed_array_cast<const int64_t>(array_buffer());
-                    if (std::is_same<value_type, int64_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::uint8:
-                {
-                    auto ta = typed_array_cast<const uint8_t>(array_buffer());
-                    if (std::is_same<value_type, uint8_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::uint16:
-                {
-                    auto ta = typed_array_cast<const uint16_t>(array_buffer());
-                    if (std::is_same<value_type, uint16_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::uint32:
-                {
-                    auto ta = typed_array_cast<const uint32_t>(array_buffer());
-                    if (std::is_same<value_type, uint32_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::uint64:
-                {
-                    auto ta = typed_array_cast<const uint64_t>(array_buffer());
-                    if (std::is_same<value_type, uint64_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::half_float:
-                {
-                    auto ta = typed_array_cast<const int16_t>(array_buffer());
-                    if (std::is_same<value_type, int16_t>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else if (std::is_floating_point<value_type>::value)
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(binary::decode_half(item)));
-                        }
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::float32:
-                {
-                    auto ta = typed_array_cast<const float>(array_buffer());
-                    if (std::is_same<value_type, float>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                case typed_array_tags::float64 :
-                {
-                    auto ta = typed_array_cast<const double>(array_buffer());
-                    if (std::is_same<value_type, double>::value)
-                    {
-                        v.resize(ta.size());
-                        std::memcpy(v.data(), ta.data(), ta.size()*sizeof(value_type));
-                    }
-                    else
-                    {
-                        v.reserve(ta.size());
-                        for (auto item : ta)
-                        {
-                            v.push_back(static_cast<value_type>(item));
-                        }
-                    }
-                    break;
-                }
-                default:
-                    break;
-            }
-            to_end_array();
-        }
+protected:
+    virtual void read_typed_array_impl(
+        typed_array_receiver& /*receiver*/)
+    {
+        // Default unsupported-operation handling.
     }
 };
 
@@ -933,12 +718,12 @@ read_result<Json> to_json_single(const allocator_set<Alloc,TempAlloc>& aset,
         {
             auto sv = cursor.current().template get<jsoncons::basic_string_view<typename Json::char_type>>(ec);
             if (ec) return result_type(jsoncons::unexpect, ec, cursor.line(), cursor.column());
-            return result_type{jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(),
+            return result_type{jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(),
                 sv.data(), sv.length(), cursor.current().tag())};
         }
         case staj_events::byte_string_value:
         {
-            auto j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), 
+            auto j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), 
                 byte_string_arg, cursor.current().template get<byte_string_view>(ec), cursor.current().tag());
             return !ec ? result_type(std::move(j)) : result_type(jsoncons::unexpect, ec, cursor.line(), cursor.column());
         }
@@ -989,11 +774,11 @@ read_result<Json> to_json_container(const allocator_set<Alloc,TempAlloc>& aset,
     std::error_code ec;
 
     auto cont = cursor.current().event_type() == staj_events::begin_object ? 
-        jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none) : 
-        jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg, semantic_tag::none);
-    std::vector<Json*,json_ptr_allocator_type> stack(aset.get_temp_allocator());
+        jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none) : 
+        jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg, semantic_tag::none);
+    std::vector<Json*,json_ptr_allocator_type> stack(aset.temp_allocator());
     stack.push_back(std::addressof(cont));
-    key_type key(aset.get_temp_allocator());
+    key_type key(aset.temp_allocator());
     if (cursor.current().event_type() == staj_events::begin_object)
     {
         goto begin_object;
@@ -1029,7 +814,7 @@ begin_object:
                 {
                     return result_type(jsoncons::unexpect, ec, cursor.line(), cursor.column());
                 }
-                key = key_type(sv.data(), sv.length(), aset.get_temp_allocator());
+                key = key_type(sv.data(), sv.length(), aset.temp_allocator());
                 break;
             }
             case staj_events::string_value:

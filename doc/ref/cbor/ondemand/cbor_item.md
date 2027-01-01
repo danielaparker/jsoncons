@@ -60,7 +60,7 @@ Type               |Definition
 `decimal_fraction_full_exp`  |`struct decimal_fraction_full_exp{full_integer exponent; `cbor_item` mantissa;};`
 `bigfloat`             |`struct bigfloat{std::int64_t exponent; `cbor_item` mantissa;};`
 `bigfloat_full_exp`    |`struct bigfloat_full_exp{full_integer exponent; `cbor_item` mantissa;};`
-`multi_array`          |`struct multi_array{array_layout layout; `cbor_item` shape; `cbor_item` elements;};`
+`multi_dim_array`          |`struct multi_dim_array{array_layout layout; `cbor_item` shape; `cbor_item` elements;};`
 [child_view](./child_view.md) | A view of the child items of a `cbor_item`.
 [map_view](./map_view.md)     | A view of the key-value pairs of a CBOR map.
 
@@ -179,7 +179,7 @@ Type               |Definition
     <td>Retrieves a CBOR big float value.</td> 
   </tr>
   <tr>
-    <td><a href=get_multi_array.md>get_multi_array</a></td>
+    <td><a href=get_multi_dim_array.md>get_multi_dim_array</a></td>
     <td>Retrieves a CBOR multi-dimensional array.</td> 
   </tr>
 </table>
@@ -215,6 +215,15 @@ Type               |Definition
   <tr>
     <td><a href=as_map.md>as_map</a></td>
     <td>Returns a view of the key-value pairs of a CBOR map.</td> 
+  </tr>
+</table>
+
+#### Non-member functions
+
+<table border="0">
+  <tr>
+    <td><a href="validate_utf8.md">validate_utf8</a></td>
+    <td>Validates the UTF-8 encoding of a CBOR text string.</td> 
   </tr>
 </table>
 
@@ -400,7 +409,7 @@ int main()
         0xF5
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";

@@ -271,7 +271,7 @@ TEST_CASE("toon_reader parse_delimited_values tests")
     {
         std::string line = R"(a,b,c)";
         std::vector<jsoncons::string_view> values;
-        toon::parse_delimited_values(line, ',', values);
+        CHECK(toon::parse_delimited_values(jsoncons::span<char>(&line[0], line.size()), ',', values));
 
         REQUIRE(3 == values.size());
         CHECK("a" == values[0]);
@@ -282,7 +282,7 @@ TEST_CASE("toon_reader parse_delimited_values tests")
     {
         std::string line = R"(a,"b,c",d)";
         std::vector<jsoncons::string_view> values;
-        toon::parse_delimited_values(line, ',', values);
+        CHECK(toon::parse_delimited_values(jsoncons::span<char>(&line[0], line.size()), ',', values));
 
         REQUIRE(3 == values.size());
         CHECK("a" == values[0]);
@@ -293,7 +293,7 @@ TEST_CASE("toon_reader parse_delimited_values tests")
     {
         std::string line = R"("a,b",c)";
         std::vector<jsoncons::string_view> values;
-        toon::parse_delimited_values(line, ',', values);
+        CHECK(toon::parse_delimited_values(jsoncons::span<char>(&line[0], line.size()), ',', values));
 
         REQUIRE(2 == values.size());
         CHECK("a,b" == values[0]);
@@ -698,9 +698,9 @@ TEST_CASE("toon_reader max_nesting_depth")
         std::string expected = "Data item nesting exceeds limit in options at line 17";
 
         std::string data = "[1]:\n";
-        for (std::size_t i = 0; i < 100000; ++i)
+        for (std::size_t i = 1; i < 2000; ++i)
         {
-            data += "  - [1]:\n";
+            data += std::string(2*i, ' ') + "- [1]:\n";
         }
         jsoncons::json_decoder<jsoncons::ojson> decoder;
         auto options = toon::toon_options{}.max_nesting_depth(16);
@@ -709,6 +709,20 @@ TEST_CASE("toon_reader max_nesting_depth")
         auto result = reader.try_read();
         REQUIRE_FALSE(result);
         CHECK(expected == result.error().message());
+    }
+    SECTION("list items at the same depth are siblings")
+    {
+        auto expected = jsoncons::ojson::parse(R"([[1,[2]],[3]])");
+
+        std::string data = "[2]:\n  - [2]:\n    - 1\n    - [1]:\n      - 2\n  - [1]:\n    - 3";
+        jsoncons::json_decoder<jsoncons::ojson> decoder;
+        auto options = toon::toon_options{}.max_nesting_depth(3);
+        toon::toon_string_reader reader(data, decoder, options);
+
+        auto result = reader.try_read();
+        REQUIRE(result);
+        REQUIRE(decoder.is_valid());
+        CHECK(expected == decoder.get_result());
     }
     SECTION("nested objects")
     {

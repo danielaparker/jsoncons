@@ -1,7 +1,8 @@
 ### jsoncons::allocator_set
 
 ```cpp
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/allocator_set.hpp>           (until 1.11.0)
+#include <jsoncons/utility/allocator_set.hpp>   (since 1.11.0)
 
 template< 
     typename Alloc,typename TempAlloc
@@ -28,10 +29,12 @@ Move constructor.
 
 #### Accessors
 
-    Alloc get_allocator() const;
+    Alloc get_allocator() const;                               (deprecated in 1.11.0)                                                                
+    Alloc result_allocator() const;                            (since 1.11.0)
 Returns an allocator object for result data
 
-    TempAlloc get_temp_allocator() const;
+    TempAlloc get_temp_allocator() const;                      (deprecated in 1.11.0)
+    TempAlloc temp_allocator() const;                          (since 1.11.0)
 Returns an allocator object for for temporary allocations
 
 #### Helper functions

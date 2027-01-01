@@ -462,10 +462,29 @@ namespace ext_traits {
     container_emplace_back_t = decltype(std::declval<T>().emplace_back(std::declval<typename T::value_type>()));
 
     template <typename T>
+    using
+    container_default_emplace_back_t = decltype(std::declval<T>().emplace_back());
+
+    template <typename T>
     using has_push_back = is_detected<container_push_back_t, T>;
 
     template <typename T>
-    using has_emplace_back = is_detected<container_emplace_back_t, T>;
+    using has_emplace_back = std::integral_constant<bool, is_detected<container_emplace_back_t, T>::value && is_detected<container_default_emplace_back_t, T>::value>;
+
+    // has_mutable_back
+    template <typename T, typename = void>
+    struct has_mutable_back : std::false_type
+    {
+    };
+
+    template <typename T>
+    struct has_mutable_back<T,
+        void_t<typename T::value_type,
+               decltype(std::declval<T&>().back())>>
+        : std::is_same<decltype(std::declval<T&>().back()),
+                       typename T::value_type&>
+    {
+    };
 
     template <typename Optional>
     using
@@ -596,7 +615,12 @@ namespace ext_traits {
     // is_back_insertable
 
     template <typename Container>
-    using is_back_insertable = std::integral_constant<bool,has_push_back<Container>::value || has_emplace_back<Container>::value>;
+    using is_back_insertable = std::integral_constant<bool,has_push_back<Container>::value>;
+
+    // is_back_insertable
+
+    template <typename Container>
+    using is_back_emplaceable = std::integral_constant<bool,has_emplace_back<Container>::value>;
 
     template <typename T>
     using
@@ -789,6 +813,17 @@ namespace ext_traits {
                                    std::is_same<typename Container::value_type,ValueT>::value
     >::type> : std::true_type {};
 
+    // is_byte_string_container
+
+    template <typename Container,typename Enable=void>
+    struct is_byte_string_container : std::false_type {};
+
+    template <typename Container>
+    struct is_byte_string_container<Container, 
+           typename std::enable_if<is_back_insertable<Container>::value &&
+                                   is_byte<typename Container::value_type>::value
+    >::type> : std::true_type {};
+
     // is_byte_string_like
 
     template <typename Container,typename Enable=void>
@@ -797,7 +832,8 @@ namespace ext_traits {
     template <typename Container>
     struct is_byte_string_like<Container, 
            typename std::enable_if<is_back_insertable<Container>::value &&
-                                   is_byte<typename Container::value_type>::value
+                                   is_byte<typename Container::value_type>::value &&
+                                   !is_detected<container_npos_t,Container>::value
     >::type> : std::true_type {};
 
     // is_narrow_char_buffer

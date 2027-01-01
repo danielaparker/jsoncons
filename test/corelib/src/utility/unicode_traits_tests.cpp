@@ -166,17 +166,17 @@ TEST_CASE("unicode_traits utf8 tests")
 
         std::vector<uint8_t> seq6 = {0xC0};
         auto result6 = unicode_traits::validate(seq6.data(), seq6.size());
-        CHECK(unicode_traits::unicode_errc::source_exhausted == result6.ec);
+        CHECK(unicode_traits::unicode_errc::source_illegal == result6.ec);
 
         std::vector<uint8_t> seq7 = {0xC1};
         auto result7 = unicode_traits::validate(seq7.data(), seq7.size());
-        CHECK(unicode_traits::unicode_errc::source_exhausted == result7.ec);  
+        CHECK(unicode_traits::unicode_errc::source_illegal == result7.ec);  
 
         for (int c = 0xF5; c <= int(0xFF); ++c)
         {
             std::vector<uint8_t> seq = {uint8_t(c)};
             auto result = unicode_traits::validate(seq.data(), seq.size());
-            CHECK(unicode_traits::unicode_errc::source_exhausted == result.ec);  
+            CHECK(unicode_traits::unicode_errc::source_illegal == result.ec);  
         }
     }
     SECTION("Invalid multiple continuation bytes without a starter")

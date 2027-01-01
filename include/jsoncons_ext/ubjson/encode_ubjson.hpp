@@ -23,7 +23,7 @@ namespace ubjson {
 
 template <typename T,typename BytesLike>
 typename std::enable_if<ext_traits::is_basic_json<T>::value &&
-                        ext_traits::is_byte_string_like<BytesLike>::value,write_result>::type 
+                        ext_traits::is_byte_string_container<BytesLike>::value,write_result>::type 
 try_encode_ubjson(const T& j, 
     BytesLike& cont, 
     const ubjson_encode_options& options = ubjson_encode_options())
@@ -36,7 +36,7 @@ try_encode_ubjson(const T& j,
 
 template <typename T,typename BytesLike>
 typename std::enable_if<!ext_traits::is_basic_json<T>::value &&
-                        ext_traits::is_byte_string_like<BytesLike>::value,write_result>::type 
+                        ext_traits::is_byte_string_container<BytesLike>::value,write_result>::type 
 try_encode_ubjson(const T& val, 
     BytesLike& cont, 
     const ubjson_encode_options& options = ubjson_encode_options())
@@ -71,25 +71,25 @@ try_encode_ubjson(const T& val,
 
 template <typename T,typename BytesLike,typename Alloc,typename TempAlloc >
 typename std::enable_if<ext_traits::is_basic_json<T>::value &&
-                        ext_traits::is_byte_string_like<BytesLike>::value,write_result>::type 
+                        ext_traits::is_byte_string_container<BytesLike>::value,write_result>::type 
 try_encode_ubjson(const allocator_set<Alloc,TempAlloc>& aset,const T& j, 
     BytesLike& cont, 
     const ubjson_encode_options& options = ubjson_encode_options())
 {
     using char_type = typename T::char_type;
-    basic_ubjson_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.get_temp_allocator());
+    basic_ubjson_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.temp_allocator());
     auto adaptor = make_json_visitor_adaptor<basic_json_visitor<char_type>>(encoder);
     return j.try_dump(adaptor);
 }
 
 template <typename T,typename BytesLike,typename Alloc,typename TempAlloc >
 typename std::enable_if<!ext_traits::is_basic_json<T>::value &&
-                        ext_traits::is_byte_string_like<BytesLike>::value,write_result>::type 
+                        ext_traits::is_byte_string_container<BytesLike>::value,write_result>::type 
 try_encode_ubjson(const allocator_set<Alloc,TempAlloc>& aset,const T& val, 
     BytesLike& cont, 
     const ubjson_encode_options& options = ubjson_encode_options())
 {
-    basic_ubjson_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.get_temp_allocator());
+    basic_ubjson_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.temp_allocator());
     return reflect::encode_traits<T>::encode(aset, val, encoder);
 }
 
@@ -101,7 +101,7 @@ try_encode_ubjson(const allocator_set<Alloc,TempAlloc>& aset,
     const ubjson_encode_options& options = ubjson_encode_options())
 {
     using char_type = typename T::char_type;
-    basic_ubjson_encoder<jsoncons::binary_stream_sink,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+    basic_ubjson_encoder<jsoncons::binary_stream_sink,TempAlloc> encoder(os, options, aset.temp_allocator());
     auto adaptor = make_json_visitor_adaptor<basic_json_visitor<char_type>>(encoder);
     return j.try_dump(adaptor);
 }
@@ -113,7 +113,7 @@ try_encode_ubjson(const allocator_set<Alloc,TempAlloc>& aset,
     std::ostream& os, 
     const ubjson_encode_options& options = ubjson_encode_options())
 {
-    basic_ubjson_encoder<jsoncons::binary_stream_sink,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+    basic_ubjson_encoder<jsoncons::binary_stream_sink,TempAlloc> encoder(os, options, aset.temp_allocator());
     return reflect::encode_traits<T>::encode(aset, val, encoder);
 }
 

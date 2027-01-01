@@ -42,6 +42,8 @@ const_iterator|iterator
 
 ### Example
 
+#### Reverse tags example
+
 ```cpp
 #include <jsoncons_ext/cbor/cbor_ondemand.hpp>
 #include <vector>
@@ -58,7 +60,7 @@ int main()
         0x48, 0x65, 0x6C, 0x6C, 0x6F        // "Hello"
     };
 
-    auto item_result = cbor::ondemand::read_item(jsoncons::span<const uint8_t>(data));
+    auto item_result = cbor::ondemand::read_item(data);
     if (!item_result)
     {
         std::cout << item_result.error().message() << "\n";

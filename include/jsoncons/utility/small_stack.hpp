@@ -64,7 +64,7 @@ private:
 
         if (capacity_ >= max_capacity)
         {
-            throw std::length_error("small_stack capacity exceeded");
+            JSONCONS_THROW(std::length_error("small_stack capacity exceeded"));
         }
 
         const size_type new_capacity =
@@ -176,6 +176,78 @@ public:
     size_type capacity() const noexcept
     {
         return capacity_;
+    }
+};
+
+template <typename Stack>
+class scoped_stack
+{
+public:
+    using value_type = typename Stack::value_type;
+    using size_type = typename Stack::size_type;
+private:
+    Stack& stack_;
+    const size_type base_;
+ 
+public:
+
+    explicit scoped_stack(Stack& stack) noexcept
+        : stack_(stack), base_(stack.size())
+    {
+    }
+
+    scoped_stack(const scoped_stack&) = delete;
+    scoped_stack& operator=(const scoped_stack&) = delete;
+
+    ~scoped_stack() noexcept
+    {
+        assert(stack_.size() >= base_);
+
+        while (stack_.size() > base_)
+        {
+            stack_.pop();
+        }
+    }
+
+    bool empty() const noexcept
+    {
+        return stack_.size() == base_;
+    }
+
+    size_type size() const noexcept
+    {
+        assert(stack_.size() >= base_);
+        return stack_.size() - base_;
+    }
+
+    template <typename T>
+    void push(T&& value)
+    {
+        stack_.push(std::forward<T>(value));
+    }
+
+    value_type pop() noexcept
+    {
+        assert(!empty());
+        return stack_.pop();
+    }
+
+    value_type pop() const noexcept
+    {
+        assert(!empty());
+        return stack_.pop();
+    }
+
+    value_type& top() noexcept
+    {
+        assert(!empty());
+        return stack_.top();
+    }
+
+    value_type top() const noexcept
+    {
+        assert(!empty());
+        return static_cast<const Stack&>(stack_).top();
     }
 };
 

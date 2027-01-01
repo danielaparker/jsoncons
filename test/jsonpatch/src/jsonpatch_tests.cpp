@@ -302,3 +302,35 @@ TEST_CASE("copy_root_to_child")
     )");
     check_patch(target, patch, std::error_code(), expected);
 }
+
+TEST_CASE("jsonpatch - unknown or malformed operation")
+{
+    jsoncons::json target = jsoncons::json::parse(R"({ "foo" : "bar" })");
+    jsoncons::json expected = target;
+
+    SECTION("unknown op rolls back earlier operations")
+    {
+        jsoncons::json patch = jsoncons::json::parse(R"([{ "op" : "add", "path" : "/baz", "value" : "qux" }, { "op" : "bogus", "path" : "/foo" }])");
+        check_patch(target, patch, jsonpatch::jsonpatch_errc::invalid_patch, expected);
+    }
+    SECTION("operation is not an object")
+    {
+        jsoncons::json patch = jsoncons::json::parse(R"(["add"])");
+        check_patch(target, patch, jsonpatch::jsonpatch_errc::invalid_patch, expected);
+    }
+    SECTION("op is not a string")
+    {
+        jsoncons::json patch = jsoncons::json::parse(R"([{ "op" : 1, "path" : "/foo" }])");
+        check_patch(target, patch, jsonpatch::jsonpatch_errc::invalid_patch, expected);
+    }
+    SECTION("path is not a string")
+    {
+        jsoncons::json patch = jsoncons::json::parse(R"([{ "op" : "remove", "path" : 1 }])");
+        check_patch(target, patch, jsonpatch::jsonpatch_errc::invalid_patch, expected);
+    }
+    SECTION("from is not a string")
+    {
+        jsoncons::json patch = jsoncons::json::parse(R"([{ "op" : "copy", "from" : 1, "path" : "/baz" }])");
+        check_patch(target, patch, jsonpatch::jsonpatch_errc::invalid_patch, expected);
+    }
+}

@@ -12,7 +12,7 @@
 #include <type_traits>
 
 #include <jsoncons/nonstd/compiler_support.hpp>
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/conv_error.hpp>
 #include <jsoncons/json_cursor.hpp>
 #include <jsoncons/basic_json.hpp>
@@ -166,10 +166,10 @@ try_decode_json(const allocator_set<Alloc,TempAlloc>& aset,
     using result_type = read_result<value_type>;
     using char_type = typename StringViewLike::value_type;
 
-    json_decoder<T,TempAlloc> decoder(aset.get_allocator(), aset.get_temp_allocator());
+    json_decoder<T,TempAlloc> decoder(aset.result_allocator(), aset.temp_allocator());
 
     std::error_code ec;   
-    basic_json_reader<char_type, chars_source<char_type>,TempAlloc> reader(s, decoder, options, aset.get_temp_allocator());
+    basic_json_reader<char_type, chars_source<char_type>,TempAlloc> reader(s, decoder, options, aset.temp_allocator());
     reader.read(ec);
     if (JSONCONS_UNLIKELY(ec))
     {
@@ -195,7 +195,7 @@ try_decode_json(const allocator_set<Alloc,TempAlloc>& aset,
 
     std::error_code ec;
     basic_json_cursor<char_type,chars_source<char_type>,TempAlloc> cursor(
-        std::allocator_arg, aset.get_temp_allocator(), s, options, ec);
+        std::allocator_arg, aset.temp_allocator(), s, options, ec);
     if (JSONCONS_UNLIKELY(ec))
     {
         return result_type{jsoncons::unexpect, ec, cursor.line(), cursor.column()};
@@ -214,11 +214,11 @@ try_decode_json(const allocator_set<Alloc,TempAlloc>& aset,
     using char_allocator_type = typename std::allocator_traits<TempAlloc>:: template rebind_alloc<CharT>;
     using stream_source_type = stream_source<CharT,char_allocator_type>;
 
-    json_decoder<T,TempAlloc> decoder(aset.get_allocator(), aset.get_temp_allocator());
+    json_decoder<T,TempAlloc> decoder(aset.result_allocator(), aset.temp_allocator());
 
     std::error_code ec;   
-    basic_json_reader<CharT,stream_source_type,TempAlloc> reader(stream_source_type(is,aset.get_temp_allocator()), 
-        decoder, options, aset.get_temp_allocator());
+    basic_json_reader<CharT,stream_source_type,TempAlloc> reader(stream_source_type(is,aset.temp_allocator()), 
+        decoder, options, aset.temp_allocator());
     reader.read(ec);
     if (JSONCONS_UNLIKELY(ec))
     {
@@ -245,8 +245,8 @@ try_decode_json(const allocator_set<Alloc,TempAlloc>& aset,
 
     std::error_code ec;   
     basic_json_cursor<char_type,stream_source_type,TempAlloc> cursor(
-        std::allocator_arg, aset.get_temp_allocator(), 
-        stream_source_type(is,aset.get_temp_allocator()), options, ec);
+        std::allocator_arg, aset.temp_allocator(), 
+        stream_source_type(is,aset.temp_allocator()), options, ec);
     if (JSONCONS_UNLIKELY(ec))
     {
         return result_type{jsoncons::unexpect, ec, cursor.line(), cursor.column()};

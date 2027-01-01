@@ -74,7 +74,7 @@ namespace jmespath {
                 case operator_kind::flatten_projection_op:
                     return 3;
                 case operator_kind::not_op:
-                    return 1;
+                    return 4;
                 default:
                     return 1;
             }
@@ -2675,6 +2675,8 @@ namespace detail {
                         JSONCONS_ASSERT(!stack.empty());
                         arg_stack.push_back(std::move(stack.back()));
                         stack.pop_back();
+                        // A pipe in this argument must not change the current node of the next one.
+                        root_ptr = std::addressof(doc);
                         break;
                     }
                     case token_kind::function:
@@ -3126,15 +3128,6 @@ namespace detail {
             {
                 if (!val.is_array())
                 {
-                    Json j(const_json_ptr_arg, &evaluate_tokens(val, token_list_, context, ec));
-                    if (is_true(j))
-                    {
-                        reference jj = this->apply_expressions(val, context, ec);
-                        if (!jj.is_null())
-                        {
-                            return jj;
-                        }
-                    }
                     return context.null_value();
                 }
                 auto result = context.create_json(json_array_arg);
@@ -5523,12 +5516,14 @@ namespace detail {
                         std::size_t start = paren_starts_.back();
                         paren_starts_.pop_back();
                         JSONCONS_ASSERT(start <= output_stack.size());
+                        unwind_rparen(resources, output_stack, ec);
+                        if (JSONCONS_UNLIKELY(ec)) {return;}
                         // A pipe sets the current node for every token after it, so a
                         // parenthesized expression holding one is wrapped up on its own.
+                        // unwind_rparen ends a projection with a pipe.
                         bool has_pipe = std::any_of(output_stack.begin() + start, output_stack.end(),
                             [](const token<Json>& t) { return t.type() == token_kind::pipe; });
-                        unwind_rparen(resources, output_stack, ec);
-                        if (has_pipe && !ec)
+                        if (has_pipe)
                         {
                             std::vector<token<Json>> toks(std::make_move_iterator(output_stack.begin() + start),
                                 std::make_move_iterator(output_stack.end()));

@@ -9,7 +9,7 @@
 
 #include <type_traits>
 
-#include <jsoncons/allocator_set.hpp>
+#include <jsoncons/utility/allocator_set.hpp>
 #include <jsoncons/json_type.hpp>
 #include <jsoncons/reflect/json_traits.hpp>
 #include <jsoncons/semantic_tag.hpp>
@@ -126,11 +126,11 @@ namespace jsonpath {
         using path_expression_type = typename jsonpath_traits_type::path_expression_type;
         using path_node_type = typename jsonpath_traits_type::path_node_type;
 
-        auto resources = jsoncons::make_unique<jsoncons::jsonpath::detail::static_resources<value_type>>(funcs, aset.get_allocator());
-        evaluator_type evaluator{aset.get_allocator()};
+        auto resources = jsoncons::make_unique<jsoncons::jsonpath::detail::static_resources<value_type>>(funcs, aset.result_allocator());
+        evaluator_type evaluator{aset.result_allocator()};
         path_expression_type expr = evaluator.compile(*resources, path);
 
-        jsoncons::jsonpath::detail::eval_context<Json,reference> context{aset.get_allocator()};
+        jsoncons::jsonpath::detail::eval_context<Json,reference> context{aset.result_allocator()};
         auto callback = [&new_value](const path_node_type&, reference v)
         {
             v = Json(std::forward<T>(new_value), semantic_tag::none);
@@ -180,11 +180,11 @@ namespace jsonpath {
         using path_expression_type = typename jsonpath_traits_type::path_expression_type;
         using path_node_type = typename jsonpath_traits_type::path_node_type;
 
-        auto resources = jsoncons::make_unique<jsoncons::jsonpath::detail::static_resources<value_type>>(funcs, aset.get_allocator());
-        evaluator_type evaluator{aset.get_allocator()};
+        auto resources = jsoncons::make_unique<jsoncons::jsonpath::detail::static_resources<value_type>>(funcs, aset.result_allocator());
+        evaluator_type evaluator{aset.result_allocator()};
         path_expression_type expr = evaluator.compile(*resources, path);
 
-        jsoncons::jsonpath::detail::eval_context<Json,reference> context{aset.get_allocator()};
+        jsoncons::jsonpath::detail::eval_context<Json,reference> context{aset.result_allocator()};
 
         auto f = [&callback](const path_node_type& path, reference val)
         {

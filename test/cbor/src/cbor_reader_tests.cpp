@@ -287,43 +287,63 @@ TEST_CASE("test_cbor_parsing")
 
 TEST_CASE("cbor decimal fraction")
 {
-    check_parse_cbor({0xc4, // Tag 4
-                   0x82, // Array of length 2
-                   0x21, // -2
-                   0x19,0x6a,0xb3 // 27315
-                   },
-                  jsoncons::json("273.15", jsoncons::semantic_tag::bigdec));
-    check_parse_cbor({0xc4, // Tag 4
-                   0x82, // Array of length 2
-                   0x22, // -3
-                   0x19,0x6a,0xb3 // 27315
-                   },
-                  jsoncons::json("27.315", jsoncons::semantic_tag::bigdec));
-    check_parse_cbor({0xc4, // Tag 4
-                   0x82, // Array of length 2
-                   0x23, // -4
-                   0x19,0x6a,0xb3 // 27315
-                   },
-                  jsoncons::json("2.7315", jsoncons::semantic_tag::bigdec));
-    check_parse_cbor({0xc4, // Tag 4
-                   0x82, // Array of length 2
-                   0x24, // -5
-                   0x19,0x6a,0xb3 // 27315
-                   },
-                  jsoncons::json("0.27315", jsoncons::semantic_tag::bigdec));
-    check_parse_cbor({0xc4, // Tag 4
-                   0x82, // Array of length 2
-                   0x25, // -6
-                   0x19,0x6a,0xb3 // 27315
-                   },
-                  jsoncons::json("0.027315", jsoncons::semantic_tag::bigdec));
+    SECTION("parse tests")
+    {
+        check_parse_cbor({0xc4, // Tag 4
+                       0x82, // Array of length 2
+                       0x21, // -2
+                       0x19,0x6a,0xb3 // 27315
+                       },
+                      jsoncons::json("273.15", jsoncons::semantic_tag::bigdec));
+        check_parse_cbor({0xc4, // Tag 4
+                       0x82, // Array of length 2
+                       0x22, // -3
+                       0x19,0x6a,0xb3 // 27315
+                       },
+                      jsoncons::json("27.315", jsoncons::semantic_tag::bigdec));
+        check_parse_cbor({0xc4, // Tag 4
+                       0x82, // Array of length 2
+                       0x23, // -4
+                       0x19,0x6a,0xb3 // 27315
+                       },
+                      jsoncons::json("2.7315", jsoncons::semantic_tag::bigdec));
+        check_parse_cbor({0xc4, // Tag 4
+                       0x82, // Array of length 2
+                       0x24, // -5
+                       0x19,0x6a,0xb3 // 27315
+                       },
+                      jsoncons::json("0.27315", jsoncons::semantic_tag::bigdec));
+        check_parse_cbor({0xc4, // Tag 4
+                       0x82, // Array of length 2
+                       0x25, // -6
+                       0x19,0x6a,0xb3 // 27315
+                       },
+                      jsoncons::json("0.027315", jsoncons::semantic_tag::bigdec));
 
-    check_parse_cbor({0xc4, // Tag 4
-                   0x82, // Array of length 2
-                   0x04, // 4
-                   0x19,0x6a,0xb3 // 27315
-                   },
-                  jsoncons::json("273150000.0", jsoncons::semantic_tag::bigdec));
+        check_parse_cbor({0xc4, // Tag 4
+                       0x82, // Array of length 2
+                       0x04, // 4
+                       0x19,0x6a,0xb3 // 27315
+                       },
+                      jsoncons::json("273150000.0", jsoncons::semantic_tag::bigdec));
+    }
+
+    SECTION("Convert from bigfloat")
+    {
+        std::vector<uint8_t> data = {
+            0xc5, 0x82, 0x08, 0xc2, 0x49,
+            0x01, 0x00, 0x5b, 0x00, 0xff,
+            0x7e, 0xfe, 0xfc, 0xe7
+        };
+
+        std::vector<uint8_t> buf;
+        cbor::cbor_bytes_encoder encoder(buf);
+        cbor::cbor_bytes_reader reader(data, encoder);
+
+        std::error_code ec;
+        REQUIRE_NOTHROW(reader.read(ec));
+        CHECK_FALSE(ec); //-V521
+    }
 }
 
 TEST_CASE("test_decimal_as_string")

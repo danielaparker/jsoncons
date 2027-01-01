@@ -233,6 +233,7 @@ private:
     void escape_string(const CharT* s,
                        std::size_t length,
                        CharT quote_char, CharT quote_escape_char,
+                       bool quoted,
                        string_type& sink)
     {
         const CharT* begin = s;
@@ -240,10 +241,11 @@ private:
         for (const CharT* it = begin; it != end; ++it)
         {
             CharT c = *it;
-            if (c == quote_char)
+            // Inside quotes the escape character has to be escaped too, unquoted values are read as they are
+            if (c == quote_char || (quoted && c == quote_escape_char))
             {
                 sink.push_back(quote_escape_char); 
-                sink.push_back(quote_char);
+                sink.push_back(c);
             }
             else
             {
@@ -376,7 +378,7 @@ private:
                         auto it = column_path_value_map_.find(column_paths_[i]);
                         if (it != column_path_value_map_.end())
                         {
-                            sink_.append(it->second.data(), it->second.length());
+                            write_field(it->second, column_paths_.size() == 1);
                             it->second.clear();
                         }
                     }
@@ -458,7 +460,7 @@ private:
                                 {
                                     first = false;
                                 }
-                                sink_.append((*(item.first)).data(), (*(item.first)).size());
+                                write_field(*(item.first), no_cols == 1);
                                 ++item.first;
                             }
                         }
@@ -658,7 +660,7 @@ private:
                         auto it = column_path_value_map_.find(column_paths_[i]);
                         if (it != column_path_value_map_.end())
                         {
-                            sink_.append(it->second.data(), it->second.length());
+                            write_field(it->second, column_paths_.size() == 1);
                             it->second.clear();
                         }
                     }
@@ -668,6 +670,11 @@ private:
             case stack_item_kind::stream_flat_row:
                 if (parent(stack_).item_kind_ == stack_item_kind::flat_row_mapping)
                 {
+                    if (stack_.back().count_ == 1 && value_buffer_.empty())
+                    {
+                        // The only field is empty and nothing has been written for it yet
+                        write_field(value_buffer_, true);
+                    }
                     sink_.append(line_delimiter_.data(), line_delimiter_.length());
                 }
                 break;
@@ -721,7 +728,7 @@ private:
                         auto it = column_path_value_map_.find(column_paths_[i]);
                         if (it != column_path_value_map_.end())
                         {
-                            sink_.append(it->second.data(), it->second.length());
+                            write_field(it->second, column_paths_.size() == 1);
                             it->second.clear();
                         }
                     }
@@ -868,7 +875,7 @@ private:
             case stack_item_kind::multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -939,7 +946,7 @@ private:
             case stack_item_kind::multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1071,7 +1078,7 @@ private:
             case stack_item_kind::column_multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1144,7 +1151,7 @@ private:
             case stack_item_kind::multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1217,7 +1224,7 @@ private:
             case stack_item_kind::column_multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1287,7 +1294,7 @@ private:
             case stack_item_kind::column_multivalued_field:
             case stack_item_kind::stream_multivalued_field:
             {
-                if (!value_buffer_.empty())
+                if (stack_.back().count_ > 0)
                 {
                     value_buffer_.push_back(subfield_delimiter_);
                 }
@@ -1307,6 +1314,19 @@ private:
         JSONCONS_VISITOR_RETURN;
     }
 
+    // A row whose only field is empty would be written as a blank line, which readers skip,
+    // so the empty field is written as a quoted empty string
+    void write_field(const string_type& value, bool only_field)
+    {
+        if (only_field && value.empty() && quote_style_ != quote_style_kind::none)
+        {
+            sink_.push_back(quote_char_);
+            sink_.push_back(quote_char_);
+            return;
+        }
+        sink_.append(value.data(), value.length());
+    }
+
     void write_column_name(const string_type& name)
     {
         // Column names come from object keys, so they need the same minimal quoting as values
@@ -1321,7 +1341,7 @@ private:
         }
         string_type buf{alloc_};
         buf.push_back(quote_char_);
-        escape_string(name.data(), name.length(), quote_char_, quote_escape_char_, buf);
+        escape_string(name.data(), name.length(), quote_char_, quote_escape_char_, true, buf);
         buf.push_back(quote_char_);
         sink_.append(buf.data(), buf.length());
     }
@@ -1341,7 +1361,7 @@ private:
             quote = true;
             str.push_back(quote_char_);
         }
-        escape_string(s, length, quote_char_, quote_escape_char_, str);
+        escape_string(s, length, quote_char_, quote_escape_char_, quote, str);
         if (quote)
         {
             str.push_back(quote_char_);
