@@ -97,6 +97,7 @@ add_executable(unit_tests
                corelib/src/json_compare_tests.cpp
                corelib/src/json_constructor_tests.cpp
                corelib/src/json_cursor_tests.cpp
+               corelib/src/json_destroy_tests.cpp
                corelib/src/json_encoder_tests.cpp
                corelib/src/json_exception_tests.cpp
                corelib/src/json_filter_tests.cpp

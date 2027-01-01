@@ -316,6 +316,15 @@ Release 1.9.0
   generate decode traits that support decode without an intermediate 
   `basic_json` value.
 
+  - Add accessor `back()` to `basic_json` to access the last element in a 
+  json array, or the value part of the last member of a json object.
+
+  - Prior to 1.11.0, destruction of a `basic_json` value used an explicit 
+stack of pending work to flatten deeply nested arrays and objects.  This 
+could result in termination on allocation failure.  Destruction now uses 
+an iterative, bottom-up traversal that requires no dynamic memory 
+allocation.  
+
 Release 1.8.1
 -------------
 

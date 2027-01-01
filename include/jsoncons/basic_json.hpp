@@ -2832,6 +2832,36 @@ namespace jsoncons {
             return *this;
         }
 
+        basic_json& back()
+        {
+            switch (storage_kind())
+            {
+                case json_storage_kind::array:
+                    return cast<array_storage>().value().back();
+                case json_storage_kind::object:
+                    return cast<object_storage>().value().back().value();
+                case json_storage_kind::json_ref:
+                    return cast<json_ref_storage>().value().back();
+                default:
+                    JSONCONS_THROW(json_runtime_error<std::domain_error>("back() on non-container value not supported"));
+            }
+        }
+
+        const basic_json& back() const
+        {
+            switch (storage_kind())
+            {
+                case json_storage_kind::array:
+                    return cast<array_storage>().value().back();
+                case json_storage_kind::object:
+                    return cast<object_storage>().value().back().value();
+                case json_storage_kind::json_ref:
+                    return cast<json_ref_storage>().value().back();
+                default:
+                    JSONCONS_THROW(json_runtime_error<std::domain_error>("back() on non-container value not supported"));
+            }
+        }
+
         basic_json& operator[](std::size_t i)
         {
             switch (storage_kind())
