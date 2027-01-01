@@ -60,7 +60,7 @@ namespace ext_traits {
     struct is_char32<CharT,typename std::enable_if<std::is_integral<CharT>::value &&
                                                    !std::is_same<CharT,bool>::value &&
                                                    (std::is_same<CharT,char32_t>::value || (!std::is_same<CharT,char16_t>::value && sizeof(uint32_t) == sizeof(CharT)))>::type> : std::true_type {};
-
+    
     // is_int128_type
 
     template <typename T,typename Enable=void>
