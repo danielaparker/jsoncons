@@ -114,6 +114,12 @@ public:
 
     T* allocate(size_type n)
     {
+#if defined(_MSVC_STL_VERSION) && defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL != 0
+        if (std::is_same<T, std::_Container_proxy>::value)
+        {
+            return std::allocator<T>().allocate(n);
+        }
+#endif
         int& cd = decoder_alloc_countdown();
         if (cd == 0)
         {
