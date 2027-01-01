@@ -214,6 +214,10 @@ for their storage, otherwise attempts to return a default constructed allocator.
     <td><a href="json/get_value_or.md">get_value_or</a></td>
     <td>Return the specified value if available, otherwise a default value.</td> 
   </tr>
+  <tr>
+    <td><code>reference back()<br>const_reference back() const</code>    (since 1.11.0)</td>
+    <td>Access the last element in a json array, or the value part of the last member of a json object.</td> 
+  </tr>
 </table>
 
     semantic_tag tag() const
