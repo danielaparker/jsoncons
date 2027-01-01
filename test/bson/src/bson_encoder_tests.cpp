@@ -3,6 +3,7 @@
 
 #include <jsoncons_ext/bson/bson.hpp>
 #include <jsoncons/json.hpp>
+#include <common/throwing_allocator.hpp>
 
 #include <iostream>
 #include <sstream>
@@ -391,4 +392,124 @@ TEMPLATE_TEST_CASE("test_bson_encoder_reset", "",
     f.encoder.end_object();
     f.encoder.flush();
     CHECK(f.bytes2() == expected_full);
+}
+
+TEST_CASE("bson_encoder exception safety on bad_alloc")
+{
+    using encoder_type = bson::basic_bson_encoder<
+        jsoncons::bytes_sink<std::vector<uint8_t>>, throwing_allocator<char>>;
+
+    SECTION("visit_key allocation failure leaves member_offset in bounds")
+    {
+        for (int cd = 0; cd <= 3; ++cd)
+        {
+            throwing_allocator_state state;
+            std::vector<uint8_t> out;
+            encoder_type enc{jsoncons::bytes_sink<std::vector<uint8_t>>(out),
+                             throwing_allocator<char>(&state)};
+            enc.begin_object();
+
+            state.countdown = cd;
+            bool threw = false;
+            try
+            {
+                enc.key("a_key_long_enough_to_grow_buffer");
+            }
+            catch (const std::bad_alloc&)
+            {
+                threw = true;
+            }
+            state.countdown = -1;
+
+            // Even if key() threw, before_value() must stay in bounds.
+            CHECK_NOTHROW(enc.null_value());
+            if (cd == 0)
+            {
+                CHECK(threw);
+            }
+        }
+    }
+
+    SECTION("visit_begin_object allocation failure leaves stack unchanged")
+    {
+        int threw_count = 0;
+        for (int cd = 0; cd <= 3; ++cd)
+        {
+            throwing_allocator_state state;
+            std::vector<uint8_t> out;
+            encoder_type enc{jsoncons::bytes_sink<std::vector<uint8_t>>(out),
+                             throwing_allocator<char>(&state)};
+
+            state.countdown = cd;
+            bool threw = false;
+            try
+            {
+                enc.begin_object();
+            }
+            catch (const std::bad_alloc&)
+            {
+                threw = true;
+                ++threw_count;
+            }
+            state.countdown = -1;
+
+            if (threw)
+            {
+                std::error_code ec;
+                enc.end_object(ser_context(), ec);
+                CHECK(ec == bson::bson_errc::unmatched_end_object);
+
+                // Encoder remains usable for subsequent documents.
+                enc.begin_object();
+                enc.key("k");
+                enc.int64_value(1);
+                enc.end_object();
+                enc.flush();
+                CHECK(bson::decode_bson<json>(out) == json::parse(R"({"k":1})"));
+            }
+        }
+        CHECK(threw_count >= 2);
+    }
+
+    SECTION("visit_begin_array allocation failure leaves stack unchanged")
+    {
+        int threw_count = 0;
+        for (int cd = 0; cd <= 3; ++cd)
+        {
+            throwing_allocator_state state;
+            std::vector<uint8_t> out;
+            encoder_type enc{jsoncons::bytes_sink<std::vector<uint8_t>>(out),
+                             throwing_allocator<char>(&state)};
+
+            state.countdown = cd;
+            bool threw = false;
+            try
+            {
+                enc.begin_array();
+            }
+            catch (const std::bad_alloc&)
+            {
+                threw = true;
+                ++threw_count;
+            }
+            state.countdown = -1;
+
+            if (threw)
+            {
+                std::error_code ec;
+                enc.end_array(ser_context(), ec);
+                CHECK(ec == bson::bson_errc::unmatched_end_array);
+            }
+        }
+        CHECK(threw_count >= 2);
+    }
+
+    SECTION("visit_key on empty stack reports expected_bson_document")
+    {
+        std::vector<uint8_t> out;
+        bson::bson_bytes_encoder enc{jsoncons::bytes_sink<std::vector<uint8_t>>(out)};
+        std::error_code ec;
+        enc.key("a", ser_context(), ec);
+        CHECK(ec == bson::bson_errc::expected_bson_document);
+    }
 }
