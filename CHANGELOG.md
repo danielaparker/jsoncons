@@ -173,6 +173,13 @@ master (1.11.0 preview)
 
   - Git PR #882: Fix move semantics in stream_source, stream_sink, and binary_stream_sink
 
+  - Git PR #883: Preserve the sign of negative zero in dtoa output
+
+  - Git PR #884: csv: escape the quote_escape_char inside quoted values
+
+  - Git PR #885: Remove the executable bit from the examples CMakeLists.txt
+
+
 - Changes:
 
   - The `print_bytes` utility in `jsoncons/utility/byte_string.hpp` (since 1.8.0) has
