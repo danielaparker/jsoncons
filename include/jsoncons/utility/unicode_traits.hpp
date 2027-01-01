@@ -205,21 +205,34 @@ namespace unicode_traits {
     }
 
     inline
+    bool is_surrogate(uint32_t ch) noexcept
+    {
+        return (ch & 0xFFFFF800u) == 0xD800u;
+    }
+
+    inline
     bool is_high_surrogate(uint32_t ch) noexcept
     {
-        return (ch >= sur_high_start && ch <= sur_high_end);
+        return (ch & 0xFFFFFC00u) == 0xD800u;
     }
 
     inline
     bool is_low_surrogate(uint32_t ch) noexcept
     {
-        return (ch >= sur_low_start && ch <= sur_low_end);
+        return (ch & 0xFFFFFC00u) == 0xDC00u;
     }
 
     inline
-    bool is_surrogate(uint32_t ch) noexcept
+    bool contains_utf16_surrogate(uint64_t word) noexcept
     {
-        return (ch >= sur_high_start && ch <= sur_low_end);
+        constexpr uint64_t mask = UINT64_C(0xF800F800F800F800);
+        constexpr uint64_t sur  = UINT64_C(0xD800D800D800D800);
+        constexpr uint64_t low  = UINT64_C(0x0001000100010001);
+        constexpr uint64_t high = UINT64_C(0x8000800080008000);
+
+        const uint64_t x = (word & mask) ^ sur;
+
+        return ((x - low) & ~x & high) != 0;
     }
 
     enum class strict_flag 
@@ -378,146 +391,183 @@ namespace unicode_traits {
         unicode_errc ec;
     };
 
-    // to_codepoint
+    // to_codepoint from utf8 sequence
 
-    template <typename CharT,typename CodepointT>
-    typename std::enable_if<ext_traits::is_char8<CharT>::value && ext_traits::is_char32<CodepointT>::value,
-                            unicode_result<CharT>>::type 
-    to_codepoint(const CharT* first, const CharT* last, 
-                 CodepointT& ch, 
-                 strict_flag flags = strict_flag::strict) noexcept
+    template <typename CharT, typename CodepointT>
+    typename std::enable_if<
+        ext_traits::is_char8<CharT>::value &&
+        ext_traits::is_char32<CodepointT>::value,
+        unicode_result<CharT>>::type
+    to_codepoint(const CharT* first, const CharT* last,
+                 CodepointT& ch,
+                 strict_flag /*flags*/ = strict_flag::strict) noexcept
     {
-        const uint8_t* it = reinterpret_cast<const uint8_t*>(first);
-        const uint8_t* end = reinterpret_cast<const uint8_t*>(last);
-
         ch = 0;
-        if (it >= end)
-        {
-            return unicode_result<CharT>{reinterpret_cast<const CharT*>(it), unicode_errc::source_exhausted};
-        }
-        unicode_errc  result{};
 
-        uint16_t extra_bytes_to_read = trailing_bytes_for_utf8[*it];
-        if (extra_bytes_to_read >= end - it) 
+        if (first == last)
         {
-            result = unicode_errc::source_exhausted; 
-            return unicode_result<CharT>{reinterpret_cast<const CharT*>(it), result};
+            return {first, unicode_errc::source_exhausted};
         }
-        // Do this check whether lenient or strict 
-        if ((result=is_legal_utf8(it, extra_bytes_to_read+1)) != unicode_errc()) 
-        {
-            return unicode_result<CharT>{reinterpret_cast<const CharT*>(it), result};
-        }
-        // The cases all fall through. See "Note A" below.
-        switch (extra_bytes_to_read) 
-        {
-            case 5: 
-                ch += *it++; 
-                ch <<= 6;
-                JSONCONS_FALLTHROUGH;
-            case 4: 
-                ch += *it++; 
-                ch <<= 6;
-                JSONCONS_FALLTHROUGH;
-            case 3: 
-                ch += *it++; 
-                ch <<= 6;
-                JSONCONS_FALLTHROUGH;
-            case 2: 
-                ch += *it++; 
-                ch <<= 6;
-                JSONCONS_FALLTHROUGH;
-            case 1: 
-                ch += *it++; 
-                ch <<= 6;
-                JSONCONS_FALLTHROUGH;
-            case 0: 
-                ch += *it++;
-                break;
-        }
-        ch -= offsets_from_utf8[extra_bytes_to_read];
 
-        if (ch <= max_legal_utf32) {
-            /*
-             * UTF-16 surrogate values are illegal in UTF-32, and anything
-             * over Plane 17 (> 0x10FFFF) is illegal.
-             */
-            if (is_surrogate(ch) ) 
+        const uint32_t b0 = static_cast<uint8_t>(first[0]);
+
+        // ASCII fast path.
+        if (JSONCONS_LIKELY(b0 < 0x80u))
+        {
+            ch = static_cast<CodepointT>(b0);
+            return {first + 1, unicode_errc()};
+        }
+
+        // Reject illegal leading bytes.
+        if (b0 < 0xC2u || b0 > 0xF4u)
+        {
+            return {first, unicode_errc::source_illegal};
+        }
+
+        const auto remaining = last - first;
+
+        // Two-byte sequence.
+        if (b0 < 0xE0u)
+        {
+            if (remaining < 2)
             {
-                if (flags == strict_flag::strict) 
-                {
-                    it -= (extra_bytes_to_read+1); // return to the illegal value itself
-                    result = unicode_errc::source_illegal;
-                    return unicode_result<CharT>{reinterpret_cast<const CharT*>(it), result};
-                } 
-                else
-                {
-                    ch = replacement_char;
-                }
+                return {first, unicode_errc::source_exhausted};
             }
-        } 
-        else // i.e., ch > max_legal_utf32
-        { 
-            result = unicode_errc::source_illegal;
-            ch = replacement_char;
+
+            const uint32_t b1 = static_cast<uint8_t>(first[1]);
+
+            if ((b1 & 0xC0u) != 0x80u)
+            {
+                return {first, unicode_errc::bad_continuation_byte};
+            }
+
+            ch = static_cast<CodepointT>(
+                ((b0 & 0x1Fu) << 6) |
+                 (b1 & 0x3Fu));
+
+            return {first + 2, unicode_errc()};
         }
 
-        return unicode_result<CharT>{reinterpret_cast<const CharT*>(it),result} ;
+        // Three-byte sequence.
+        if (b0 < 0xF0u)
+        {
+            if (remaining < 3)
+            {
+                return {first, unicode_errc::source_exhausted};
+            }
+
+            const uint32_t b1 = static_cast<uint8_t>(first[1]);
+            const uint32_t b2 = static_cast<uint8_t>(first[2]);
+
+            if ((b1 & 0xC0u) != 0x80u ||
+                (b2 & 0xC0u) != 0x80u)
+            {
+                return {first, unicode_errc::bad_continuation_byte};
+            }
+
+            // Reject overlong encodings and surrogates.
+            if ((b0 == 0xE0u && b1 < 0xA0u) ||
+                (b0 == 0xEDu && b1 >= 0xA0u))
+            {
+                return {first, unicode_errc::source_illegal};
+            }
+
+            ch = static_cast<CodepointT>(
+                ((b0 & 0x0Fu) << 12) |
+                ((b1 & 0x3Fu) << 6)  |
+                 (b2 & 0x3Fu));
+
+            return {first + 3, unicode_errc()};
+        }
+
+        // Four-byte sequence.
+        if (remaining < 4)
+        {
+            return {first, unicode_errc::source_exhausted};
+        }
+
+        const uint32_t b1 = static_cast<uint8_t>(first[1]);
+        const uint32_t b2 = static_cast<uint8_t>(first[2]);
+        const uint32_t b3 = static_cast<uint8_t>(first[3]);
+
+        if ((b1 & 0xC0u) != 0x80u ||
+            (b2 & 0xC0u) != 0x80u ||
+            (b3 & 0xC0u) != 0x80u)
+        {
+            return {first, unicode_errc::bad_continuation_byte};
+        }
+
+        // Reject overlong encodings and values above U+10FFFF.
+        if ((b0 == 0xF0u && b1 < 0x90u) ||
+            (b0 == 0xF4u && b1 >= 0x90u))
+        {
+            return {first, unicode_errc::source_illegal};
+        }
+
+        ch = static_cast<CodepointT>(
+            ((b0 & 0x07u) << 18) |
+            ((b1 & 0x3Fu) << 12) |
+            ((b2 & 0x3Fu) << 6)  |
+             (b3 & 0x3Fu));
+
+        return {first + 4, unicode_errc()};
     }
 
-    template <typename CharT,typename CodepointT>
-    typename std::enable_if<ext_traits::is_char16<CharT>::value && ext_traits::is_char32<CodepointT>::value,
-                            unicode_result<CharT>>::type 
-    to_codepoint(const CharT* first, const CharT* last, 
-                 CodepointT& ch, 
+    // to codepoint from utf16 sequence
+
+    template <typename CharT, typename CodepointT>
+    typename std::enable_if<
+        ext_traits::is_char16<CharT>::value &&
+        ext_traits::is_char32<CodepointT>::value,
+        unicode_result<CharT>>::type
+    to_codepoint(const CharT* first, const CharT* last,
+                 CodepointT& ch,
                  strict_flag flags = strict_flag::strict) noexcept
     {
-        ch = 0;
         if (first >= last)
         {
-            return unicode_result<CharT>{first, unicode_errc::source_exhausted};
+            ch = 0;
+            return {first, unicode_errc::source_exhausted};
         }
-        unicode_errc  result{};
 
-        ch = *first++;
-        // If we have a surrogate pair, convert to UTF32 first. 
-        if (is_high_surrogate(ch)) 
+        const uint32_t c0 = static_cast<uint16_t>(*first);
+
+        // Common path.
+        if (JSONCONS_LIKELY(!is_surrogate(c0)))
         {
-            // If the 16 bits following the high surrogate are in the first buffer... 
-            if (first < last) 
+            ch = static_cast<CodepointT>(c0);
+            return {first + 1, unicode_errc()};
+        }
+
+        if (is_high_surrogate(c0))
+        {
+            if (last - first < 2)
             {
-                uint32_t ch2 = *first;
-                // If ptr's a low surrogate, convert to UTF32. 
-                if (ch2 >= sur_low_start && ch2 <= sur_low_end ) 
-                {
-                    ch = ((ch - sur_high_start) << half_shift)
-                        + (ch2 - sur_low_start) + half_base;
-                    ++first;
-                } 
-                else if (flags == strict_flag::strict) // ptr's an unpaired high surrogate 
-                { 
-                    --first; /* return to the illegal value itself */
-                    result = unicode_errc::source_illegal;
-                    return unicode_result<CharT>{first, result};
-                }
-            } 
-            else 
-            { /* We don't have the 16 bits following the high surrogate. */
-                --first; /* return to the high surrogate */
-                result = unicode_errc::source_exhausted;
-                return unicode_result<CharT>{first, result};
+                ch = 0;
+                return {first, unicode_errc::source_exhausted};
             }
-        } else if (flags == strict_flag::strict) {
-            /* UTF-16 surrogate values are illegal in UTF-32 */
-            if (is_low_surrogate(ch) ) 
+
+            const uint32_t c1 = static_cast<uint16_t>(first[1]);
+
+            if (is_low_surrogate(c1))
             {
-                --first; /* return to the illegal value itself */
-                result = unicode_errc::source_illegal;
-                return unicode_result<CharT>{first, result};
+                ch = static_cast<CodepointT>(
+                    ((c0 - sur_high_start) << half_shift) +
+                     (c1 - sur_low_start) + half_base);
+
+                return {first + 2, unicode_errc()};
             }
         }
-        
-        return unicode_result<CharT>{first,result} ;
+
+        // Unpaired surrogate.
+        if (flags == strict_flag::strict)
+        {
+            ch = 0;
+            return {first, unicode_errc::source_illegal};
+        }
+
+        ch = static_cast<CodepointT>(replacement_char);
+        return {first + 1, unicode_errc()};
     }
 
     template <typename CharT,typename CodepointT>
@@ -1138,7 +1188,7 @@ namespace unicode_traits {
         return unicode_result<CharT>{data,result} ;
     }
 
-    // validate
+    // validate_utf8
 
     template <typename CharT>
     typename std::enable_if<ext_traits::is_char8<CharT>::value,
@@ -1250,80 +1300,111 @@ namespace unicode_traits {
         return {reinterpret_cast<const CharT*>(it), unicode_errc()};
     }
 
-    // utf16
+    // validate_utf16
 
     template <typename CharT>
     typename std::enable_if<ext_traits::is_char16<CharT>::value,
-                            unicode_result<CharT>>::type 
-    validate(const CharT* data, std::size_t length)  noexcept
+                            unicode_result<CharT>>::type
+    validate(const CharT* data, std::size_t length) noexcept
     {
-        unicode_errc  result{};
+        static_assert(sizeof(CharT) == 2,
+                      "Expected 16-bit code units");
+
+        if (length == 0)
+        {
+            return {data, unicode_errc()};
+        }
 
         const CharT* last = data + length;
-        while (data != last) 
+
+        while (data != last)
         {
-            uint32_t ch = *data++;
-            /* If we have a surrogate pair, validate to uint32_t data. */
-            if (is_high_surrogate(ch)) 
+            // Fast path: four non-surrogate code units.
+            while (last - data >= 4)
             {
-                /* If the 16 bits following the high surrogate are in the data buffer... */
-                if (data < last) {
-                    uint32_t ch2 = *data;
-                    /* If ptr's a low surrogate, */
-                    if (ch2 >= sur_low_start && ch2 <= sur_low_end) {
-                        ++data;
-                    } else {
-                        --data; /* return to the illegal value itself */
-                        result = unicode_errc::unpaired_high_surrogate;
-                        break;
-                    }
-                } 
-                else // We don't have the 16 bits following the high surrogate.  
-                { 
-                    --data; /* return to the high surrogate */
-                    result = unicode_errc::source_exhausted;
+                uint64_t word;
+                std::memcpy(&word, data, sizeof(word));
+
+                if (contains_utf16_surrogate(word))
+                {
                     break;
                 }
-            } 
-            else if (is_low_surrogate(ch)) 
+
+                data += 4;
+            }
+
+            // Scalar path.
+            while (data != last)
             {
-                /* UTF-16 surrogate values are illegal in UTF-32 */
-                --data; /* return to the illegal value itself */
-                result = unicode_errc::source_illegal;
+                const uint32_t ch = static_cast<uint16_t>(*data);
+
+                if (!is_surrogate(ch))
+                {
+                    ++data;
+                    continue;
+                }
+
+                if (is_low_surrogate(ch))
+                {
+                    return {data, unicode_errc::source_illegal};
+                }
+
+                if (last - data < 2)
+                {
+                    return {data, unicode_errc::source_exhausted};
+                }
+
+                if (!is_low_surrogate(static_cast<uint16_t>(data[1])))
+                {
+                    return {data, unicode_errc::unpaired_high_surrogate};
+                }
+
+                data += 2;
                 break;
             }
         }
-        return unicode_result<CharT>{data,result} ;
+
+        return {data, unicode_errc()};
     }
 
     // utf32
 
     template <typename CharT>
     typename std::enable_if<ext_traits::is_char32<CharT>::value,
-                            unicode_result<CharT>>::type 
+                            unicode_result<CharT>>::type
     validate(const CharT* data, std::size_t length) noexcept
     {
-        unicode_errc  result{};
+        if (length == 0)
+        {
+            return {data, unicode_errc()};
+        }
 
         const CharT* last = data + length;
-        while (data != last) 
-        {
-            uint32_t ch = *data++;
-            /* UTF-16 surrogate values are illegal in UTF-32 */
-            if (is_surrogate(ch)) 
-            {
-                --data; /* return to the illegal value itself */
-                result = unicode_errc::illegal_surrogate_value;
-                break;
-            }
-            if (!(ch <= max_legal_utf32))
-            {
-                result = unicode_errc::source_illegal;
-            }
-        }
-        return unicode_result<CharT>{data, result} ;
-    }
 
+        while (data != last)
+        {
+            const uint32_t ch = static_cast<uint32_t>(*data);
+
+            if (JSONCONS_LIKELY(ch < 0xD800u))
+            {
+                ++data;
+                continue;
+            }
+
+            if (ch > max_legal_utf32)
+            {
+                return {data, unicode_errc::source_illegal};
+            }
+
+            if (ch <= 0xDFFFu)
+            {
+                return {data, unicode_errc::illegal_surrogate_value};
+            }
+
+            ++data;
+        }
+        return {data, unicode_errc()};
+    }
     enum class encoding {u8,u16le,u16be,u32le,u32be,undetected};
 
     template <typename Iterator>
