@@ -399,8 +399,7 @@ namespace unicode_traits {
         ext_traits::is_char32<CodepointT>::value,
         unicode_result<CharT>>::type
     to_codepoint(const CharT* first, const CharT* last,
-                 CodepointT& ch,
-                 strict_flag /*flags*/ = strict_flag::strict) noexcept
+                 CodepointT& ch) noexcept
     {
         ch = 0;
 
@@ -521,10 +520,9 @@ namespace unicode_traits {
         ext_traits::is_char32<CodepointT>::value,
         unicode_result<CharT>>::type
     to_codepoint(const CharT* first, const CharT* last,
-                 CodepointT& ch,
-                 strict_flag flags = strict_flag::strict) noexcept
+                 CodepointT& ch) noexcept
     {
-        if (first >= last)
+        if (first == last)
         {
             ch = 0;
             return {first, unicode_errc::source_exhausted};
@@ -560,48 +558,49 @@ namespace unicode_traits {
         }
 
         // Unpaired surrogate.
-        if (flags == strict_flag::strict)
+        ch = 0;
+        return {first, unicode_errc::source_illegal};
+    }
+
+    // to_codepoint from utf32 sequence
+
+    template <typename CharT, typename CodepointT>
+    typename std::enable_if<
+        ext_traits::is_char32<CharT>::value &&
+        ext_traits::is_char32<CodepointT>::value,
+        unicode_result<CharT>>::type
+    to_codepoint(const CharT* first, const CharT* last,
+                 CodepointT& ch) noexcept
+    {
+        if (first == last)
+        {
+            ch = 0;
+            return {first, unicode_errc::source_exhausted};
+        }
+
+        const uint32_t c0 = static_cast<uint32_t>(*first);
+
+        // Common path.
+        if (JSONCONS_LIKELY(c0 < 0xD800u))
+        {
+            ch = static_cast<CodepointT>(c0);
+            return {first + 1, unicode_errc()};
+        }
+
+        if (c0 > max_legal_utf32)
         {
             ch = 0;
             return {first, unicode_errc::source_illegal};
         }
 
-        ch = static_cast<CodepointT>(replacement_char);
+        if (is_surrogate(c0))
+        {
+            ch = 0;
+            return {first, unicode_errc::illegal_surrogate_value};
+        }
+
+        ch = static_cast<CodepointT>(c0);
         return {first + 1, unicode_errc()};
-    }
-
-    template <typename CharT,typename CodepointT>
-    typename std::enable_if<ext_traits::is_char32<CharT>::value && ext_traits::is_char32<CodepointT>::value,
-                            unicode_result<CharT>>::type 
-    to_codepoint(const CharT* first, const CharT* last, 
-                 CodepointT& ch, 
-                 strict_flag flags = strict_flag::strict) noexcept
-    {
-        ch = 0;
-        if (first >= last)
-        {
-            return unicode_result<CharT>{first, unicode_errc::source_exhausted};
-        }
-        unicode_errc  result{};
-
-        ch = *first++;
-        if (flags == strict_flag::strict ) 
-        {
-            /* UTF-16 surrogate values are illegal in UTF-32 */
-            if (is_surrogate(ch)) 
-            {
-                --first; /* return to the illegal value itself */
-                result = unicode_errc::illegal_surrogate_value;
-                return unicode_result<CharT>{first,result} ;
-            }
-        }
-        if (!(ch <= max_legal_utf32))
-        {
-            ch = replacement_char;
-            result = unicode_errc::source_illegal;
-        }
-
-        return unicode_result<CharT>{first,result} ;
     }
 
     // convert
@@ -1485,8 +1484,7 @@ namespace unicode_traits {
 
     template <typename CharT>
     typename std::enable_if<ext_traits::is_char8<CharT>::value || ext_traits::is_char16<CharT>::value || ext_traits::is_char32<CharT>::value, std::size_t>::type 
-    count_codepoints(const CharT* data, std::size_t length, 
-                     strict_flag flags = strict_flag::strict) noexcept
+    count_codepoints(const CharT* data, std::size_t length) noexcept
     {
         unicode_errc ec = unicode_errc();
 
@@ -1497,7 +1495,7 @@ namespace unicode_traits {
         for (; it < end; ++count) 
         {
             uint32_t cp = 0;
-            auto r = to_codepoint(it, end, cp, flags);
+            auto r = to_codepoint(it, end, cp);
             if (r.ec != unicode_errc())
             {
                 ec = r.ec;
