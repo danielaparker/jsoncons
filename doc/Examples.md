@@ -1641,7 +1641,8 @@ struct json_traits<Json, ns::book>  // since 1.9.0
     template<typename Alloc, typename TempAlloc>
     static ns::book try_as(const allocator_set<Alloc,TempAlloc>& aset, const Json& j)
     {
-        ns::book val = jsoncons::make_obj_using_allocator<ns::book>(aset.get_allocator());
+        // For jsoncons versions prior to 1.11.0, use aset.get_allocator().
+        ns::book val = jsoncons::make_obj_using_allocator<ns::book>(aset.result_allocator());
         val.author = j.at("author").template as<std::string>();
         val.title = j.at("title").template as<std::string>();
         val.price = j.at("price").template as<double>();
@@ -1651,7 +1652,7 @@ struct json_traits<Json, ns::book>  // since 1.9.0
     template<typename Alloc, typename TempAlloc>
     static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const ns::book& val)
     {
-        Json j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg);
+        Json j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg);
         j.try_emplace("author", val.author);
         j.try_emplace("title", val.title);
         j.try_emplace("price", val.price);

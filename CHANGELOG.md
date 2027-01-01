@@ -194,6 +194,10 @@ master (1.11.0 preview)
 
   - `array_buffer()` has been made non-virtual in `basic_cbor_cursor` and removed from `basic_staj_cursor`.
 
+  - The `allocator_set` accessors `get_allocator` and `get_temp_allocator` 
+  have been deprecated in favor of `result_allocator` and `temp_allocator`, 
+  respectively, and will be removed in a future version.
+
 - Enhancements:
 
   - New cbor::ondemand API initially contributed by ky438 via PR #754 

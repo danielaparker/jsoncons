@@ -29,10 +29,12 @@ Move constructor.
 
 #### Accessors
 
-    Alloc get_allocator() const;
+    Alloc get_allocator() const;                               (deprecated in 1.11.0)                                                                
+    Alloc result_allocator() const;                            (since 1.11.0)
 Returns an allocator object for result data
 
-    TempAlloc get_temp_allocator() const;
+    TempAlloc get_temp_allocator() const;                      (deprecated in 1.11.0)
+    TempAlloc temp_allocator() const;                          (since 1.11.0)
 Returns an allocator object for for temporary allocations
 
 #### Helper functions

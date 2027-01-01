@@ -34,8 +34,13 @@ public:
     allocator_set& operator=(allocator_set&&)  = delete;
     ~allocator_set() = default;
 
-    Alloc get_allocator() const {return result_alloc_;}
-    TempAlloc get_temp_allocator() const {return temp_alloc_;}
+    Alloc result_allocator() const {return result_alloc_;}
+    TempAlloc temp_allocator() const {return temp_alloc_;}
+
+#if !defined(JSONCONS_NO_DEPRECATED)
+    //Alloc get_result_allocator() const {return result_alloc_;}
+    //TempAlloc get_temp_allocator() const {return temp_alloc_;}
+#endif
 };
 
 #if !defined(JSONCONS_NO_DEPRECATED)

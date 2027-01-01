@@ -1600,7 +1600,7 @@ namespace jsoncons {
             {
                 case json_storage_kind::short_str:
                 {
-                    value_type bytes = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator());
+                    value_type bytes = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator());
                     const auto& stor = cast<short_string_storage>();
                     auto res = string_to_bytes(stor.data(), stor.data()+stor.length(), tag(), bytes);
                     if (JSONCONS_UNLIKELY(res.ec != conv_errc{}))
@@ -1611,7 +1611,7 @@ namespace jsoncons {
                 }
                 case json_storage_kind::long_str:
                 {
-                    value_type bytes = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator());
+                    value_type bytes = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator());
                     const auto& stor = cast<long_string_storage>();
                     auto res = string_to_bytes(stor.data(), stor.data()+stor.length(), tag(), bytes);
                     if (JSONCONS_UNLIKELY(res.ec != conv_errc{}))
@@ -1623,7 +1623,7 @@ namespace jsoncons {
                 case json_storage_kind::byte_str:
                 {
                     auto& bs = cast<byte_string_storage>();
-                    auto val = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator(), 
+                    auto val = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator(), 
                         bs.data(), bs.length());
                     return result_type(std::move(val));
                 }
@@ -2045,8 +2045,8 @@ namespace jsoncons {
             parse(const allocator_set<allocator_type,TempAlloc>& aset, const Source& source, 
               const basic_json_decode_options<char_type>& options = basic_json_options<char_type>())
         {
-            json_decoder<basic_json> decoder(aset.get_allocator(), aset.get_temp_allocator());
-            basic_json_parser<char_type,TempAlloc> parser(options, aset.get_temp_allocator());
+            json_decoder<basic_json> decoder(aset.result_allocator(), aset.temp_allocator());
+            basic_json_parser<char_type,TempAlloc> parser(options, aset.temp_allocator());
 
             auto r = unicode_traits::detect_encoding_from_bom(source.data(), source.size());
             if (!(r.encoding == unicode_traits::encoding_kind::utf8 || r.encoding == unicode_traits::encoding_kind::undetected))
@@ -2112,8 +2112,8 @@ namespace jsoncons {
         static basic_json parse(const allocator_set<allocator_type,TempAlloc>& aset, std::basic_istream<char_type>& is, 
             const basic_json_decode_options<char_type>& options = basic_json_options<CharT>())
         {
-            json_decoder<basic_json> decoder(aset.get_allocator(), aset.get_temp_allocator());
-            basic_json_reader<char_type,stream_source<char_type>,Allocator> reader(is, decoder, options, aset.get_temp_allocator());
+            json_decoder<basic_json> decoder(aset.result_allocator(), aset.temp_allocator());
+            basic_json_reader<char_type,stream_source<char_type>,Allocator> reader(is, decoder, options, aset.temp_allocator());
             reader.read_next();
             reader.check_done();
             if (JSONCONS_UNLIKELY(!decoder.is_valid()))
@@ -2145,10 +2145,10 @@ namespace jsoncons {
         static basic_json parse(const allocator_set<allocator_type,TempAlloc>& aset, InputIt first, InputIt last, 
                                 const basic_json_decode_options<char_type>& options = basic_json_options<CharT>())
         {
-            json_decoder<basic_json> decoder(aset.get_allocator(), aset.get_temp_allocator());
+            json_decoder<basic_json> decoder(aset.result_allocator(), aset.temp_allocator());
             basic_json_reader<char_type,iterator_source<InputIt>,Allocator> reader(iterator_source<InputIt>(std::forward<InputIt>(first),
                 std::forward<InputIt>(last)), 
-                decoder, options, aset.get_temp_allocator());
+                decoder, options, aset.temp_allocator());
             reader.read_next();
             reader.check_done();
             if (JSONCONS_UNLIKELY(!decoder.is_valid()))
@@ -3970,17 +3970,17 @@ namespace jsoncons {
                 case json_storage_kind::short_str:
                 {
                     auto& stor = cast<short_string_storage>();
-                    return result_type(jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator(), stor.data(), stor.length()));
+                    return result_type(jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator(), stor.data(), stor.length()));
                 }
                 case json_storage_kind::long_str:
                 {
                     auto& stor = cast<long_string_storage>();
-                    return result_type(jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator(), stor.data(), stor.length()));
+                    return result_type(jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator(), stor.data(), stor.length()));
                 }
                 case json_storage_kind::byte_str:
                 {
                     auto& stor = cast<byte_string_storage>();
-                    value_type s = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator());
+                    value_type s = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator());
                     bytes_to_string(stor.data(), stor.data()+stor.length(), tag(), s);
                     return result_type(std::move(s));
                 }
@@ -3990,8 +3990,8 @@ namespace jsoncons {
                     return cast<json_ref_storage>().value().template try_as_string<T>(aset);
                 default:
                 {
-                    value_type s = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator());
-                    basic_compact_json_encoder<char_type,jsoncons::string_sink<value_type>,TempAlloc> encoder(s, aset.get_temp_allocator());
+                    value_type s = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator());
+                    basic_compact_json_encoder<char_type,jsoncons::string_sink<value_type>,TempAlloc> encoder(s, aset.temp_allocator());
                     std::error_code ec;
                     dump(encoder, ec);
                     if (JSONCONS_UNLIKELY(ec))

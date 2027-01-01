@@ -82,7 +82,7 @@ try_encode_cbor(const allocator_set<Alloc,TempAlloc>& aset,
     const cbor_encode_options& options = cbor_encode_options())
 {
     using char_type = typename T::char_type;
-    basic_cbor_encoder<bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.get_temp_allocator());
+    basic_cbor_encoder<bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.temp_allocator());
     auto adaptor = make_json_visitor_adaptor<basic_json_visitor<char_type>>(encoder);
     return j.try_dump(adaptor);
 }
@@ -95,7 +95,7 @@ try_encode_cbor(const allocator_set<Alloc,TempAlloc>& aset,
     BytesLike& cont, 
     const cbor_encode_options& options = cbor_encode_options())
 {
-    basic_cbor_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.get_temp_allocator());
+    basic_cbor_encoder<jsoncons::bytes_sink<BytesLike>,TempAlloc> encoder(cont, options, aset.temp_allocator());
     return reflect::encode_traits<T>::encode(aset, val, encoder);
 }
 
@@ -109,7 +109,7 @@ try_encode_cbor(const allocator_set<Alloc,TempAlloc>& aset,
     const cbor_encode_options& options = cbor_encode_options())
 {
     using char_type = typename T::char_type;
-    basic_cbor_encoder<binary_stream_sink,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+    basic_cbor_encoder<binary_stream_sink,TempAlloc> encoder(os, options, aset.temp_allocator());
     auto adaptor = make_json_visitor_adaptor<basic_json_visitor<char_type>>(encoder);
     return j.try_dump(adaptor);
 }
@@ -121,7 +121,7 @@ try_encode_cbor(const allocator_set<Alloc,TempAlloc>& aset,
     std::ostream& os, 
     const cbor_encode_options& options = cbor_encode_options())
 {
-    basic_cbor_encoder<binary_stream_sink,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+    basic_cbor_encoder<binary_stream_sink,TempAlloc> encoder(os, options, aset.temp_allocator());
     return reflect::encode_traits<T>::encode(aset, val, encoder);
 }
 

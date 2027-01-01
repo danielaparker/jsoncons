@@ -33,7 +33,7 @@ TEST_CASE("decode_json using allocator")
         cust_allocator_type alloc(1);
         auto aset = make_alloc_set(alloc);
 
-        cust_string s{aset.get_allocator()};
+        cust_string s{aset.result_allocator()};
 
         std::string str = R"("Hello World")";
 

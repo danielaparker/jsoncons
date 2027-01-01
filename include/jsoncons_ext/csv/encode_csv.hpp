@@ -62,7 +62,7 @@ try_encode_csv(const T& val, std::basic_ostream<CharT>& os, const basic_csv_enco
     return reflect::encode_traits<T>::encode(make_alloc_set(), val, encoder);
 }
 
-// with aset.get_temp_allocator()ator_arg_t
+// with aset.temp_allocator()ator_arg_t
 
 template <typename T,typename CharContainer,typename Alloc,typename TempAlloc >
 typename std::enable_if<ext_traits::is_basic_json<T>::value &&
@@ -71,7 +71,7 @@ try_encode_csv(const allocator_set<Alloc,TempAlloc>& aset,
            const T& j, CharContainer& cont, const basic_csv_encode_options<typename CharContainer::value_type>& options = basic_csv_encode_options<typename CharContainer::value_type>())
 {
     using char_type = typename CharContainer::value_type;
-    basic_csv_encoder<char_type,jsoncons::string_sink<std::basic_string<char_type>>,TempAlloc> encoder(cont, options, aset.get_temp_allocator());
+    basic_csv_encoder<char_type,jsoncons::string_sink<std::basic_string<char_type>>,TempAlloc> encoder(cont, options, aset.temp_allocator());
     return j.try_dump(encoder);
 }
 
@@ -82,7 +82,7 @@ try_encode_csv(const allocator_set<Alloc,TempAlloc>& aset,
            const T& val, CharContainer& cont, const basic_csv_encode_options<typename CharContainer::value_type>& options = basic_csv_encode_options<typename CharContainer::value_type>())
 {
     using char_type = typename CharContainer::value_type;
-    basic_csv_encoder<char_type,jsoncons::string_sink<std::basic_string<char_type>>,TempAlloc> encoder(cont, options, aset.get_temp_allocator());
+    basic_csv_encoder<char_type,jsoncons::string_sink<std::basic_string<char_type>>,TempAlloc> encoder(cont, options, aset.temp_allocator());
     return reflect::encode_traits<T,char_type>::encode(aset, val, encoder);
 }
 
@@ -92,7 +92,7 @@ try_encode_csv(const allocator_set<Alloc,TempAlloc>& aset,
     const T& j, std::basic_ostream<CharT>& os, const basic_csv_encode_options<CharT>& options = basic_csv_encode_options<CharT>())
 {
     using char_type = CharT;
-    basic_csv_encoder<char_type,jsoncons::stream_sink<char_type>,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+    basic_csv_encoder<char_type,jsoncons::stream_sink<char_type>,TempAlloc> encoder(os, options, aset.temp_allocator());
     return j.try_dump(encoder);
 }
 
@@ -102,7 +102,7 @@ try_encode_csv(const allocator_set<Alloc,TempAlloc>& aset,
     const T& val, std::basic_ostream<CharT>& os, const basic_csv_encode_options<CharT>& options = basic_csv_encode_options<CharT>())
 {
     using char_type = CharT;
-    basic_csv_encoder<char_type,jsoncons::stream_sink<char_type>,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+    basic_csv_encoder<char_type,jsoncons::stream_sink<char_type>,TempAlloc> encoder(os, options, aset.temp_allocator());
     return reflect::encode_traits<T>::encode(aset, val, encoder);
 }
 

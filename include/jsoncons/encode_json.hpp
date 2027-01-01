@@ -91,7 +91,7 @@ try_encode_json(const allocator_set<Alloc,TempAlloc>& aset,
     using char_type = typename CharContainer::value_type;
 
     basic_compact_json_encoder<char_type, jsoncons::string_sink<CharContainer>,TempAlloc> encoder(cont, options,
-        aset.get_temp_allocator());
+        aset.temp_allocator());
     return try_encode_json(aset, val, encoder);
 }
 
@@ -103,7 +103,7 @@ write_result try_encode_json(const allocator_set<Alloc,TempAlloc>& aset,
     const basic_json_encode_options<CharT>& options 
         = basic_json_encode_options<CharT>())
 {
-    basic_compact_json_encoder<CharT,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+    basic_compact_json_encoder<CharT,TempAlloc> encoder(os, options, aset.temp_allocator());
     return try_encode_json(aset, val, encoder);
 }
 
@@ -140,7 +140,7 @@ try_encode_json_pretty(const allocator_set<Alloc,TempAlloc>& aset, const T& val,
 {
     using char_type = typename CharContainer::value_type;
     basic_json_encoder<char_type,jsoncons::string_sink<CharContainer>> encoder(cont, options,
-        aset.get_temp_allocator());
+        aset.temp_allocator());
     return try_encode_json(aset, val, encoder);
 }
 
@@ -150,7 +150,7 @@ write_result try_encode_json_pretty(const allocator_set<Alloc,TempAlloc>& aset,c
     const basic_json_encode_options<CharT>& options 
         = basic_json_encode_options<CharT>())
 {
-    basic_json_encoder<CharT> encoder(os, options, aset.get_temp_allocator());
+    basic_json_encoder<CharT> encoder(os, options, aset.temp_allocator());
     return try_encode_json(aset, val, encoder);
 }
 
@@ -240,13 +240,13 @@ try_encode_json(const allocator_set<Alloc,TempAlloc>& aset,
     if (indent == indenting::no_indent)
     {
         basic_compact_json_encoder<char_type, jsoncons::string_sink<CharContainer>,TempAlloc> encoder(cont, options,
-            aset.get_temp_allocator());
+            aset.temp_allocator());
         return try_encode_json(aset, val, encoder);
     }
     else
     {
         basic_json_encoder<char_type, jsoncons::string_sink<CharContainer>, TempAlloc> encoder(cont, options, 
-            aset.get_temp_allocator());
+            aset.temp_allocator());
         return try_encode_json(aset, val, encoder);
     }
 }
@@ -261,12 +261,12 @@ write_result try_encode_json(const allocator_set<Alloc,TempAlloc>& aset,
 {
     if (indent == indenting::no_indent)
     {
-        basic_compact_json_encoder<CharT,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+        basic_compact_json_encoder<CharT,TempAlloc> encoder(os, options, aset.temp_allocator());
         return try_encode_json(aset, val, encoder);
     }
     else
     {
-        basic_json_encoder<CharT,TempAlloc> encoder(os, options, aset.get_temp_allocator());
+        basic_json_encoder<CharT,TempAlloc> encoder(os, options, aset.temp_allocator());
         return try_encode_json(aset, val, encoder);
     }
 }

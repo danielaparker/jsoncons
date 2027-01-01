@@ -651,7 +651,7 @@ namespace reflect { \
         static result_type try_as(const allocator_set<Alloc,TempAlloc>& aset, const Json& ajson) \
         { \
             if (!ajson.is_object()) return result_type(jsoncons::unexpect, conv_errc::not_map, # TypeName); \
-            value_type class_instance = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator()); \
+            value_type class_instance = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator()); \
             if (num_params == num_mandatory_params) \
             { \
                 JSONCONS_VARIADIC_FOR_EACH(JSONCONS_ALL_MEMBER_AS,,,, __VA_ARGS__) \
@@ -665,7 +665,7 @@ namespace reflect { \
         template <typename Alloc,typename TempAlloc> \
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const value_type& class_instance) \
         { \
-            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none); \
+            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none); \
             JSONCONS_VARIADIC_FOR_EACH(ToJson, ,,, __VA_ARGS__) \
             return ajson; \
         } \
@@ -681,7 +681,7 @@ namespace reflect { \
         static result_type decode(const allocator_set<Alloc,TempAlloc>& aset, basic_staj_cursor<CharT>& cursor) \
         { \
             using char_type = CharT; \
-            value_type val(jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator())); \
+            value_type val(jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator())); \
             std::error_code ec; \
             std::bitset<num_params> indices; \
             std::size_t count = 0; \
@@ -1063,7 +1063,7 @@ namespace reflect { \
             static const char* class_name = # TypeName; \
             std::error_code ec; \
             if (!ajson.is_object()) return result_type(jsoncons::unexpect, conv_errc::not_map, # TypeName); \
-            value_type class_instance = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator()); \
+            value_type class_instance = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator()); \
             std::size_t index = 0; \
             if (num_params == num_mandatory_params) \
             { \
@@ -1078,7 +1078,7 @@ namespace reflect { \
         template <typename Alloc,typename TempAlloc> \
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const value_type& class_instance) \
         { \
-            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none); \
+            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none); \
             JSONCONS_VARIADIC_FOR_EACH(ToJson,,,, __VA_ARGS__) \
             return ajson; \
         } \
@@ -1093,7 +1093,7 @@ namespace reflect { \
         template <typename Alloc,typename TempAlloc,typename CharT> \
         static result_type decode(const allocator_set<Alloc,TempAlloc>& aset, basic_staj_cursor<CharT>& cursor) \
         { \
-            value_type val(jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator())); \
+            value_type val(jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator())); \
             std::error_code ec; \
             std::bitset<num_params> indices; \
             std::size_t count = 0; \
@@ -1192,7 +1192,7 @@ namespace reflect { \
 
 #define JSONCONS_CTOR_GETTER_AS(Prefix, P2, P3, Getter, Count) JSONCONS_CTOR_GETTER_AS_LAST(Prefix, P2, P3, Getter, Count),
 #define JSONCONS_CTOR_GETTER_AS_LAST(Prefix, P2, P3, Getter, Count) \
-  _r ## Getter ? std::move(*_r ## Getter) : jsoncons::make_obj_using_allocator<typename std::decay<decltype((std::declval<value_type*>())->Getter())>::type>(aset.get_allocator())
+  _r ## Getter ? std::move(*_r ## Getter) : jsoncons::make_obj_using_allocator<typename std::decay<decltype((std::declval<value_type*>())->Getter())>::type>(aset.result_allocator())
 
 #define JSONCONS_CTOR_GETTER_TO_JSON(Prefix, P2, P3, Getter, Count) JSONCONS_CTOR_GETTER_TO_JSON_LAST(Prefix, P2, P3, Getter, Count)
 #define JSONCONS_CTOR_GETTER_TO_JSON_LAST(Prefix, P2, P3, Getter, Count) \
@@ -1289,12 +1289,12 @@ namespace reflect { \
         { \
             if (!ajson.is_object()) return result_type(jsoncons::unexpect, conv_errc::not_map, # TypeName); \
             JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_GET,TypeName,,, __VA_ARGS__) \
-            return result_type(jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator(), JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_AS, ,,, __VA_ARGS__) )); \
+            return result_type(jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator(), JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_AS, ,,, __VA_ARGS__) )); \
         } \
         template <typename Alloc,typename TempAlloc> \
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const value_type& class_instance) \
         { \
-            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none); \
+            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none); \
             JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_TO_JSON, ,,, __VA_ARGS__) \
             return ajson; \
         } \
@@ -1406,7 +1406,7 @@ namespace reflect { \
 #define JSONCONS_CTOR_GETTER_NAME_AS_LAST_5(Getter, Name, Mode, Match, Into) Mode(JSONCONS_CTOR_GETTER_NAME_AS_LAST_6(Getter, Name, Mode, Match, Into, ))
 #define JSONCONS_CTOR_GETTER_NAME_AS_LAST_6(Getter, Name, Mode, Match, Into, From) Mode(JSONCONS_CTOR_GETTER_NAME_AS_LAST_7(Getter, Name, Mode, Match, Into, From))
 #define JSONCONS_CTOR_GETTER_NAME_AS_LAST_7(Getter, Name, Mode, Match, Into, From) \
-  _r ## Getter ? From(std::move(*_r ## Getter)) : From(jsoncons::make_obj_using_allocator<typename std::decay<decltype(Into((std::declval<value_type*>())->Getter()))>::type>(aset.get_allocator()))
+  _r ## Getter ? From(std::move(*_r ## Getter)) : From(jsoncons::make_obj_using_allocator<typename std::decay<decltype(Into((std::declval<value_type*>())->Getter()))>::type>(aset.result_allocator()))
 
 #define JSONCONS_CTOR_GETTER_NAME_TO_JSON(P1, P2, P3, Seq, Count) JSONCONS_CTOR_GETTER_NAME_TO_JSON_LAST(P1, P2, P3, Seq, Count)
 #define JSONCONS_CTOR_GETTER_NAME_TO_JSON_LAST(P1, P2, P3, Seq, Count) if ((num_params-Count) < num_mandatory_params) JSONCONS_PP_EXPAND(JSONCONS_PP_CONCAT(JSONCONS_CTOR_GETTER_NAME_TO_JSON_,JSONCONS_NARGS Seq) Seq)
@@ -1508,12 +1508,12 @@ namespace reflect { \
             JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_NAME_MATCH,,,, __VA_ARGS__)\
             std::size_t index = 0; \
             JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_NAME_GET,TypeName,,, __VA_ARGS__) \
-            return result_type(jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator(), JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_NAME_AS,,,, __VA_ARGS__))); \
+            return result_type(jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator(), JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_NAME_AS,,,, __VA_ARGS__))); \
         } \
         template <typename Alloc,typename TempAlloc> \
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const value_type& class_instance) \
         { \
-            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none); \
+            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none); \
             JSONCONS_VARIADIC_FOR_EACH(JSONCONS_CTOR_GETTER_NAME_TO_JSON,,,, __VA_ARGS__) \
             return ajson; \
         } \
@@ -1706,7 +1706,7 @@ namespace reflect { \
                     JSONCONS_THROW(conv_error(conv_errc::conversion_failed, # EnumType)); \
                 } \
             } \
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), (*it).second, semantic_tag::none); \
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), (*it).second, semantic_tag::none); \
         } \
     }; \
     template <> struct encode_traits<EnumType> \
@@ -1894,7 +1894,7 @@ namespace reflect { \
                     JSONCONS_THROW(conv_error(conv_errc::conversion_failed, # EnumType)); \
                 } \
             } \
-            return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), (*it).second, semantic_tag::none); \
+            return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), (*it).second, semantic_tag::none); \
         } \
     }; \
     template <> struct encode_traits<EnumType> \
@@ -2102,7 +2102,7 @@ namespace reflect { \
         static result_type try_as(const allocator_set<Alloc,TempAlloc>& aset, const Json& ajson) \
         { \
             if (!ajson.is_object()) return result_type(jsoncons::unexpect, conv_errc::not_map, # TypeName); \
-            value_type class_instance = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator()); \
+            value_type class_instance = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator()); \
             if (num_params == num_mandatory_params) \
             { \
                 JSONCONS_VARIADIC_FOR_EACH(JSONCONS_ALL_GETTER_SETTER_AS,TypeName,GetPrefix,SetPrefix, __VA_ARGS__) \
@@ -2116,7 +2116,7 @@ namespace reflect { \
         template <typename Alloc,typename TempAlloc> \
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const value_type& class_instance) \
         { \
-            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none); \
+            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none); \
             JSONCONS_VARIADIC_FOR_EACH(ToJson, ,GetPrefix,SetPrefix, __VA_ARGS__) \
             return ajson; \
         } \
@@ -2319,7 +2319,7 @@ namespace reflect { \
             const char* class_name = # TypeName; \
             std::error_code ec; \
             if (!ajson.is_object()) return result_type(jsoncons::unexpect, conv_errc::not_map, class_name); \
-            value_type class_instance = jsoncons::make_obj_using_allocator<value_type>(aset.get_allocator()); \
+            value_type class_instance = jsoncons::make_obj_using_allocator<value_type>(aset.result_allocator()); \
             if (num_params == num_mandatory_params) \
             { \
                 JSONCONS_VARIADIC_FOR_EACH(JSONCONS_ALL_GETTER_SETTER_NAME_AS,,,, __VA_ARGS__) \
@@ -2334,7 +2334,7 @@ namespace reflect { \
         template <typename Alloc,typename TempAlloc> \
         static Json to_json(const allocator_set<Alloc,TempAlloc>& aset, const value_type& class_instance) \
         { \
-            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none); \
+            Json ajson = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none); \
             JSONCONS_VARIADIC_FOR_EACH(ToJson,,,, __VA_ARGS__) \
             return ajson; \
         } \
@@ -2394,7 +2394,7 @@ namespace reflect { \
   auto result = ajson.template try_as<DerivedClass>(aset); \
   if (result) { \
   using rebind = typename std::allocator_traits<Alloc>::template rebind_alloc<DerivedClass>; \
-  auto alloc = rebind(aset.get_allocator()); \
+  auto alloc = rebind(aset.result_allocator()); \
   auto* ptr = alloc.allocate(1); \
   JSONCONS_TRY {ptr = new(ptr) DerivedClass(*result);} JSONCONS_CATCH(...) {alloc.deallocate(ptr,1); JSONCONS_RETHROW;} \
   return result_type{jsoncons::in_place, ptr, jsoncons::make_obj_using_allocator<Deleter>(alloc)};} \
@@ -2404,7 +2404,7 @@ namespace reflect { \
   auto result = ajson.template try_as<DerivedClass>(aset); \
   if (result) { \
   using rebind = typename std::allocator_traits<Alloc>::template rebind_alloc<DerivedClass>; \
-  auto alloc = rebind(aset.get_allocator()); \
+  auto alloc = rebind(aset.result_allocator()); \
   auto* ptr = alloc.allocate(1); \
   JSONCONS_TRY {ptr = new(ptr) DerivedClass(*result);} JSONCONS_CATCH(...) {alloc.deallocate(ptr,1); JSONCONS_RETHROW;} \
   return result_type{jsoncons::in_place, ptr, jsoncons::make_obj_using_allocator<Deleter>(alloc)};} \
@@ -2412,16 +2412,16 @@ namespace reflect { \
 
 #define JSONCONS_POLYMORPHIC_AS_SHARED_PTR(BaseClass, P2, P3, DerivedClass, Count) { \
   auto result = ajson.template try_as<DerivedClass>(aset); \
-  if (result) {return result_type(std::allocate_shared<DerivedClass>(aset.get_allocator(), std::move(*result)));} \
+  if (result) {return result_type(std::allocate_shared<DerivedClass>(aset.result_allocator(), std::move(*result)));} \
 } /**/
 
 #define JSONCONS_POLYMORPHIC_AS_SHARED_PTR_LAST(BaseClass, P2, P3, DerivedClass, Count) { \
   auto result = ajson.template try_as<DerivedClass>(aset); \
-  if (result) {return result_type(std::allocate_shared<DerivedClass>(aset.get_allocator(), std::move(*result)));} \
+  if (result) {return result_type(std::allocate_shared<DerivedClass>(aset.result_allocator(), std::move(*result)));} \
 } /**/
  
-#define JSONCONS_POLYMORPHIC_TO_JSON(BaseClass, P2, P3, DerivedClass, Count) if (DerivedClass* p = dynamic_cast<DerivedClass*>(ptr.get())) {return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), *p);}
-#define JSONCONS_POLYMORPHIC_TO_JSON_LAST(BaseClass, P2, P3, DerivedClass, Count) if (DerivedClass* p = dynamic_cast<DerivedClass*>(ptr.get())) {return jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), *p);}
+#define JSONCONS_POLYMORPHIC_TO_JSON(BaseClass, P2, P3, DerivedClass, Count) if (DerivedClass* p = dynamic_cast<DerivedClass*>(ptr.get())) {return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), *p);}
+#define JSONCONS_POLYMORPHIC_TO_JSON_LAST(BaseClass, P2, P3, DerivedClass, Count) if (DerivedClass* p = dynamic_cast<DerivedClass*>(ptr.get())) {return jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), *p);}
 
 #define JSONCONS_POLYMORPHIC_TRAITS(BaseClass, ...)  \
 namespace jsoncons { \

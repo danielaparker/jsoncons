@@ -718,12 +718,12 @@ read_result<Json> to_json_single(const allocator_set<Alloc,TempAlloc>& aset,
         {
             auto sv = cursor.current().template get<jsoncons::basic_string_view<typename Json::char_type>>(ec);
             if (ec) return result_type(jsoncons::unexpect, ec, cursor.line(), cursor.column());
-            return result_type{jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(),
+            return result_type{jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(),
                 sv.data(), sv.length(), cursor.current().tag())};
         }
         case staj_events::byte_string_value:
         {
-            auto j = jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), 
+            auto j = jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), 
                 byte_string_arg, cursor.current().template get<byte_string_view>(ec), cursor.current().tag());
             return !ec ? result_type(std::move(j)) : result_type(jsoncons::unexpect, ec, cursor.line(), cursor.column());
         }
@@ -774,11 +774,11 @@ read_result<Json> to_json_container(const allocator_set<Alloc,TempAlloc>& aset,
     std::error_code ec;
 
     auto cont = cursor.current().event_type() == staj_events::begin_object ? 
-        jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_object_arg, semantic_tag::none) : 
-        jsoncons::make_obj_using_allocator<Json>(aset.get_allocator(), json_array_arg, semantic_tag::none);
-    std::vector<Json*,json_ptr_allocator_type> stack(aset.get_temp_allocator());
+        jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_object_arg, semantic_tag::none) : 
+        jsoncons::make_obj_using_allocator<Json>(aset.result_allocator(), json_array_arg, semantic_tag::none);
+    std::vector<Json*,json_ptr_allocator_type> stack(aset.temp_allocator());
     stack.push_back(std::addressof(cont));
-    key_type key(aset.get_temp_allocator());
+    key_type key(aset.temp_allocator());
     if (cursor.current().event_type() == staj_events::begin_object)
     {
         goto begin_object;
@@ -814,7 +814,7 @@ begin_object:
                 {
                     return result_type(jsoncons::unexpect, ec, cursor.line(), cursor.column());
                 }
-                key = key_type(sv.data(), sv.length(), aset.get_temp_allocator());
+                key = key_type(sv.data(), sv.length(), aset.temp_allocator());
                 break;
             }
             case staj_events::string_value:

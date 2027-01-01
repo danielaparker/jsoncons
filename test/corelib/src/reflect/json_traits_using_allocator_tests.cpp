@@ -114,7 +114,7 @@ TEST_CASE("json_traits using allocator tests")
         cust_allocator<uint8_t> alloc(1);
         auto aset = make_alloc_set(alloc);
 
-        cust_json j{byte_string{'H','e','l','l','o'}, aset.get_allocator()};
+        cust_json j{byte_string{'H','e','l','l','o'}, aset.result_allocator()};
         REQUIRE(j.is<byte_string_type>());
 
         auto result = jsoncons::reflect::json_traits<cust_json,byte_string_type>::try_as(aset, j);
