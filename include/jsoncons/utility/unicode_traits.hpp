@@ -1142,33 +1142,112 @@ namespace unicode_traits {
 
     template <typename CharT>
     typename std::enable_if<ext_traits::is_char8<CharT>::value,
-                            unicode_result<CharT>>::type 
+                            unicode_result<CharT>>::type
     validate(const CharT* data, std::size_t length) noexcept
     {
-        const uint8_t* it = reinterpret_cast<const uint8_t*>(data);
-        const uint8_t* end = it + length;
-
-        unicode_errc  result{};
-        while (it != end) 
+        if (length == 0)
         {
-            if ((end - it) >= 8)
+            return {data, unicode_errc()};
+        }
+
+        const auto* it = reinterpret_cast<const unsigned char*>(data);
+        const auto* end = it + length;
+
+        constexpr uint64_t ascii_mask = UINT64_C(0x8080808080808080);
+
+        while (it != end)
+        {
+            // Fast path: eight ASCII bytes at a time.
+            while (end - it >= 8)
             {
-                JSONCONS_REPEAT8({if (JSONCONS_LIKELY((*it & 0x80) == 0)) ++it; else goto non_ascii;})
+                uint64_t word;
+                std::memcpy(&word, it, sizeof(word));
+
+                if ((word & ascii_mask) != 0)
+                {
+                    break;
+                }
+
+                it += 8;
+            }
+
+            if (it == end)
+            {
+                break;
+            }
+
+            const unsigned char b0 = it[0];
+
+            // Single-byte ASCII.
+            if (b0 < 0x80)
+            {
+                ++it;
                 continue;
             }
-    non_ascii:
-            const std::size_t len = static_cast<std::size_t>(trailing_bytes_for_utf8[*it]) + 1;
-            if (len > (std::size_t)(end - it))
+
+            // Invalid leading byte.
+            if (b0 < 0xC2 || b0 > 0xF4)
             {
-                return unicode_result<CharT>{reinterpret_cast<const CharT*>(it), unicode_errc::source_exhausted};
+                return {reinterpret_cast<const CharT*>(it),
+                        unicode_errc::source_illegal};
             }
-            if ((result=is_legal_utf8(it, len)) != unicode_errc())
+
+            const std::size_t len =
+                b0 < 0xE0 ? 2 :
+                b0 < 0xF0 ? 3 : 4;
+
+            if (static_cast<std::size_t>(end - it) < len)
             {
-                return unicode_result<CharT>{reinterpret_cast<const CharT*>(it),result} ;
+                return {reinterpret_cast<const CharT*>(it),
+                        unicode_errc::source_exhausted};
             }
+
+            const unsigned char b1 = it[1];
+
+            if ((b1 & 0xC0) != 0x80)
+            {
+                return {reinterpret_cast<const CharT*>(it),
+                        unicode_errc::bad_continuation_byte};
+            }
+
+            if (len >= 3)
+            {
+                if ((it[2] & 0xC0) != 0x80)
+                {
+                    return {reinterpret_cast<const CharT*>(it),
+                            unicode_errc::bad_continuation_byte};
+                }
+
+                // Reject overlong encodings and surrogates.
+                if ((b0 == 0xE0 && b1 < 0xA0) ||
+                    (b0 == 0xED && b1 >= 0xA0))
+                {
+                    return {reinterpret_cast<const CharT*>(it),
+                            unicode_errc::source_illegal};
+                }
+
+                if (len == 4)
+                {
+                    if ((it[3] & 0xC0) != 0x80)
+                    {
+                        return {reinterpret_cast<const CharT*>(it),
+                                unicode_errc::bad_continuation_byte};
+                    }
+
+                    // Reject overlong encodings and values > U+10FFFF.
+                    if ((b0 == 0xF0 && b1 < 0x90) ||
+                        (b0 == 0xF4 && b1 >= 0x90))
+                    {
+                        return {reinterpret_cast<const CharT*>(it),
+                                unicode_errc::source_illegal};
+                    }
+                }
+            }
+
             it += len;
         }
-        return unicode_result<CharT>{reinterpret_cast<const CharT*>(it),result} ;
+
+        return {reinterpret_cast<const CharT*>(it), unicode_errc()};
     }
 
     // utf16
