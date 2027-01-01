@@ -421,9 +421,10 @@ TEST_CASE("csv quote_escape_char that differs from quote_char")
 
     SECTION("other characters after the escape character are still an error")
     {
+        std::string data = "\"a\\b\"\n";
         std::error_code ec;
         jsoncons::json_decoder<jsoncons::ojson> decoder;
-        csv::csv_string_reader reader(std::string("\"a\\b\"\n"), decoder, options);
+        csv::csv_string_reader reader(data, decoder, options);
         reader.read(ec);
         CHECK(ec == csv::csv_errc::invalid_escaped_char);
     }
