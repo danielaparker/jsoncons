@@ -24,7 +24,6 @@
 #include <jsoncons/nonstd/compiler_support.hpp>
 #include <jsoncons/config/jsoncons_config.hpp>
 #include <jsoncons/utility/allocator_holder.hpp>
-#include <jsoncons/json_array.hpp>
 #include <jsoncons/json_exception.hpp>
 #include <jsoncons/key_value.hpp>
 #include <jsoncons/utility/bloom_filter.hpp>
@@ -35,6 +34,7 @@ namespace jsoncons {
     template <typename KeyT,typename Json,template <typename,typename> class SequenceContainer = std::vector>
     class ordered_json_object : public allocator_holder<typename Json::allocator_type>
     {
+        friend Json;
     public:
         using allocator_type = typename Json::allocator_type;
         using char_type = typename Json::char_type;
@@ -47,6 +47,7 @@ namespace jsoncons {
         using key_value_allocator_type = typename std::allocator_traits<allocator_type>:: template rebind_alloc<key_value_type>;
         using key_value_container_type = SequenceContainer<key_value_type,key_value_allocator_type>;
 
+        Json* destruction_parent_ = nullptr;
         key_value_container_type data_;
 
         struct Comp
@@ -66,6 +67,8 @@ namespace jsoncons {
         using iterator = typename key_value_container_type::iterator;
         using const_iterator = typename key_value_container_type::const_iterator;
         using value_type = typename key_value_container_type::value_type;
+        using reference = value_type&;
+        using const_reference = const value_type&;
 
         using allocator_holder<allocator_type>::get_allocator;
 
@@ -187,9 +190,16 @@ namespace jsoncons {
             }
         }
 
-        ~ordered_json_object() noexcept
+        ~ordered_json_object() = default;
+
+        reference back()
         {
-            flatten_and_destroy();
+            return data_.back();
+        }
+
+        const_reference back() const
+        {
+            return data_.back();
         }
 
         ordered_json_object& operator=(ordered_json_object&& val)
@@ -212,6 +222,11 @@ namespace jsoncons {
         bool empty() const
         {
             return data_.empty();
+        }
+
+        void pop_back()
+        {
+            data_.pop_back();
         }
 
         iterator begin()
@@ -766,28 +781,14 @@ namespace jsoncons {
             return found ? it : find(name);
         }
 
-        void flatten_and_destroy() noexcept
+        Json* destruction_parent() const noexcept
         {
-            if (!data_.empty())
-            {
-                json_array<Json> temp(get_allocator());
+            return destruction_parent_;
+        }
 
-                for (auto& kv : data_)
-                {
-                    switch (kv.value().storage_kind())
-                    {
-                        case json_storage_kind::array:
-                        case json_storage_kind::object:
-                            if (!kv.value().empty())
-                            {
-                                temp.emplace_back(std::move(kv.value()));
-                            }
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }
+        void set_destruction_parent(Json* parent) noexcept
+        {
+            destruction_parent_ = parent;
         }
     };
 

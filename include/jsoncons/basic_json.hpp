@@ -897,7 +897,25 @@ namespace jsoncons {
             json_ref_storage json_ref_;
         };
 
-        void destroy()
+        void destroy() noexcept
+        {
+            switch (storage_kind())
+            {
+                case json_storage_kind::array:
+                case json_storage_kind::object:
+                    if (!empty())
+                    {
+                        destroy_descendants(*this);
+                    }
+                    break;
+                default:
+                    break;
+            }
+
+            destroy_storage();
+        }
+
+        void destroy_storage() noexcept
         {
             switch (storage_kind())
             {
@@ -5015,6 +5033,109 @@ namespace jsoncons {
             }
             o = visitor.get_result();
             return is;
+        }
+
+        basic_json* destruction_parent() const noexcept
+        {
+            switch (storage_kind())
+            {
+                case json_storage_kind::array:
+                    return cast<array_storage>().value().destruction_parent();
+                case json_storage_kind::object:
+                    return cast<object_storage>().value().destruction_parent();
+                default:
+                    std::terminate();
+            }
+        }
+
+        void set_destruction_parent(basic_json* current) noexcept
+        {
+            switch (storage_kind())
+            {
+                case json_storage_kind::array:
+                    return cast<array_storage>().value().set_destruction_parent(current);
+                case json_storage_kind::object:
+                    return cast<object_storage>().value().set_destruction_parent(current);
+                default:
+                    std::terminate();
+            }
+        }
+
+        void pop_back_for_destruction() noexcept
+        {
+            switch (storage_kind())
+            {
+                case json_storage_kind::array:
+                    return cast<array_storage>().value().pop_back();
+                case json_storage_kind::object:
+                    return cast<object_storage>().value().pop_back();
+                default:
+                    std::terminate();
+            }
+        }
+
+        basic_json& back_for_destruction() noexcept
+        {
+            switch (storage_kind())
+            {
+                case json_storage_kind::array:
+                    return cast<array_storage>().value().back();
+                case json_storage_kind::object:
+                    return cast<object_storage>().value().back().value();
+                default:
+                    std::terminate();
+            }
+        }
+
+        static void destroy_descendants(basic_json& root) noexcept
+        {
+            basic_json* current = &root;
+
+            current->set_destruction_parent(nullptr);
+
+            for (;;)
+            {
+                if (current->empty())
+                {
+                    basic_json* parent =
+                        current->destruction_parent();
+
+                    if (parent == nullptr)
+                    {
+                        break;
+                    }
+
+                    // current is empty, so its destruction
+                    // cannot cause deep recursion.
+                    parent->pop_back_for_destruction();
+
+                    current = parent;
+                }
+                else
+                {
+                    basic_json& child =
+                        current->back_for_destruction();
+
+                    switch (child.storage_kind())
+                    {
+                        case json_storage_kind::array:
+                        case json_storage_kind::object:
+                        {
+                            if (!child.empty())
+                            {
+                                child.set_destruction_parent(current);
+                                current = &child;
+                                continue;
+                            }
+                            break;
+                        }
+                        default:
+                            break;
+                    }
+
+                    current->pop_back_for_destruction();
+                }
+            }
         }
 
 #if !defined(JSONCONS_NO_DEPRECATED)
