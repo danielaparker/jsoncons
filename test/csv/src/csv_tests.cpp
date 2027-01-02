@@ -1783,3 +1783,105 @@ TEST_CASE("csv_parser m_columns exception safety on bad_alloc")
 
     CHECK(threw_count > 0);
 }
+
+TEST_CASE("quoted field at EOF")
+{
+    const auto normal = csv::csv_options{};
+    const auto custom_escape = csv::csv_options{}.quote_escape_char('\\');
+    const auto expected = json::parse(R"([[1,"New York, NY"]])");
+
+    SECTION("trailing space after closing quote")
+    {
+        CHECK(csv::decode_csv<json>(std::string("1,\"New York, NY\" "), normal) == expected);
+    }
+    SECTION("trailing tab after closing quote")
+    {
+        CHECK(csv::decode_csv<json>(std::string("1,\"New York, NY\"\t"), normal) == expected);
+    }
+    SECTION("custom quote_escape_char at EOF")
+    {
+        const auto escaped_expected = json::parse(R"([[1,"a\"b"]])");
+        CHECK(csv::decode_csv<json>(std::string("1,\"New York, NY\""), custom_escape) == expected);
+        CHECK(csv::decode_csv<json>(std::string("1,\"a\\\"b\""), custom_escape) == escaped_expected);
+        CHECK(csv::decode_csv<json>(std::string("1,\"New York, NY\" \t"), custom_escape) == expected);
+    }
+    SECTION("empty and single quoted fields at EOF")
+    {
+        CHECK(csv::decode_csv<json>(std::string("1,\"\" "), normal) == json::parse(R"([[1,""]])"));
+        CHECK(csv::decode_csv<json>(std::string("1,\"\""), custom_escape) == json::parse(R"([[1,""]])"));
+        CHECK(csv::decode_csv<json>(std::string("\"New York, NY\" "), normal) == json::parse(R"([["New York, NY"]])"));
+        CHECK(csv::decode_csv<json>(std::string("\"New York, NY\""), custom_escape) == json::parse(R"([["New York, NY"]])"));
+        CHECK(csv::decode_csv<json>(std::string("\"\" "), normal) == json::parse(R"([[""]])"));
+        CHECK(csv::decode_csv<json>(std::string("\"\""), custom_escape) == json::parse(R"([[""]])"));
+    }
+    SECTION("n_objects, m_columns, and header-only n_rows at EOF")
+    {
+        const auto n_objects = csv::csv_options{}.assume_header(true).mapping_kind(csv::csv_mapping_kind::n_objects);
+        const auto n_objects_esc = csv::csv_options{}.assume_header(true).mapping_kind(csv::csv_mapping_kind::n_objects).quote_escape_char('\\');
+        CHECK(csv::decode_csv<json>(std::string("a,b\n1,\"x y\" "), n_objects) == json::parse(R"([{"a":1,"b":"x y"}])"));
+        CHECK(csv::decode_csv<json>(std::string("a,b\n1,\"x y\""), n_objects_esc) == json::parse(R"([{"a":1,"b":"x y"}])"));
+
+        const auto m_columns = csv::csv_options{}.assume_header(true).mapping_kind(csv::csv_mapping_kind::m_columns);
+        const auto m_columns_esc = csv::csv_options{}.assume_header(true).mapping_kind(csv::csv_mapping_kind::m_columns).quote_escape_char('\\');
+        CHECK(csv::decode_csv<json>(std::string("a,b\n1,\"x y\" "), m_columns) == json::parse(R"({"a":[1],"b":["x y"]})"));
+        CHECK(csv::decode_csv<json>(std::string("a,b\n1,\"x y\""), m_columns_esc) == json::parse(R"({"a":[1],"b":["x y"]})"));
+
+        const auto header_nrows = csv::csv_options{}.assume_header(true).mapping_kind(csv::csv_mapping_kind::n_rows);
+        const auto header_nrows_esc = csv::csv_options{}.assume_header(true).mapping_kind(csv::csv_mapping_kind::n_rows).quote_escape_char('\\');
+        CHECK(csv::decode_csv<json>(std::string("a,\"b\" "), header_nrows) == json::parse(R"([["a","b"]])"));
+        CHECK(csv::decode_csv<json>(std::string("a,\"b\""), header_nrows_esc) == json::parse(R"([["a","b"]])"));
+    }
+    SECTION("trim_inside_quotes and ignore_empty_values at EOF")
+    {
+        const auto trim_in = csv::csv_options{}.trim_leading_inside_quotes(true).trim_trailing_inside_quotes(true);
+        const auto trim_in_esc = csv::csv_options{}.trim_leading_inside_quotes(true).trim_trailing_inside_quotes(true).quote_escape_char('\\');
+        CHECK(csv::decode_csv<json>(std::string("1,\"  a  \" "), trim_in) == json::parse(R"([[1,"a"]])"));
+        CHECK(csv::decode_csv<json>(std::string("1,\"  a  \""), trim_in_esc) == json::parse(R"([[1,"a"]])"));
+
+        const auto ignore_empty = csv::csv_options{}.ignore_empty_values(true);
+        CHECK(csv::decode_csv<json>(std::string("1,\"a\" "), ignore_empty) == json::parse(R"([[1,"a"]])"));
+    }
+    SECTION("1-byte chunked parser input at EOF")
+    {
+        const std::string inputs[] = { "1,\"New York, NY\" ", "1,\"New York, NY\"\t", "1,\"New York, NY\"" };
+        const csv::csv_options opts[] = { normal, normal, custom_escape };
+        for (std::size_t i = 0; i < 3; ++i)
+        {
+            json_decoder<json> decoder;
+            csv::basic_csv_parser<char> parser(opts[i]);
+            std::size_t pos = 0;
+            std::error_code ec;
+            while (!parser.stopped() && !ec)
+            {
+                if (parser.source_exhausted() && pos < inputs[i].size())
+                {
+                    parser.update(inputs[i].data() + pos, 1);
+                    ++pos;
+                }
+                parser.parse_some(decoder, ec);
+            }
+            REQUIRE_FALSE(ec);
+            REQUIRE(decoder.is_valid());
+            CHECK(decoder.get_result() == expected);
+        }
+    }
+    SECTION("csv_string_cursor at EOF")
+    {
+        const std::string inputs[] = { "1,\"New York, NY\" ", "1,\"New York, NY\"" };
+        const csv::csv_options opts[] = { normal, custom_escape };
+        for (std::size_t i = 0; i < 2; ++i)
+        {
+            std::error_code ec;
+            csv::csv_string_cursor cursor(inputs[i], opts[i], ec);
+            REQUIRE_FALSE(ec);
+            json_decoder<json> decoder;
+            for (; !cursor.done() && !ec; cursor.next(ec))
+            {
+                cursor.current().send_event(decoder, cursor.context(), ec);
+            }
+            REQUIRE_FALSE(ec);
+            REQUIRE(decoder.is_valid());
+            CHECK(decoder.get_result() == expected);
+        }
+    }
+}

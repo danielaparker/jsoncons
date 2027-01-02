@@ -862,6 +862,7 @@ public:
                     state_ = csv_parse_state::before_last_unquoted_field_tail;
                     break;
                 case csv_parse_state::before_last_unquoted_field_tail:
+                case csv_parse_state::before_last_quoted_field_tail:
                     if (stack_.back() == csv_mode::subfields)
                     {
                         stack_.pop_back();
@@ -897,10 +898,24 @@ public:
                         state_ = csv_parse_state::before_unquoted_field;
                     }
                     break;
+                case csv_parse_state::between_values:
+                    if (trim_leading_ || trim_trailing_)
+                    {
+                        trim_string_buffer(trim_leading_,trim_trailing_);
+                    }
+                    if (!(ignore_empty_values_ && buffer_.empty()))
+                    {
+                        before_value(local_visitor, ec);
+                        state_ = csv_parse_state::before_last_quoted_field;
+                    }
+                    else
+                    {
+                        state_ = csv_parse_state::end_record;
+                    }
+                    break;
                 case csv_parse_state::before_last_quoted_field:
                     end_quoted_string_value(local_visitor, ec);
-                    ++column_index_;
-                    state_ = csv_parse_state::end_record;
+                    state_ = csv_parse_state::before_last_quoted_field_tail;
                     break;
                 case csv_parse_state::escaped_value:
                     if (quote_escape_char_ == quote_char_)

@@ -207,3 +207,68 @@ TEST_CASE("test_m_columns nested subfield array")
         CHECK(expected == j);
     }
 }
+
+TEST_CASE("quoted subfield at EOF")
+{
+    const auto sub = csv::csv_options{}.subfield_delimiter(';');
+    const auto sub_esc = csv::csv_options{}.subfield_delimiter(';').quote_escape_char('\\');
+    const auto expected = R"([[1,["a","b"]]])"_json;
+
+    SECTION("n_rows decode_csv")
+    {
+        auto r1 = csv::try_decode_csv<jsoncons::json>(std::string("1,a;\"b\""), sub);
+        REQUIRE(r1);
+        CHECK(*r1 == expected);
+
+        auto r2 = csv::try_decode_csv<jsoncons::json>(std::string("1,a;\"b\" "), sub);
+        REQUIRE(r2);
+        CHECK(*r2 == expected);
+
+        auto r3 = csv::try_decode_csv<jsoncons::json>(std::string("1,a;\"b\""), sub_esc);
+        REQUIRE(r3);
+        CHECK(*r3 == expected);
+    }
+    SECTION("n_rows csv_string_cursor")
+    {
+        const std::string inputs[] = { "1,a;\"b\"", "1,a;\"b\" ", "1,a;\"b\"" };
+        const csv::csv_options opts[] = { sub, sub, sub_esc };
+        for (std::size_t i = 0; i < 3; ++i)
+        {
+            std::error_code ec;
+            csv::csv_string_cursor cursor(inputs[i], opts[i], ec);
+            REQUIRE_FALSE(ec);
+            jsoncons::json_decoder<jsoncons::json> decoder;
+            for (; !cursor.done() && !ec; cursor.next(ec))
+            {
+                cursor.current().send_event(decoder, cursor.context(), ec);
+            }
+            REQUIRE_FALSE(ec);
+            REQUIRE(decoder.is_valid());
+            CHECK(decoder.get_result() == expected);
+        }
+    }
+    SECTION("m_columns with quoted subfield at EOF")
+    {
+        const auto mcol_sub = csv::csv_options{}
+            .assume_header(true)
+            .mapping_kind(csv::csv_mapping_kind::m_columns)
+            .subfield_delimiter(';');
+        const auto mcol_expected = R"({"a":[1],"b":[["x","y"]]})"_json;
+
+        auto r1 = csv::try_decode_csv<jsoncons::json>(std::string("a,b\n1,x;\"y\" "), mcol_sub);
+        REQUIRE(r1);
+        CHECK(*r1 == mcol_expected);
+
+        std::error_code ec;
+        csv::csv_string_cursor cursor("a,b\n1,x;\"y\"", mcol_sub, ec);
+        REQUIRE_FALSE(ec);
+        jsoncons::json_decoder<jsoncons::json> decoder;
+        for (; !cursor.done() && !ec; cursor.next(ec))
+        {
+            cursor.current().send_event(decoder, cursor.context(), ec);
+        }
+        REQUIRE_FALSE(ec);
+        REQUIRE(decoder.is_valid());
+        CHECK(decoder.get_result() == mcol_expected);
+    }
+}
