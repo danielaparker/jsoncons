@@ -896,3 +896,75 @@ TEST_CASE("uri authority termination tests")
         CHECK_THROWS(uri.base());
     }
 }
+
+TEST_CASE("uri reference with an authority and no scheme")
+{
+    SECTION("parts")
+    {
+        jsoncons::uri uri{"//user@example.com:8080/schemas/root.json?q=1#f"};
+
+        CHECK_FALSE(uri.is_absolute());
+        CHECK(uri.encoded_userinfo() == jsoncons::string_view("user"));
+        CHECK(uri.host() == jsoncons::string_view("example.com"));
+        CHECK(uri.port() == jsoncons::string_view("8080"));
+        CHECK(uri.encoded_path() == jsoncons::string_view("/schemas/root.json"));
+        CHECK(uri.encoded_query() == jsoncons::string_view("q=1"));
+        CHECK(uri.encoded_fragment() == jsoncons::string_view("f"));
+    }
+    SECTION("IP literal")
+    {
+        jsoncons::uri uri{"//[2001:db8::7]/c"};
+
+        CHECK(uri.host() == jsoncons::string_view("2001:db8::7"));
+        CHECK(uri.encoded_path() == jsoncons::string_view("/c"));
+    }
+    SECTION("resolve takes only the scheme from the base")
+    {
+        // rfc3986#section-5.4.1, "//g" = "http://g"
+        jsoncons::uri base{"http://a/b/c/d;p?q"};
+
+        CHECK(base.resolve(jsoncons::uri{"//g"}).string() == "http://g");
+        CHECK(base.resolve(jsoncons::uri{"//g:81/x/../y?z#f"}).string() == "http://g:81/y?z#f");
+    }
+    SECTION("resolve against it")
+    {
+        jsoncons::uri base{"//example.com/schemas/root.json"};
+
+        CHECK(base.resolve(jsoncons::uri{"child.json"}).string() == "//example.com/schemas/child.json");
+    }
+    SECTION("a later empty segment is part of the path")
+    {
+        jsoncons::uri uri{"/a//b"};
+
+        CHECK(uri.host().empty());
+        CHECK(uri.encoded_path() == jsoncons::string_view("/a//b"));
+    }
+}
+
+TEST_CASE("uri with a scheme and a rooted path but no authority")
+{
+    SECTION("path")
+    {
+        jsoncons::uri uri{"file:/schemas/root.json"};
+
+        CHECK(uri.scheme() == jsoncons::string_view("file"));
+        CHECK(uri.encoded_authority().empty());
+        CHECK(uri.encoded_path() == jsoncons::string_view("/schemas/root.json"));
+        CHECK(uri.resolve(jsoncons::uri{"child.json"}).string() == "file:/schemas/child.json");
+    }
+    SECTION("path with an empty segment")
+    {
+        jsoncons::uri uri{"file:/a//b"};
+
+        CHECK(uri.encoded_path() == jsoncons::string_view("/a//b"));
+    }
+    SECTION("root, query and fragment")
+    {
+        CHECK(jsoncons::uri{"file:/"}.encoded_path() == jsoncons::string_view("/"));
+
+        jsoncons::uri uri{"s:/?q#f"};
+        CHECK(uri.encoded_path() == jsoncons::string_view("/"));
+        CHECK(uri.encoded_query() == jsoncons::string_view("q"));
+        CHECK(uri.encoded_fragment() == jsoncons::string_view("f"));
+    }
+}
