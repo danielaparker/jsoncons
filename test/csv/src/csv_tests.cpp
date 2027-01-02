@@ -9,6 +9,7 @@
 
 #include <jsoncons/json.hpp>
 #include <jsoncons/json_reader.hpp>
+#include <common/throwing_allocator.hpp>
 
 #include <sstream>
 #include <vector>
@@ -1733,6 +1734,54 @@ TEST_CASE("csv_parser edge cases")
         REQUIRE(1 == j.size());
         REQUIRE(j[0].empty());
     }
+}
+
+TEST_CASE("csv_parser m_columns exception safety on bad_alloc")
+{
+    const char data[] = "h1,h2\n1,2\n";
+    int threw_count = 0;
+
+    for (int cd = 0; cd <= 15; ++cd)
+    {
+        throwing_allocator_state state;
+        csv::basic_csv_options<char> opts;
+        opts.mapping_kind(csv::csv_mapping_kind::m_columns);
+        opts.header_lines(1);
+        opts.column_names("a,b");
+
+        csv::basic_csv_parser<char, throwing_allocator<char>> parser(
+            opts, throwing_allocator<char>(&state));
+        json_decoder<json> decoder;
+        std::error_code ec;
+        parser.update(data, sizeof(data) - 1);
+
+        state.countdown = cd;
+        bool threw = false;
+        try
+        {
+            while (!parser.done() && !parser.stopped() && !ec)
+            {
+                parser.parse_some(decoder, ec);
+            }
+        }
+        catch (const std::bad_alloc&)
+        {
+            threw = true;
+            ++threw_count;
+        }
+        state.countdown = -1;
+
+        if (threw)
+        {
+            for (int i = 0; i < 50 && !parser.done() && !parser.stopped() && !ec; ++i)
+            {
+                parser.parse_some(decoder, ec);
+            }
+            CHECK_FALSE(ec);
+        }
+    }
+
+    CHECK(threw_count > 0);
 }
 
 TEST_CASE("quoted field at EOF")

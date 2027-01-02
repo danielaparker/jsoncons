@@ -174,6 +174,10 @@ TEST_CASE("hostname tests")
         CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("a"));
         CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("example.com"));
         CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("a-b.example.com"));
+        CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("example9.com"));
+        CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("server-9.internal"));
+        CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("1host"));
+        CHECK(jsoncons::jsonschema::validate_hostname_rfc1034("9.example.com"));
         CHECK_FALSE(jsoncons::jsonschema::validate_hostname_rfc1034("-a.example.com"));
         CHECK_FALSE(jsoncons::jsonschema::validate_hostname_rfc1034("example.com."));
     }

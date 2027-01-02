@@ -11,6 +11,7 @@
 #include <jsoncons/json.hpp>
 #include <jsoncons/json_encoder.hpp>
 #include <jsoncons/tracing_json_visitor.hpp>
+#include <common/throwing_allocator.hpp>
 
 #include <catch/catch.hpp>
 #include <sstream>
@@ -415,5 +416,86 @@ TEMPLATE_TEST_CASE("ubjson_cursor reset test", "",
         cursor.next(ec);
         CHECK_FALSE(ec);
         CHECK(cursor.done());
+    }
+}
+
+TEST_CASE("ubjson_cursor exception safety on bad_alloc and parse errors")
+{
+    auto append_str = [](std::string& bytes, std::size_t declared_len, std::size_t actual_len, char c)
+    {
+        bytes.push_back('S');
+        bytes.push_back('l');
+        uint32_t v = static_cast<uint32_t>(declared_len);
+        bytes.push_back(static_cast<char>((v >> 24) & 0xFF));
+        bytes.push_back(static_cast<char>((v >> 16) & 0xFF));
+        bytes.push_back(static_cast<char>((v >> 8) & 0xFF));
+        bytes.push_back(static_cast<char>(v & 0xFF));
+        bytes.append(actual_len, c);
+    };
+
+    SECTION("bad_alloc during next resets current event")
+    {
+        std::string bytes;
+        bytes.push_back('[');
+        bytes.push_back('#');
+        bytes.push_back('U');
+        bytes.push_back(2);
+        append_str(bytes, 20000, 20000, 'a');
+        append_str(bytes, 300000, 300000, 'b');
+
+        int threw_count = 0;
+        for (int cd = 0; cd <= 6; ++cd)
+        {
+            throwing_allocator_state state;
+            std::istringstream is(bytes);
+            ubjson::basic_ubjson_cursor<jsoncons::binary_stream_source, throwing_allocator<char>> cur(
+                is, ubjson::ubjson_decode_options(), throwing_allocator<char>(&state));
+            cur.next();
+            REQUIRE(cur.current().event_type() == staj_events::string_value);
+            REQUIRE(cur.current().get<std::string>().size() == 20000);
+
+            state.countdown = cd;
+            bool threw = false;
+            try
+            {
+                cur.next();
+            }
+            catch (const std::bad_alloc&)
+            {
+                threw = true;
+                ++threw_count;
+            }
+            state.countdown = -1;
+
+            if (threw)
+            {
+                CHECK(cur.current().event_type() == staj_events::null_value);
+                CHECK(cur.current().get<std::string>() == "null");
+            }
+        }
+        CHECK(threw_count > 0);
+    }
+
+    SECTION("unexpected_eof during next resets stale string event")
+    {
+        std::string bytes;
+        bytes.push_back('[');
+        bytes.push_back('#');
+        bytes.push_back('U');
+        bytes.push_back(2);
+        append_str(bytes, 20000, 20000, 'a');
+        append_str(bytes, 300000, 50000, 'b'); // truncated after buffer reallocation
+
+        std::istringstream is(bytes);
+        ubjson::ubjson_stream_cursor cur(is);
+        cur.next();
+        REQUIRE(cur.current().event_type() == staj_events::string_value);
+        REQUIRE(cur.current().get<std::string>().size() == 20000);
+
+        std::error_code ec;
+        cur.next(ec);
+        CHECK(ec == ubjson::ubjson_errc::unexpected_eof);
+        CHECK(cur.current().event_type() == staj_events::null_value);
+        CHECK(cur.current().get<std::string>() == "null");
     }
 }

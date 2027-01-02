@@ -1376,14 +1376,12 @@ namespace jsoncons {
             if (other.storage_kind() == json_storage_kind::const_json_ref)
             {
                 auto alloc = cast<long_string_storage>().get_allocator();
-                destroy();
-                uninitialized_copy_a(other.cast<const_json_ref_storage>().value(), alloc);
+                replace_with_copy(other.cast<const_json_ref_storage>().value(), alloc);
             }
             else if (other.storage_kind() == json_storage_kind::json_ref)
             {
                 auto alloc = cast<long_string_storage>().get_allocator();
-                destroy();
-                uninitialized_copy_a(other.cast<json_ref_storage>().value(), alloc);
+                replace_with_copy(other.cast<json_ref_storage>().value(), alloc);
             }
             else if (is_primitive_storage(other.storage_kind()))
             {
@@ -1397,15 +1395,13 @@ namespace jsoncons {
                     case json_storage_kind::long_str:
                     {
                         auto alloc = cast<long_string_storage>().get_allocator();
-                        destroy();
-                        uninitialized_copy_a(other, alloc);
+                        replace_with_copy(other, alloc);
                         break;
                     }
                     case json_storage_kind::byte_str:
                     {
                         auto alloc = cast<byte_string_storage>().get_allocator();
-                        destroy();
-                        uninitialized_copy_a(other, alloc);
+                        replace_with_copy(other, alloc);
                         break;
                     }
                     case json_storage_kind::array:
@@ -1427,9 +1423,17 @@ namespace jsoncons {
             else // lhs and rhs are not trivial storage
             {
                 auto alloc = get_allocator();
-                destroy();
-                uninitialized_copy_a(other, alloc);
+                replace_with_copy(other, alloc);
             }
+        }
+
+        // Copy first, then destroy, so that *this is unchanged if the allocation throws
+        void replace_with_copy(const basic_json& other, const Allocator& alloc)
+        {
+            basic_json temp;
+            temp.uninitialized_copy_a(other, alloc);
+            destroy();
+            uninitialized_move(std::move(temp));
         }
 
         void move_assignment(basic_json&& other) noexcept

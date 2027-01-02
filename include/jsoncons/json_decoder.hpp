@@ -124,15 +124,33 @@ private:
 
     JSONCONS_VISITOR_RETURN_TYPE visit_begin_object(semantic_tag tag, const ser_context&, std::error_code&) final
     {
+        Json obj(json_object_arg, tag, alloc_);
         if (structure_stack_.back().structure_kind == json_structure_kind::object_kind)
         {
             structure_stack_.emplace_back(json_structure_kind::object_kind, item_stack_.size());
-            item_stack_.emplace_back(std::move(name_), index_++, json_object_arg, tag);
+            JSONCONS_TRY
+            {
+                item_stack_.emplace_back(std::move(name_), index_, std::move(obj));
+            }
+            JSONCONS_CATCH(...)
+            {
+                structure_stack_.pop_back();
+                JSONCONS_RETHROW;
+            }
+            ++index_;
         }
         else
         {
             structure_stack_.emplace_back(json_structure_kind::object_kind, item_stack_.size());
-            item_stack_.emplace_back(key_type(alloc_), 0, json_object_arg, tag);
+            JSONCONS_TRY
+            {
+                item_stack_.emplace_back(key_type(alloc_), 0, std::move(obj));
+            }
+            JSONCONS_CATCH(...)
+            {
+                structure_stack_.pop_back();
+                JSONCONS_RETHROW;
+            }
         }
         JSONCONS_VISITOR_RETURN;
     }
@@ -169,15 +187,33 @@ private:
 
     JSONCONS_VISITOR_RETURN_TYPE visit_begin_array(semantic_tag tag, const ser_context&, std::error_code&) final
     {
+        Json arr(json_array_arg, tag, alloc_);
         if (structure_stack_.back().structure_kind == json_structure_kind::object_kind)
         {
             structure_stack_.emplace_back(json_structure_kind::array_kind, item_stack_.size());
-            item_stack_.emplace_back(std::move(name_), index_++, json_array_arg, tag);
+            JSONCONS_TRY
+            {
+                item_stack_.emplace_back(std::move(name_), index_, std::move(arr));
+            }
+            JSONCONS_CATCH(...)
+            {
+                structure_stack_.pop_back();
+                JSONCONS_RETHROW;
+            }
+            ++index_;
         }
         else
         {
             structure_stack_.emplace_back(json_structure_kind::array_kind, item_stack_.size());
-            item_stack_.emplace_back(key_type(alloc_), 0, json_array_arg, tag);
+            JSONCONS_TRY
+            {
+                item_stack_.emplace_back(key_type(alloc_), 0, std::move(arr));
+            }
+            JSONCONS_CATCH(...)
+            {
+                structure_stack_.pop_back();
+                JSONCONS_RETHROW;
+            }
         }
         JSONCONS_VISITOR_RETURN;
     }

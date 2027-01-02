@@ -125,31 +125,25 @@ namespace jsoncons {
             std::size_t count = std::distance(first,last);
             if (count > 0)
             {
-                data_.reserve(count);
-                if (count <= bloom_filter_type::max_capacity)
+                if (count > bloom_filter_type::max_capacity)
                 {
-                    bloom_filter_type filter{static_cast<uint32_t>(count)};
-                    const uint64_t seed = make_hash_seed();
-                    for (auto it = first; it != last; ++it)
-                    {
-                        const auto& key = get_key(*it);
-                        uint64_t h = a5hash64(key.data(), key.size(), seed);
-                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
-                        {
-                            data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                        }
-                        else
-                        {
-                            try_emplace(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                        }
-                    }
-
+                    JSONCONS_THROW(
+                        std::length_error("ordered json object capacity exceeded"));
                 }
-                else
+
+                data_.reserve(count);
+                bloom_filter_type filter{static_cast<uint32_t>(count)};
+                const uint64_t seed = make_hash_seed();
+                for (auto it = first; it != last; ++it)
                 {
-                    for (auto it = first; it != last; ++it)
+                    const auto& key = get_key(*it);
+                    uint64_t h = a5hash64(key.data(), key.size(), seed);
+                    if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                     {
-                        const auto& key = get_key(*it);
+                        data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
+                    }
+                    else
+                    {
                         try_emplace(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
                     }
                 }
@@ -164,31 +158,24 @@ namespace jsoncons {
             std::size_t count = std::distance(first,last);
             if (count > 0)
             {
-                data_.reserve(count);
-                if (count <= bloom_filter_type::max_capacity)
+                if (count > bloom_filter_type::max_capacity)
                 {
-                    bloom_filter_type filter{static_cast<uint32_t>(count)};
-                    const uint64_t seed = make_hash_seed();
-                    for (auto it = first; it != last; ++it)
-                    {
-                        const auto& key = get_key(*it);
-                        uint64_t h = a5hash64(key.data(), key.size(), seed);
-                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
-                        {
-                            data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                        }
-                        else
-                        {
-                            try_emplace(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                        }
-                    }
-
+                    JSONCONS_THROW(
+                        std::length_error("ordered json object capacity exceeded"));
                 }
-                else
+                data_.reserve(count);
+                bloom_filter_type filter{static_cast<uint32_t>(count)};
+                const uint64_t seed = make_hash_seed();
+                for (auto it = first; it != last; ++it)
                 {
-                    for (auto it = first; it != last; ++it)
+                    const auto& key = get_key(*it);
+                    uint64_t h = a5hash64(key.data(), key.size(), seed);
+                    if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                     {
-                        const auto& key = get_key(*it);
+                        data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
+                    }
+                    else
+                    {
                         try_emplace(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
                     }
                 }
@@ -377,30 +364,24 @@ namespace jsoncons {
         {
             if (size > 0)
             {
+                if (size > bloom_filter_type::max_capacity)
+                {
+                    JSONCONS_THROW(
+                        std::length_error("ordered json object capacity exceeded"));
+                }
                 index_key_value<Json>* last = items + size;
 
                 data_.reserve(size);
-                if (size <= bloom_filter_type::max_capacity)
+                bloom_filter_type filter{static_cast<uint32_t>(size)};
+                const uint64_t seed = make_hash_seed();
+                for (auto* p = items; p < last; ++p)
                 {
-                    bloom_filter_type filter{static_cast<uint32_t>(size)};
-                    const uint64_t seed = make_hash_seed();
-                    for (auto* p = items; p < last; ++p)
+                    uint64_t h = a5hash64(p->name.data(), p->name.size(), seed);
+                    if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                     {
-                        uint64_t h = a5hash64(p->name.data(), p->name.size(), seed);
-                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
-                        {
-                            data_.emplace_back(std::move(p->name), std::move(p->value));
-                        }
-                        else
-                        {
-                            try_emplace(std::move(p->name), std::move(p->value));
-                        }
+                        data_.emplace_back(std::move(p->name), std::move(p->value));
                     }
-                    
-                }
-                else
-                {
-                    for (auto* p = items; p < last; ++p)
+                    else
                     {
                         try_emplace(std::move(p->name), std::move(p->value));
                     }
@@ -415,36 +396,29 @@ namespace jsoncons {
             if (count > 0)
             {
                 const size_type old_size = size();
-                data_.reserve(old_size+count);
-                if (old_size+count <= bloom_filter_type::max_capacity)
+                if ((old_size+count) > bloom_filter_type::max_capacity)
                 {
-                    bloom_filter_type filter{static_cast<uint32_t>(old_size+count)};
-                    const uint64_t seed = make_hash_seed();
-                    for (std::size_t i = 0; i < old_size; ++i)
-                    {
-                        uint64_t h = a5hash64(data_[i].key().data(), data_[i].key().size(), seed);
-                        filter.set(h);
-                    }
-                    for (auto it = first; it != last; ++it)
-                    {
-                        const auto& key = get_key(*it);
-                        uint64_t h = a5hash64(key.data(), key.size(), seed);
-                        if (JSONCONS_LIKELY(!filter.test_and_set(h)))
-                        {
-                            data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                        }
-                        else
-                        {
-                            try_emplace(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
-                        }
-                    }
-
+                    JSONCONS_THROW(
+                        std::length_error("ordered json object capacity exceeded"));
                 }
-                else
+                data_.reserve(old_size+count);
+                bloom_filter_type filter{static_cast<uint32_t>(old_size+count)};
+                const uint64_t seed = make_hash_seed();
+                for (std::size_t i = 0; i < old_size; ++i)
                 {
-                    for (auto it = first; it != last; ++it)
+                    uint64_t h = a5hash64(data_[i].key().data(), data_[i].key().size(), seed);
+                    filter.set(h);
+                }
+                for (auto it = first; it != last; ++it)
+                {
+                    const auto& key = get_key(*it);
+                    uint64_t h = a5hash64(key.data(), key.size(), seed);
+                    if (JSONCONS_LIKELY(!filter.test_and_set(h)))
                     {
-                        const auto& key = get_key(*it);
+                        data_.emplace_back(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
+                    }
+                    else
+                    {
                         try_emplace(key_type(key.begin(), key.end(),get_allocator()), get_value(*it));
                     }
                 }
