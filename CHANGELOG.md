@@ -179,6 +179,7 @@ master (1.11.0 preview)
 
   - Git PR #885: Remove the executable bit from the examples CMakeLists.txt
 
+  - Git PR #886: Fix exception safety in bson_encoder, csv m_columns_filter, ubjson_cursor, and json_decoder
 
 - Changes:
 
