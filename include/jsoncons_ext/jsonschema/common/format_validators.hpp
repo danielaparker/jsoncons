@@ -650,7 +650,8 @@ namespace jsonschema {
             {
                 case state_t::start_label:
                 {
-                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                        (c >= '0' && c <= '9'))
                     {
                         ++label_length;
                         state = state_t::expect_letter_or_digit_or_hyphen_or_dot;
@@ -669,7 +670,7 @@ namespace jsonschema {
                         state = state_t::start_label;
                     }
                     else if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-                               (c >= '0' && c < '9') || c == '-'))
+                               (c >= '0' && c <= '9') || c == '-'))
                     {
                         return false;
                     }
@@ -683,7 +684,7 @@ namespace jsonschema {
         }
 
         char last = hostname.back();
-        if (!((last >= 'a' && last <= 'z') || (last >= 'A' && last <= 'Z') || (last >= '0' && last < '9')))
+        if (!((last >= 'a' && last <= 'z') || (last >= 'A' && last <= 'Z') || (last >= '0' && last <= '9')))
         {
             return false;
         }
