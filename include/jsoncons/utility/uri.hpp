@@ -181,10 +181,7 @@ namespace jsoncons {
             }
             if (!userinfo.empty() || !host.empty() || !port.empty()) 
             {
-                if (!scheme.empty()) 
-                {
-                    uri_string_.append("://");
-                }
+                uri_string_.append(scheme.empty() ? "//" : "://");
 
                 if (!userinfo.empty()) 
                 {
@@ -311,10 +308,7 @@ namespace jsoncons {
             }
             if (!userinfo.empty() || !host.empty() || !port.empty()) 
             {
-                if (!scheme.empty()) 
-                {
-                    uri_string_.append("://");
-                }
+                uri_string_.append(scheme.empty() ? "//" : "://");
 
                 if (!userinfo.empty()) 
                 {
@@ -766,7 +760,15 @@ namespace jsoncons {
                         switch (c)
                         {
                             case '/':
-                                state = parse_state::expect_path;
+                                if (str.size() > 2 && str[1] == '/') // authority without a scheme
+                                {
+                                    state = parse_state::expect_authority;
+                                    i = start = 2;
+                                }
+                                else
+                                {
+                                    state = parse_state::expect_path;
+                                }
                                 break;
                             case '#':
                                 state = parse_state::expect_fragment;
@@ -824,6 +826,7 @@ namespace jsoncons {
                         {
                             case '/':
                                 state = parse_state::expect_second_slash;
+                                start = i;
                                 ++i;
                                 break;
                             default:
@@ -841,8 +844,8 @@ namespace jsoncons {
                                 start = i+1;
                                 ++i;
                                 break;
-                            default:
-                                ++i;
+                            default: // a single slash begins a path
+                                state = parse_state::expect_path;
                                 break;
                         }
                         break;
@@ -1119,6 +1122,7 @@ namespace jsoncons {
                     query_part = std::make_pair(str.size(), str.size());
                     fragment_part = std::make_pair(str.size(), str.size());
                     break;
+                case parse_state::expect_second_slash:
                 case parse_state::expect_path:
                     path_part = std::make_pair(start,str.size());
                     query_part = std::make_pair(str.size(), str.size());
