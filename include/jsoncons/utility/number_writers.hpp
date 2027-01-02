@@ -310,7 +310,7 @@ bool dtoa_scientific(double val, char decimal_point, Result& result)
         return false;
     }
     double x{0};
-    auto res = decstr_to_double(buffer, length, x);
+    auto res = decstr_to_double_unsafe(buffer, length, x);
     if (res.ec == std::errc::invalid_argument)
     {
         return false;
@@ -351,7 +351,7 @@ bool dtoa_general(double val, char decimal_point, Result& result, std::false_typ
         return false;
     }
     double x{0};
-    auto res = decstr_to_double(buffer, length, x);
+    auto res = decstr_to_double_unsafe(buffer, length, x);
     if (res.ec == std::errc::invalid_argument)
     {
         return false;
@@ -430,7 +430,7 @@ bool dtoa_fixed(double val, char decimal_point, Result& result, std::false_type)
         return false;
     }
     double x{0};
-    auto res = decstr_to_double(buffer, length, x);
+    auto res = decstr_to_double_unsafe(buffer, length, x);
     if (res.ec == std::errc::invalid_argument)
     {
         return false;

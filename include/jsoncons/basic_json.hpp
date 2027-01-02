@@ -3909,7 +3909,7 @@ namespace jsoncons {
                     std::size_t len = as_string_view().length();
                     if (JSONCONS_UNLIKELY(len > 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X')))
                     {
-                        auto result = jsoncons::hexstr_to_double(s, len, x);
+                        auto result = jsoncons::hexstr_to_double_unsafe(s, len, x);
                         if (result.ec == std::errc::invalid_argument)
                         {
                             return result_type(jsoncons::unexpect, conv_errc::not_double);
@@ -3917,7 +3917,7 @@ namespace jsoncons {
                     }
                     else if (JSONCONS_UNLIKELY(len > 3 && s[0] == '-' && s[1] == '0' && (s[2] == 'x' || s[2] == 'X')))
                     {
-                        auto result = jsoncons::hexstr_to_double(s, len, x);
+                        auto result = jsoncons::hexstr_to_double_unsafe(s, len, x);
                         if (result.ec == std::errc::invalid_argument)
                         {
                             return result_type(jsoncons::unexpect, conv_errc::not_double);
@@ -3925,7 +3925,7 @@ namespace jsoncons {
                     }
                     else
                     {
-                        auto result = jsoncons::decstr_to_double(as_cstring(), as_string_view().length(), x);
+                        auto result = jsoncons::decstr_to_double_unsafe(as_cstring(), as_string_view().length(), x);
                         if (result.ec == std::errc::invalid_argument)
                         {
                             return result_type(jsoncons::unexpect, conv_errc::not_double);

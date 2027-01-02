@@ -2525,7 +2525,7 @@ namespace detail {
                         }
                         auto s = arg0.as_string();
                         double d{0};
-                        auto result3 = jsoncons::decstr_to_double(s.data(), s.length(), d);
+                        auto result3 = jsoncons::decstr_to_double_unsafe(s.data(), s.length(), d);
                         if (result3)
                         {
                             return *context.create_json(d);
