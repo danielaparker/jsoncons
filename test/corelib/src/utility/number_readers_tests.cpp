@@ -226,22 +226,97 @@ TEST_CASE("jsoncons::decstr_to_double tests")
     }
 }
 
-TEST_CASE("jsoncons::hexstr_to_double tests")
+TEST_CASE("jsoncons::decstr_to_double_unsafe tests")
 {
-    SECTION("stays inside s + length")
+    SECTION("consumes the whole string")
     {
-        std::string s = "0x1.8p19";
+        std::string s = "1.5";
         double val{0};
-        auto result = jsoncons::hexstr_to_double(s.data(), 7, val);
+        auto result = jsoncons::decstr_to_double_unsafe(s.c_str(), s.length(), val);
         REQUIRE(result);
-        CHECK(3.0 == val); // 0x1.8p1
-        CHECK(s.data()+7 == result.ptr);
+        CHECK(1.5 == val);
+        CHECK(s.c_str()+s.length() == result.ptr);
+
+        std::wstring ws = L"1.5";
+        double wval{0};
+        auto wresult = jsoncons::decstr_to_double_unsafe(ws.c_str(), ws.length(), wval);
+        REQUIRE(wresult);
+        CHECK(1.5 == wval);
+        CHECK(ws.c_str()+ws.length() == wresult.ptr);
+    }
+    SECTION("stops short of the end")
+    {
+        std::string s = "1.5x";
+        double val{0};
+        auto result = jsoncons::decstr_to_double_unsafe(s.c_str(), s.length(), val);
+        REQUIRE_FALSE(result);
+        CHECK(result.ec == std::errc::invalid_argument);
+
+        std::wstring ws = L"1.5x";
+        double wval{0};
+        auto wresult = jsoncons::decstr_to_double_unsafe(ws.c_str(), ws.length(), wval);
+        REQUIRE_FALSE(wresult);
+        CHECK(wresult.ec == std::errc::invalid_argument);
     }
     SECTION("empty")
     {
+        std::string s;
+        double val{0};
+        auto result = jsoncons::decstr_to_double_unsafe(s.c_str(), s.length(), val);
+        REQUIRE_FALSE(result);
+        CHECK(result.ec == std::errc::invalid_argument);
+
+        std::wstring ws;
+        double wval{0};
+        auto wresult = jsoncons::decstr_to_double_unsafe(ws.c_str(), ws.length(), wval);
+        REQUIRE_FALSE(wresult);
+        CHECK(wresult.ec == std::errc::invalid_argument);
+    }
+    SECTION("locale")
+    {
+        std::string prev_loc = std::setlocale(LC_ALL, nullptr);
+        if (std::setlocale(LC_NUMERIC, "de_DE.UTF-8"))
+        {
+            std::string s = "12.5";
+            double val{0};
+            auto result = jsoncons::decstr_to_double_unsafe(s.c_str(), s.length(), val);
+            CHECK(result);
+            CHECK(12.5 == val);
+
+            std::wstring ws = L"12.5";
+            double wval{0};
+            auto wresult = jsoncons::decstr_to_double_unsafe(ws.c_str(), ws.length(), wval);
+            CHECK(wresult);
+            CHECK(12.5 == wval);
+        }
+        std::setlocale(LC_ALL, prev_loc.c_str());
+    }
+}
+
+TEST_CASE("jsoncons::hexstr_to_double_unsafe tests")
+{
+    SECTION("consumes the whole string")
+    {
         std::string s = "0x1.8p1";
         double val{0};
-        auto result = jsoncons::hexstr_to_double(s.data(), 0, val);
+        auto result = jsoncons::hexstr_to_double_unsafe(s.c_str(), s.length(), val);
+        REQUIRE(result);
+        CHECK(3.0 == val); // 0x1.8p1
+        CHECK(s.c_str()+s.length() == result.ptr);
+    }
+    SECTION("stops short of the end")
+    {
+        std::string s = "0x1.8p1x";
+        double val{0};
+        auto result = jsoncons::hexstr_to_double_unsafe(s.c_str(), s.length(), val);
+        REQUIRE_FALSE(result);
+        CHECK(result.ec == std::errc::invalid_argument);
+    }
+    SECTION("empty")
+    {
+        std::string s;
+        double val{0};
+        auto result = jsoncons::hexstr_to_double_unsafe(s.c_str(), s.length(), val);
         REQUIRE_FALSE(result);
         CHECK(result.ec == std::errc::invalid_argument);
     }

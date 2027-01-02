@@ -2491,7 +2491,7 @@ private:
             else
             {
                 double d{0};
-                result = jsoncons::decstr_to_double(&buffer_[0], buffer_.length(), d);
+                result = jsoncons::decstr_to_double_unsafe(&buffer_[0], buffer_.length(), d);
                 if (JSONCONS_LIKELY(result))
                 {
                     visitor.double_value(d, semantic_tag::none, *this, ec);
@@ -2533,7 +2533,7 @@ private:
             else
             {
                 double d{0};
-                result = jsoncons::decstr_to_double(&buffer_[0], buffer_.length(), d);
+                result = jsoncons::decstr_to_double_unsafe(&buffer_[0], buffer_.length(), d);
                 if (JSONCONS_LIKELY(result))
                 {
                     visitor.double_value(d, semantic_tag::none, *this, ec);
@@ -2566,7 +2566,7 @@ private:
         else
         {
             double d{0};
-            auto result = jsoncons::decstr_to_double(&buffer_[0], buffer_.length(), d);
+            auto result = jsoncons::decstr_to_double_unsafe(&buffer_[0], buffer_.length(), d);
             if (JSONCONS_LIKELY(result))
             {
                 visitor.double_value(d, semantic_tag::none, *this, ec);
